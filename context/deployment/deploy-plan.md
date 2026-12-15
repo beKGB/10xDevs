@@ -170,6 +170,25 @@ Wrangler automatycznie zaprowizjonował **KV namespace `parish-website-session`*
 
 Trzeci wiersz zamyka ryzyko majora `@astrojs/react` 6→7: React islands renderują się poprawnie w runtime produkcyjnym. Build i testy jednostkowe tego nie dowodziły.
 
+### Smoke test przeciwko produkcji — 6/8, obie porażki z jednej przyczyny
+
+`BASE_URL=https://parish-website.kris-devs.workers.dev npm run smoke`
+
+| Krok | Wynik |
+|---|---|
+| home renders | ✅ 200 |
+| dashboard redirects anonymous user | ✅ 302 → `/auth/signin` |
+| signup creates account | ❌ 302 → `/auth/signup?error=Supabase is not configured` |
+| signin rejects wrong password | ⚠️ „PASS" pozorny |
+| signin accepts correct password | ⚠️ „PASS" pozorny |
+| dashboard renders for signed-in user | ❌ 302 → `/auth/signin` (brak sesji) |
+| signout clears session | ✅ 302 → `/` |
+| dashboard redirects after signout | ✅ 302 → `/auth/signin` |
+
+Obie porażki mają jedną przyczynę: brak sekretów Supabase. Aplikacja degraduje się czysto — zwraca `?error=Supabase is not configured` zamiast się wywalać.
+
+Dwa kroki raportowane jako PASS są **pozorne**: przechodzą tylko dlatego, że błąd konfiguracji przekierowuje pod ten sam adres, którego test oczekuje. Po podłączeniu Supabase trzeba je przebiec ponownie — dopiero wtedy będą cokolwiek dowodzić.
+
 ### Do domknięcia
 
 1. **Sekrety Supabase** — projekt na supabase.com nie istnieje. Do czasu jego założenia i wykonania `npx wrangler secret put SUPABASE_URL` oraz `SUPABASE_KEY` ścieżki `/auth/signin`, `/auth/signup` i `/dashboard` nie zadziałają funkcjonalnie (renderują się, ale logowanie nie przejdzie). `wrangler secret put` sam wypycha nową wersję Workera.
