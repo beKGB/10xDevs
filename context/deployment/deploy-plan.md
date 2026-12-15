@@ -2,9 +2,14 @@
 project: parish-website
 planned_at: 2026-12-15
 platform: Cloudflare Workers
-deploy_route: github-actions
+deploy_route: manual-wrangler-cli
 worker_name: parish-website
-status: awaiting-manual-gates
+status: deployed
+deployed_at: 2026-12-15
+url: https://parish-website.kris-devs.workers.dev
+account_id: a22bac11fe32907dc01e5de81ee95a64
+workers_dev_subdomain: kris-devs
+version_id: dde0722a-1de1-4ffc-9e3f-13300de4b61f
 inputs:
   - context/foundation/infrastructure.md
   - context/foundation/tech-stack.md
@@ -139,6 +144,40 @@ npx wrangler secret list                # nazwy sekretów (bez wartości)
 4. `BASE_URL=https://parish-website.<subdomena>.workers.dev npm run smoke` przechodzi — realny dowód, że sekrety Supabase dojechały do runtime'u.
 5. `/dashboard` bez zalogowania przekierowuje na `/auth/signin` (middleware).
 6. Publiczny URL otwarty w przeglądarce.
+
+## Rzeczywisty przebieg — 2026-12-15
+
+Plan zakładał wdrożenie przez CI. **Wykonane inaczej:** ręczny `wrangler deploy` z lokalnej maszyny z tokenem API w zmiennej środowiskowej, bo token był już dostępny, a projekt Supabase jeszcze nie istniał. Ścieżka CI pozostaje do domknięcia.
+
+### Stan infrastruktury
+
+| Element | Wartość |
+|---|---|
+| Account ID | `a22bac11fe32907dc01e5de81ee95a64` |
+| Subdomena workers.dev | `kris-devs` |
+| Publiczny URL | https://parish-website.kris-devs.workers.dev |
+| Version ID pierwszego wdrożenia | `dde0722a-1de1-4ffc-9e3f-13300de4b61f` |
+| Token API | szablon „Edit Cloudflare Workers", id `3dfc065df8ec44704cd94d3955d0b1d9` |
+
+Wrangler automatycznie zaprowizjonował **KV namespace `parish-website-session`** (`9d7917f29ce04082bc029f0dd8e843b4`) pod binding `env.SESSION`. Dodatkowe bindingi aktywne: `env.IMAGES`, `env.ASSETS`. Upload: 8 plików, 2002 KiB (gzip 460 KiB), startup Workera 11 ms.
+
+### Weryfikacja wykonana
+
+| Sprawdzenie | Wynik |
+|---|---|
+| `GET /` | ✅ 200, 643 ms |
+| `GET /dashboard` bez sesji | ✅ 302 → `/auth/signin` (middleware działa) |
+| `GET /auth/signin` | ✅ 200, `astro-island` obecny w HTML |
+
+Trzeci wiersz zamyka ryzyko majora `@astrojs/react` 6→7: React islands renderują się poprawnie w runtime produkcyjnym. Build i testy jednostkowe tego nie dowodziły.
+
+### Do domknięcia
+
+1. **Sekrety Supabase** — projekt na supabase.com nie istnieje. Do czasu jego założenia i wykonania `npx wrangler secret put SUPABASE_URL` oraz `SUPABASE_KEY` ścieżki `/auth/signin`, `/auth/signup` i `/dashboard` nie zadziałają funkcjonalnie (renderują się, ale logowanie nie przejdzie). `wrangler secret put` sam wypycha nową wersję Workera.
+2. **Smoke test przeciwko produkcji** — `BASE_URL=https://parish-website.kris-devs.workers.dev npm run smoke`, możliwy dopiero po punkcie 1, bo przechodzi ścieżkę auth.
+3. **Ścieżka CI** — cztery sekrety w repo `beKGB/10xDevs` i push commita na `main`, żeby job `deploy` przejął wdrożenia.
+4. **Token API został wyeksponowany** w transkrypcie sesji i w pliku cache obrazów — zalecany Roll po zakończeniu prac.
+5. `<title>` strony to wciąż `10x Astro Starter` — treść startera, nie projektu.
 
 ## Znane ryzyka tego planu
 
