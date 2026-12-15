@@ -7,7 +7,6 @@ worker_name: parish-website
 status: deployed
 deployed_at: 2026-12-15
 url: https://parish-website.kris-devs.workers.dev
-account_id: a22bac11fe32907dc01e5de81ee95a64
 workers_dev_subdomain: kris-devs
 version_id: dde0722a-1de1-4ffc-9e3f-13300de4b61f
 inputs:
@@ -153,11 +152,11 @@ Plan zakładał wdrożenie przez CI. **Wykonane inaczej:** ręczny `wrangler dep
 
 | Element | Wartość |
 |---|---|
-| Account ID | `a22bac11fe32907dc01e5de81ee95a64` |
+| Account ID | w panelu Cloudflare; w CI jako sekret `CLOUDFLARE_ACCOUNT_ID` (nie zapisywany w tym repo — jest publiczne) |
 | Subdomena workers.dev | `kris-devs` |
 | Publiczny URL | https://parish-website.kris-devs.workers.dev |
 | Version ID pierwszego wdrożenia | `dde0722a-1de1-4ffc-9e3f-13300de4b61f` |
-| Token API | szablon „Edit Cloudflare Workers", id `3dfc065df8ec44704cd94d3955d0b1d9` |
+| Token API | szablon „Edit Cloudflare Workers" (tylko Workers, bez DNS i billingu) |
 
 Wrangler automatycznie zaprowizjonował **KV namespace `parish-website-session`** (`9d7917f29ce04082bc029f0dd8e843b4`) pod binding `env.SESSION`. Dodatkowe bindingi aktywne: `env.IMAGES`, `env.ASSETS`. Upload: 8 plików, 2002 KiB (gzip 460 KiB), startup Workera 11 ms.
 
