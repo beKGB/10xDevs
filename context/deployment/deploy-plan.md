@@ -1,0 +1,153 @@
+---
+project: parish-website
+planned_at: 2026-12-15
+platform: Cloudflare Workers
+deploy_route: github-actions
+worker_name: parish-website
+status: awaiting-manual-gates
+inputs:
+  - context/foundation/infrastructure.md
+  - context/foundation/tech-stack.md
+---
+
+# Deploy Plan — pierwsze wdrożenie produkcyjne
+
+Zatwierdzony w Plan Mode plan pierwszego wdrożenia. Artefakt audytowy: zapis tego, **co miało się stać**, na wypadek gdyby rzeczywiste wykonanie poszło źle. Wsad do planowania milestone'ów — mówi, co już stoi i które sekrety są podłączone.
+
+## Kontekst decyzji
+
+Platforma pochodzi z `context/foundation/infrastructure.md` (Cloudflare Workers, runner-up Netlify, 5/5 Pass na kryteriach agent-friendly, $0/mies. na free tier). Stack z `context/foundation/tech-stack.md` (Astro 7 SSR + React islands + Supabase Auth).
+
+Decyzje podjęte przy planowaniu:
+
+| Pytanie | Odpowiedź |
+|---|---|
+| Konto Cloudflare | brak — rejestracja jest bramką ręczną |
+| Produkcyjny Supabase | brak — założenie projektu jest bramką ręczną |
+| Ścieżka wdrożenia | CI: push na `main` uruchamia job `deploy` |
+| Nazwa Workera | `parish-website` |
+
+## ⚠️ Pages vs Workers — to nie są te same komendy
+
+`tech-stack.md` ma hint `deployment_target: cloudflare-pages`, ale projekt **nie jest projektem Pages**. `wrangler.jsonc` deklaruje `main: "@astrojs/cloudflare/entrypoints/server"` i binding `assets` — to Worker.
+
+- ✅ `npx wrangler deploy`
+- ❌ `npx wrangler pages deploy ./dist --project-name parish-website` — inna usługa, tu nie zadziała
+
+Job `deploy` w `.github/workflows/ci.yml` używa `command: deploy`, czyli poprawnie.
+
+## Podział odpowiedzialności
+
+| Krok | Owner |
+|---|---|
+| Konto Cloudflare, subdomena workers.dev, token API, Account ID | **Człowiek** |
+| Projekt Supabase + klucze | **Człowiek** |
+| Cztery sekrety w GitHubie | **Człowiek** |
+| Zmiany w repo, commit, push | **Agent** |
+| `wrangler deploy` | **CI** (`cloudflare/wrangler-action@v3`) |
+| Weryfikacja po deployu | **Agent + człowiek** |
+| Usunięcie Workera, rotacja sekretu, drop bazy | **Tylko człowiek, ręcznie w panelu** |
+
+Ostatni wiersz to zasada z `infrastructure.md` i z lekcji: minimalne uprawnienia, człowiek przy akcjach nieodwracalnych.
+
+## Faza 0 — bramki ręczne
+
+| # | Krok | Szczegóły |
+|---|---|---|
+| 0.1 | Konto Cloudflare | `dash.cloudflare.com/sign-up` + potwierdzenie e-maila. Free tier wystarcza. |
+| 0.2 | Subdomena workers.dev | Jednorazowy wybór w panelu *Workers & Pages*. **Przed pierwszym deployem** — bez tego `wrangler deploy` z tokenem API przerywa pracę. |
+| 0.3 | Token API | *My Profile → API Tokens*, szablon **„Edit Cloudflare Workers"**. Tylko Workers, **bez DNS, bez billingu**. Pokazywany raz. |
+| 0.4 | Account ID | Panel Cloudflare, prawa kolumna strony konta. |
+| 0.5 | Projekt Supabase | `supabase.com` → *New project*, region EU. Z *Settings → API*: **Project URL** + klucz **anon public**. |
+| 0.6 | Sekrety w GitHubie | repo `beKGB/10xDevs` → *Settings → Secrets and variables → Actions*. |
+| 0.7 | GitHub CLI (opcjonalnie) | `winget install --id GitHub.cli`, potem `gh auth login`. Nie jest wymagany. |
+
+### Sekrety do skonfigurowania
+
+| Sekret | Źródło | Gdzie |
+|---|---|---|
+| `CLOUDFLARE_API_TOKEN` | krok 0.3 | GitHub repository secrets |
+| `CLOUDFLARE_ACCOUNT_ID` | krok 0.4 | GitHub repository secrets |
+| `SUPABASE_URL` | Project URL z 0.5 | GitHub repository secrets |
+| `SUPABASE_KEY` | klucz anon public z 0.5 | GitHub repository secrets |
+
+Nazwy muszą się zgadzać co do znaku — tak są zapisane w `.github/workflows/ci.yml`. Wartości nigdy nie trafiają do repo ani do rozmowy z agentem.
+
+## Faza 1 — zmiany w repo (wykonane 2026-12-15)
+
+| # | Krok | Status |
+|---|---|---|
+| 1.1 | `wrangler.jsonc`: `name` `10x-astro-starter` → `parish-website` | ✅ zrobione |
+| 1.2 | Lokalne uruchomienie bramek joba `ci` | ✅ zrobione — wykryło blokadę, patrz niżej |
+| 1.3 | Ten plik | ✅ zrobione |
+| 1.4 | Korekta nieaktualnych wierszy rejestru ryzyk w `infrastructure.md` | ✅ zrobione |
+
+### Blokada wykryta w kroku 1.2 i jej rozwiązanie
+
+Job `deploy` ma `needs: [ci, smoke]`, a job `ci` uruchamia `npm audit --audit-level=high`. Audyt zwracał **exit 1** — 29 podatności, w tym 10 high i 1 critical (`cross-spawn`, command injection na Windows). Deploy przez CI nigdy by nie wystartował.
+
+Rozwiązanie:
+
+1. `npm audit fix` (bez `--force`) — 29 → 6 podatności. Bumpy w granicach semver minor: `astro` 7.3.2→7.5.1, `wrangler` 4.131.1→4.171.0, `eslint` 10.10.0→10.17.0, `typescript-eslint` 8.70.0→8.76.0, `vitest` 5.0.1→5.1.2.
+2. Został 1 high: `devalue@5.9.2` ciągnięte przez `@astrojs/react@6.0.5`. Każda wersja z zakresu `^6` pinuje `devalue ^5.8.1`.
+3. `@astrojs/react` podbite do `^7.1.10` — ta wersja nie ma już zależności od `devalue`. Peer deps (`react ^19`, `react-dom ^19`, `@types/react ^19`) zgodne z zainstalowanymi.
+
+Stan po zmianach — wszystkie bramki joba `ci` zielone lokalnie:
+
+| Bramka | Wynik |
+|---|---|
+| `npm audit --audit-level=high` | ✅ exit 0 (zostało 5 moderate) |
+| `npm run lint` | ✅ |
+| `npx astro check` | ✅ 0 błędów, 0 ostrzeżeń |
+| `npm run build` | ✅ |
+| `npm test` (vitest) | ✅ 3/3 |
+
+Pozostałe 5 moderate: `@astrojs/cloudflare`, `astro`, `css-select`, `css-what`, `svgo` — poniżej progu bramki, świadomie zaakceptowane.
+
+## Faza 2 — wdrożenie
+
+1. Commit i push na `main`.
+2. CI uruchamia równolegle `ci` (audit → lint → astro check → build) i `smoke` (lokalny Supabase → build → preview → `scripts/smoke.mjs`).
+3. Po obu zielonych rusza `deploy`:
+
+```
+npm ci
+npm run build          # z SUPABASE_URL / SUPABASE_KEY z sekretów
+wrangler deploy        # przez cloudflare/wrangler-action@v3
+```
+
+**Od momentu ustawienia sekretów `main` jest gałęzią wdrożeniową** — każdy kolejny push na `main` idzie na produkcję.
+
+## Komendy operacyjne
+
+```bash
+npx wrangler whoami                     # na jakie konto leci deploy
+npm run build && npx wrangler deploy    # wdrożenie ręczne (ścieżka awaryjna)
+npx wrangler deployments list           # historia: co, kiedy, z jakiego commita
+npx wrangler rollback [deployment-id]   # cofnięcie kodu Workera
+npx wrangler tail                       # logi produkcyjne na żywo
+npx wrangler secret list                # nazwy sekretów (bez wartości)
+```
+
+`wrangler rollback` cofa **tylko kod Workera** — nie sekrety i nie schemat Supabase.
+
+## Weryfikacja end-to-end
+
+1. Trzy joby w GitHub Actions zielone: `ci`, `smoke`, `deploy`.
+2. `npx wrangler deployments list` pokazuje deployment z hashem pushniętego commita.
+3. `https://parish-website.<subdomena>.workers.dev` zwraca 200 i renderuje stronę główną.
+4. `BASE_URL=https://parish-website.<subdomena>.workers.dev npm run smoke` przechodzi — realny dowód, że sekrety Supabase dojechały do runtime'u.
+5. `/dashboard` bez zalogowania przekierowuje na `/auth/signin` (middleware).
+6. Publiczny URL otwarty w przeglądarce.
+
+## Znane ryzyka tego planu
+
+| Ryzyko | Mitygacja |
+|---|---|
+| Subdomena workers.dev niezarejestrowana — najczęstsza przyczyna wywrotki pierwszego deployu z tokenem API | Osobna bramka 0.2 przed resztą |
+| `npm audit --audit-level=high` może znów zczerwienieć od zmiany w upstreamie, bez zmiany w kodzie, i zablokować deploy | Uruchamiać bramki lokalnie przed pushem na `main` |
+| `@astrojs/react` podbite o major (6 → 7) — build i unity nie dowodzą poprawności renderowania islands w runtime | Job `smoke` w CI przechodzi ścieżkę auth przez `/auth/signin`, która zawiera island `client:load`. Docker nie jest zainstalowany lokalnie, więc smoke z Supabase wykonuje się dopiero w CI |
+| Brak preview per PR | Świadomy follow-up z `infrastructure.md` (ścieżka Workers, nie Pages); poza zakresem tej lekcji |
+| Każdy push na `main` wdraża | Świadoma konsekwencja wybranej ścieżki CI |
+
+Brak migracji w `supabase/migrations/` jest tu nieszkodliwy — aplikacja nie wykonuje żadnych zapytań do tabel (brak `.from(` w `src/`), używa wyłącznie Supabase Auth.
