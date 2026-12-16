@@ -189,13 +189,43 @@ Obie porażki mają jedną przyczynę: brak sekretów Supabase. Aplikacja degrad
 
 Dwa kroki raportowane jako PASS są **pozorne**: przechodzą tylko dlatego, że błąd konfiguracji przekierowuje pod ten sam adres, którego test oczekuje. Po podłączeniu Supabase trzeba je przebiec ponownie — dopiero wtedy będą cokolwiek dowodzić.
 
+## Supabase podłączony — 2026-12-16
+
+Projekt założony na supabase.com (region Europe, Free, Data API włączone, auto-RLS na nowych tabelach). Oba sekrety wgrane do Workera przez `wrangler secret put`, co samo wypchnęło nową wersję:
+
+```
+$ npx wrangler secret list
+[ { "name": "SUPABASE_KEY", "type": "secret_text" },
+  { "name": "SUPABASE_URL", "type": "secret_text" } ]
+```
+
+`SUPABASE_URL` to **bazowy** adres projektu (`https://<ref>.supabase.co`), bez ścieżki `/rest/v1/` — `createServerClient` dokleja ją sam. `SUPABASE_KEY` to klucz `sb_publishable_…` (odpowiednik `anon`), jawny z założenia i chroniony przez RLS, nie przez tajność. Klucz `service_role` nie jest nigdzie używany.
+
+Te same wartości wylądowały w lokalnych `.env` i `.dev.vars` (oba w `.gitignore`), żeby `npm run dev` działał.
+
+Konfiguracja auth projektu: `mailer_autoconfirm: false` — **potwierdzanie adresu e-mail jest wymagane**, zgodnie z FR-007/FR-013 z PRD.
+
+### Smoke przeciwko produkcji nadal 6/8 — ale z zupełnie innego powodu
+
+Integracja **działa**: komunikaty błędów zmieniły się z `Supabase is not configured` na realne odpowiedzi Supabase. Pozostałe dwie porażki wynikają z ograniczeń chmurowego Supabase, których lokalna instancja nie ma:
+
+| Domena testowa | Odpowiedź produkcyjnego Supabase |
+|---|---|
+| `@example.com` (tej używa `scripts/smoke.mjs`) | `Email address "…@example.com" is invalid` — odrzucana wprost |
+| `@mailinator.com`, `@gmail.com` | `email rate limit exceeded` — limit maili potwierdzających na free tier |
+
+**`scripts/smoke.mjs` jest testem pod lokalną instancję w CI, nie pod produkcję.** W CI działa, bo `supabase/config.toml` ma `enable_confirmations = false`, a lokalny GoTrue przyjmuje `@example.com` i nie limituje maili. Przeciwko chmurze kroki `signup` → `signin` → `dashboard` nie mogą przejść niezależnie od poprawności wdrożenia.
+
+Cztery kroki, które realnie weryfikują produkcję, przechodzą: `home renders`, `dashboard redirects anonymous user`, `signout clears session`, `dashboard redirects after signout`.
+
 ### Do domknięcia
 
-1. **Sekrety Supabase** — projekt na supabase.com nie istnieje. Do czasu jego założenia i wykonania `npx wrangler secret put SUPABASE_URL` oraz `SUPABASE_KEY` ścieżki `/auth/signin`, `/auth/signup` i `/dashboard` nie zadziałają funkcjonalnie (renderują się, ale logowanie nie przejdzie). `wrangler secret put` sam wypycha nową wersję Workera.
-2. **Smoke test przeciwko produkcji** — `BASE_URL=https://parish-website.kris-devs.workers.dev npm run smoke`, możliwy dopiero po punkcie 1, bo przechodzi ścieżkę auth.
-3. **Ścieżka CI** — cztery sekrety w repo `beKGB/10xDevs` i push commita na `main`, żeby job `deploy` przejął wdrożenia.
-4. **Token API został wyeksponowany** w transkrypcie sesji i w pliku cache obrazów — zalecany Roll po zakończeniu prac.
-5. `<title>` strony to wciąż `10x Astro Starter` — treść startera, nie projektu.
+1. **Site URL w Supabase** — *Authentication → URL Configuration → Site URL* ustawić na `https://parish-website.kris-devs.workers.dev`. Bez tego linki w mailach potwierdzających prowadzą na `localhost`. `signup.ts` woła `supabase.auth.signUp()` bez `emailRedirectTo`, więc bierze adres stamtąd. **Krok ręczny w panelu.**
+2. **Weryfikacja end-to-end przez człowieka** — rejestracja prawdziwym adresem przez `/auth/signup`, kliknięcie linku z maila, logowanie, wejście na `/dashboard`. To jedyny sposób na potwierdzenie pełnej ścieżki auth na produkcji, skoro smoke tego nie zrobi.
+3. **Ścieżka CI** — cztery sekrety w repo `beKGB/10xDevs` i push commitów na `main`, żeby job `deploy` przejął wdrożenia. Push był próbowany 2026-12-15 i odrzucony przez uprawnienia.
+4. **Token API Cloudflare został wyeksponowany** w transkrypcie sesji i w pliku cache obrazów — zalecany Roll po zakończeniu prac.
+5. **Treść strony głównej** — `src/components/Welcome.astro` wciąż ma brandingu startera (`<h1>10x Astro Starter</h1>`). Decyzja produktowa.
+6. **Rozważyć urealnienie smoke testu** — np. domena akceptowana przez Supabase i tryb pomijający kroki wymagające maila, gdy test leci przeciwko chmurze. Dziś to test CI-only i tak należy go traktować.
 
 ## Znane ryzyka tego planu
 
@@ -206,5 +236,7 @@ Dwa kroki raportowane jako PASS są **pozorne**: przechodzą tylko dlatego, że 
 | `@astrojs/react` podbite o major (6 → 7) — build i unity nie dowodzą poprawności renderowania islands w runtime | Job `smoke` w CI przechodzi ścieżkę auth przez `/auth/signin`, która zawiera island `client:load`. Docker nie jest zainstalowany lokalnie, więc smoke z Supabase wykonuje się dopiero w CI |
 | Brak preview per PR | Świadomy follow-up z `infrastructure.md` (ścieżka Workers, nie Pages); poza zakresem tej lekcji |
 | Każdy push na `main` wdraża | Świadoma konsekwencja wybranej ścieżki CI |
+| **Projekt Supabase na free tier jest wstrzymywany po 7 dniach bez ruchu.** Logowanie przestanie wtedy działać do czasu ręcznego wznowienia w panelu | Dla strony parafii z ruchem „kilkadziesiąt osób miesięcznie" to realne ryzyko, nie teoretyczne. Monitorować albo zaplanować okresowy ping; przy wzroście znaczenia — upgrade planu |
+| Limit maili potwierdzających na free tier (kilka na godzinę) ogranicza rejestracje w szczycie | Akceptowalne przy zakładanej skali; przy kampanii ogłoszeniowej w parafii warto podpiąć własny SMTP (*Authentication → Emails → SMTP Settings*) |
 
 Brak migracji w `supabase/migrations/` jest tu nieszkodliwy — aplikacja nie wykonuje żadnych zapytań do tabel (brak `.from(` w `src/`), używa wyłącznie Supabase Auth.
