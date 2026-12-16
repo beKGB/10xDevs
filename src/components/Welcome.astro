@@ -1,5 +1,45 @@
 ---
 import Topbar from "@/components/Topbar.astro";
+
+// Kategorie spraw pochodzą wprost z FR-002 w context/foundation/prd.md.
+const kategorie = [
+  {
+    tytul: "Sprawy sakramentalne i duchowe",
+    opis: "Spowiedź, kierownictwo duchowe, sakrament chorych, prośba o modlitwę lub błogosławieństwo.",
+    ikona: "serce",
+  },
+  {
+    tytul: "Sprawy kancelaryjne",
+    opis: "Intencje mszalne, formalności przedmałżeńskie, chrzest dziecka, pogrzeb, zaświadczenia.",
+    ikona: "dokument",
+  },
+  {
+    tytul: "Poradnictwo i rozmowy wspierające",
+    opis: "Kryzys małżeński lub rodzinny, wsparcie w żałobie, poradnictwo moralne i bioetyczne.",
+    ikona: "rozmowa",
+  },
+  {
+    tytul: "Sprawy administracyjne i społeczne",
+    opis: "Grupy parafialne, chór, ministranci, rada parafialna, sprawy charytatywne i prośby o pomoc.",
+    ikona: "ludzie",
+  },
+];
+
+const kroki = [
+  {
+    numer: "1",
+    tekst:
+      "Wypełniasz krótki formularz — wystarczy adres e-mail, rodzaj sprawy i treść wiadomości. Imię i nazwisko są opcjonalne.",
+  },
+  {
+    numer: "2",
+    tekst: "Potwierdzasz zgłoszenie kodem, który wyślemy Ci e-mailem. Dopiero wtedy trafia ono do księdza.",
+  },
+  {
+    numer: "3",
+    tekst: "Dostajesz prywatny link, pod którym w każdej chwili sprawdzisz, czy sprawa została już obsłużona.",
+  },
+];
 ---
 
 <div class="bg-cosmic relative min-h-screen w-full overflow-hidden">
@@ -17,98 +57,109 @@ import Topbar from "@/components/Topbar.astro";
   <div class="relative z-10 p-4 sm:p-8">
     <Topbar />
 
-    <!-- Hero section -->
+    <!-- Sekcja powitalna -->
     <div class="mx-auto flex max-w-4xl flex-col items-center justify-center px-4 py-24 text-center sm:py-32 lg:py-40">
       <h1 class="mb-6 bg-gradient-to-r from-blue-200 via-purple-200 to-pink-200 bg-clip-text text-5xl leading-tight font-bold text-transparent sm:text-6xl lg:text-7xl">
-        10x Astro Starter
+        Strona Parafii
       </h1>
-      <p class="mb-10 max-w-2xl text-lg text-blue-100/70 sm:text-xl">
-        A production-ready starter with authentication, modern tooling, and a cosmic developer experience.
+      <p class="mb-4 max-w-2xl text-lg text-blue-100/80 sm:text-xl">
+        Masz sprawę do księdza? Nie musisz czekać w kolejce w godzinach przyjęć ani jechać do parafii.
       </p>
-      <div class="flex flex-col gap-4 sm:flex-row">
-        <a
-          href="/auth/signin"
-          class="inline-flex items-center justify-center rounded-lg bg-purple-600 px-6 py-3 text-base font-medium text-white transition-colors hover:bg-purple-500"
+      <p class="mb-10 max-w-2xl text-base text-blue-100/60">
+        Napisz wiadomość przez formularz — ksiądz przeczyta ją i zajmie się sprawą. Treść Twojej wiadomości jest
+        prywatna i nie zobaczy jej nikt poza nim.
+      </p>
+
+      <!-- FR-001: wyraźny link tekstowy do formularza, nie tylko ikona -->
+      <div class="flex flex-col items-center gap-3">
+        <span
+          class="inline-flex cursor-not-allowed items-center justify-center gap-2 rounded-lg bg-purple-600/40 px-6 py-3 text-base font-medium text-white/70"
+          aria-disabled="true"
         >
-          Sign In
-        </a>
-        <a
-          href="/auth/signup"
-          class="inline-flex items-center justify-center rounded-lg border border-white/20 px-6 py-3 text-base font-medium text-white transition-colors hover:bg-white/10"
-        >
-          Sign Up
-        </a>
+          <svg
+            xmlns="http://www.w3.org/2000/svg"
+            width="20"
+            height="20"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+          >
+            <rect width="20" height="16" x="2" y="4" rx="2"></rect>
+            <path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"></path>
+          </svg>
+          Napisz wiadomość do księdza
+        </span>
+        <span class="text-sm text-blue-100/50">Formularz jest w przygotowaniu — uruchomimy go wkrótce.</span>
       </div>
     </div>
 
-    <!-- Feature cards -->
-    <div class="mx-auto grid max-w-4xl grid-cols-1 gap-6 px-4 pb-24 sm:grid-cols-3">
-      <div class="rounded-xl border border-white/10 bg-white/5 p-6 backdrop-blur-xl">
-        <svg
-          xmlns="http://www.w3.org/2000/svg"
-          width="24"
-          height="24"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          stroke-width="2"
-          stroke-linecap="round"
-          stroke-linejoin="round"
-          class="mb-4 text-purple-300"
-        >
-          <rect width="18" height="11" x="3" y="11" rx="2" ry="2"></rect>
-          <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
-        </svg>
-        <h3 class="mb-2 text-lg font-semibold text-white">Authentication Ready</h3>
-        <p class="text-sm leading-relaxed text-blue-100/60">
-          Built-in Supabase auth with sign in, sign up, and protected routes out of the box.
-        </p>
+    <!-- W jakich sprawach można napisać -->
+    <div class="mx-auto max-w-4xl px-4 pb-16">
+      <h2 class="mb-8 text-center text-2xl font-semibold text-white">W jakiej sprawie możesz napisać</h2>
+      <div class="grid grid-cols-1 gap-6 sm:grid-cols-2">
+        {kategorie.map((kategoria) => (
+          <div class="rounded-xl border border-white/10 bg-white/5 p-6 backdrop-blur-xl">
+            <svg
+              xmlns="http://www.w3.org/2000/svg"
+              width="24"
+              height="24"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              class="mb-4 text-purple-300"
+              aria-hidden="true"
+            >
+              {kategoria.ikona === "serce" && (
+                <path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"></path>
+              )}
+              {kategoria.ikona === "dokument" && (
+                <>
+                  <path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"></path>
+                  <path d="M14 2v4a2 2 0 0 0 2 2h4"></path>
+                  <path d="M8 13h8"></path>
+                  <path d="M8 17h5"></path>
+                </>
+              )}
+              {kategoria.ikona === "rozmowa" && <path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"></path>}
+              {kategoria.ikona === "ludzie" && (
+                <>
+                  <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"></path>
+                  <circle cx="9" cy="7" r="4"></circle>
+                  <path d="M22 21v-2a4 4 0 0 0-3-3.87"></path>
+                  <path d="M16 3.13a4 4 0 0 1 0 7.75"></path>
+                </>
+              )}
+            </svg>
+            <h3 class="mb-2 text-lg font-semibold text-white">{kategoria.tytul}</h3>
+            <p class="text-sm leading-relaxed text-blue-100/60">{kategoria.opis}</p>
+          </div>
+        ))}
       </div>
+    </div>
 
-      <div class="rounded-xl border border-white/10 bg-white/5 p-6 backdrop-blur-xl">
-        <svg
-          xmlns="http://www.w3.org/2000/svg"
-          width="24"
-          height="24"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          stroke-width="2"
-          stroke-linecap="round"
-          stroke-linejoin="round"
-          class="mb-4 text-purple-300"
-        >
-          <polygon points="12 2 2 7 12 12 22 7 12 2"></polygon>
-          <polyline points="2 17 12 22 22 17"></polyline>
-          <polyline points="2 12 12 17 22 12"></polyline>
-        </svg>
-        <h3 class="mb-2 text-lg font-semibold text-white">Modern Stack</h3>
-        <p class="text-sm leading-relaxed text-blue-100/60">
-          Astro 7, React 19, Tailwind 4, and TypeScript — the latest tools, ready to go.
-        </p>
-      </div>
-
-      <div class="rounded-xl border border-white/10 bg-white/5 p-6 backdrop-blur-xl">
-        <svg
-          xmlns="http://www.w3.org/2000/svg"
-          width="24"
-          height="24"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          stroke-width="2"
-          stroke-linecap="round"
-          stroke-linejoin="round"
-          class="mb-4 text-purple-300"
-        >
-          <polyline points="16 18 22 12 16 6"></polyline>
-          <polyline points="8 6 2 12 8 18"></polyline>
-        </svg>
-        <h3 class="mb-2 text-lg font-semibold text-white">Developer Experience</h3>
-        <p class="text-sm leading-relaxed text-blue-100/60">
-          ESLint, Prettier, and pre-commit hooks keep your codebase clean from day one.
-        </p>
-      </div>
+    <!-- Jak to działa -->
+    <div class="mx-auto max-w-4xl px-4 pb-24">
+      <h2 class="mb-8 text-center text-2xl font-semibold text-white">Jak to działa</h2>
+      <ol class="grid grid-cols-1 gap-6 sm:grid-cols-3">
+        {kroki.map((krok) => (
+          <li class="rounded-xl border border-white/10 bg-white/5 p-6 backdrop-blur-xl">
+            <span class="mb-4 flex h-10 w-10 items-center justify-center rounded-full bg-purple-600/30 text-lg font-semibold text-purple-200">
+              {krok.numer}
+            </span>
+            <p class="text-sm leading-relaxed text-blue-100/70">{krok.tekst}</p>
+          </li>
+        ))}
+      </ol>
+      <p class="mt-8 text-center text-sm text-blue-100/50">
+        Jeśli sprawa jest pilna, zaznaczysz to w formularzu — ksiądz dostanie wtedy dodatkowe powiadomienie.
+      </p>
     </div>
   </div>
 </div>
