@@ -230,7 +230,23 @@ Uwaga na przyszłość: aplikacja **nie ma handlera callbacku** (brak `exchangeC
 
 ### Do domknięcia
 
-1. **Ścieżka CI** — cztery sekrety w repo `beKGB/10xDevs` i push commitów na `main`, żeby job `deploy` przejął wdrożenia. Push był próbowany 2026-12-15 i odrzucony przez uprawnienia.
+1. **Ścieżka CI jest zepsuta niezależnie od sekretów — ustalenie z 2026-12-16.** Commity zostały wypchnięte na `main`. W repo istnieją dotąd **dwa** przebiegi GitHub Actions i **oba zakończyły się porażką na kroku `npm ci`**, w obu jobach (`ci` i `smoke`):
+
+   | Run | Commit | Data | Wynik |
+   |---|---|---|---|
+   | 35631396038 | `e4ded7b` | 2026-09-21 | ❌ `npm ci` |
+   | 49847502001 | `07605c3` | 2026-12-16 | ❌ `npm ci` |
+
+   Pierwszy z nich jest **sprzed jakichkolwiek zmian w zależnościach** — CI w tym projekcie nigdy nie przeszło, a job `deploy` nie uruchomił się ani razu (`skipped`, bo `needs: [ci, smoke]`). Konfiguracja sekretów Cloudflare sama z siebie niczego nie odblokuje.
+
+   Co już wykluczono:
+   - lockfile jest spójny z `package.json` — `npm ci` z czystego katalogu przechodzi lokalnie (741 pakietów)
+   - `package-lock.json` jest w repo zdalnym (470 KB) i nie jest ignorowany
+   - lockfile zawiera warianty natywnych binarek dla Linuksa (`@astrojs/compiler-binding-linux-*`), nie tylko Windows
+   - brak `.npmrc`, `engine-strict=false`, więc ostrzeżenia EBADENGINE nie przerywają instalacji
+   - najnowszy Node 22 (22.24.0) spełnia wymóg `astro@7.5.1` (`>=22.23.4`)
+
+   Przyczyna jest specyficzna dla runnera. **Logi Actions wymagają autoryzacji (API zwraca 403), więc dalsza diagnoza wymaga `gh auth login` albo odczytania błędu z przeglądarki.**
 2. **Token API Cloudflare został wyeksponowany** w transkrypcie sesji i w pliku cache obrazów (ekspozycja lokalna — zweryfikowano, że nie ma go w żadnym pliku repo ani w historii gita). Zalecana kolejność: `wrangler login` zamiast tokena do wdrożeń lokalnych → Roll tokena → nowy wyłącznie do GitHub Secrets.
 3. **Treść strony głównej** — `src/components/Welcome.astro` wciąż ma branding startera (`<h1>10x Astro Starter</h1>`). Decyzja produktowa.
 4. **Rozważyć urealnienie smoke testu** — np. domena akceptowana przez Supabase i tryb pomijający kroki wymagające maila, gdy test leci przeciwko chmurze. Dziś to test CI-only i tak należy go traktować.
