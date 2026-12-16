@@ -2,13 +2,13 @@
 project: parish-website
 planned_at: 2026-12-15
 platform: Cloudflare Workers
-deploy_route: manual-wrangler-cli
+deploy_route: github-actions
 worker_name: parish-website
-status: deployed-verified
+status: live-ci-driven
 deployed_at: 2026-12-15
 url: https://parish-website.kris-devs.workers.dev
 workers_dev_subdomain: kris-devs
-version_id: dde0722a-1de1-4ffc-9e3f-13300de4b61f
+version_id: 602d6911-5903-4b2a-a73d-e0dd46abd079
 inputs:
   - context/foundation/infrastructure.md
   - context/foundation/tech-stack.md
@@ -270,7 +270,22 @@ Uwaga na przyszłość: aplikacja **nie ma handlera callbacku** (brak `exchangeC
 
    **Zielony `smoke` zamyka ostatnie otwarte ryzyko techniczne tego wdrożenia.** To jedyne środowisko, w którym ścieżka `signup → signin → dashboard` przechodzi automatycznie (lokalny Supabase: potwierdzenia wyłączone, `@example.com` akceptowane, brak limitów maili). Jej zaliczenie dowodzi, że bumpy `astro` 7.3.2→7.5.1 i major `@astrojs/react` 6→7 nie zepsuły formularzy auth — czego nie dowodziły ani build, ani testy jednostkowe, ani smoke przeciwko produkcji.
 
-   `deploy` pada już **wyłącznie** na braku sekretów Cloudflare. Pipeline jest sprawny od pierwszego do ostatniego kroku.
+   ### ✅ Pipeline domknięty — run 49857005100, 2026-12-16
+
+   Cztery sekrety ustawione w repo. Ponowne uruchomienie tego samego runu dało **komplet zieleni**:
+
+   ```
+   RUN: success
+     ci     → success
+     smoke  → success
+     deploy → success
+   ```
+
+   `deploy` wypchnął na produkcję wersję `602d6911-5903-4b2a-a73d-e0dd46abd079` (2004 KiB, gzip 461 KiB, upload 4,23 s). Weryfikacja żywej produkcji po wdrożeniu z CI: `/` → 200 w 357 ms, `<title>Strona Parafii</title>`, `lang="pl"`, sekcje parafialne obecne, `/dashboard` → 302 na `/auth/signin`, `POST /api/auth/signin` → `?error=Invalid login credentials` (Supabase odpowiada).
+
+   **Ścieżka wdrożeniowa jest od tej chwili zgodna z pierwotnym planem: push na `main` → `ci` + `smoke` → `deploy`.** Ręczne `wrangler deploy` z lokalnej maszyny nie jest już potrzebne i pozostaje wyłącznie jako ścieżka awaryjna.
+
+   ⚠️ **`main` jest gałęzią produkcyjną.** Każdy push, który przejdzie obie bramki, trafia na publiczny adres bez dodatkowego potwierdzenia.
 2. **Token API Cloudflare został wyeksponowany** w transkrypcie sesji i w pliku cache obrazów (ekspozycja lokalna — zweryfikowano, że nie ma go w żadnym pliku repo ani w historii gita). Zalecana kolejność: `wrangler login` zamiast tokena do wdrożeń lokalnych → Roll tokena → nowy wyłącznie do GitHub Secrets.
 3. **Treść strony głównej** — `src/components/Welcome.astro` wciąż ma branding startera (`<h1>10x Astro Starter</h1>`). Decyzja produktowa.
 4. **Rozważyć urealnienie smoke testu** — np. domena akceptowana przez Supabase i tryb pomijający kroki wymagające maila, gdy test leci przeciwko chmurze. Dziś to test CI-only i tak należy go traktować.
