@@ -246,7 +246,31 @@ Uwaga na przyszłość: aplikacja **nie ma handlera callbacku** (brak `exchangeC
    - brak `.npmrc`, `engine-strict=false`, więc ostrzeżenia EBADENGINE nie przerywają instalacji
    - najnowszy Node 22 (22.24.0) spełnia wymóg `astro@7.5.1` (`>=22.23.4`)
 
-   Przyczyna jest specyficzna dla runnera. **Logi Actions wymagają autoryzacji (API zwraca 403), więc dalsza diagnoza wymaga `gh auth login` albo odczytania błędu z przeglądarki.**
+   **Naprawione tego samego dnia.** Po `gh auth login` log pokazał prawdziwy błąd:
+
+   ```
+   npm error code EUSAGE
+   npm error Missing: @emnapi/runtime@1.11.3 from lock file
+   npm error Missing: @emnapi/core@1.11.3 from lock file
+   ```
+
+   To znany błąd npm ([npm/cli#4828](https://github.com/npm/cli/issues/4828)): zależności opcjonalne i ich tranzytywne zależności trafiają do lockfile'a zależnie od platformy, na której go wygenerowano. Lockfile powstał na Windowsie, gdzie te dwa pakiety (przychodzące przez `@img/sharp-wasm32` i `@tailwindcss/oxide-wasm32-wasi`) nie są potrzebne. `npm ci` wymaga ścisłej zgodności, więc na Linuksie przerywał pracę.
+
+   Trzy próby regeneracji lockfile'a na Windowsie nie pomogły — także z `--os=linux --cpu=x64`. Rozwiązanie: tymczasowy workflow `workflow_dispatch`, który uruchomił `npm install` na ubuntu i wystawił wynik jako artefakt. Różnica to **dokładnie dwa dodane pakiety na najwyższym poziomie**, zero usuniętych, żadna wersja niepodbita. Lockfile zweryfikowany po obu stronach: czyste `npm ci` przeszło na Linuksie (w tym samym jobie) i na Windowsie.
+
+   Drugi blokeer ujawnił się zaraz po tym: `supabase/setup-cli@v1` z `version: latest` odpytywał API GitHuba bez autoryzacji i dostawał `rate limit exceeded`. Akcja była zbędna — `supabase` jest devDependency (2.117.0 w lockfile), więc instaluje je `npm ci`. Zastąpiona wywołaniami `npx supabase`, co usuwa zewnętrzną akcję, usuwa ten tryb awarii i przypina wersję CLI lockfile'em.
+
+   ### Stan CI po naprawie — run 49855989375
+
+   | Job | Wynik |
+   |---|---|
+   | `ci` (audit → lint → astro check → build) | ✅ |
+   | `smoke` (lokalny Supabase → build → preview → pełna ścieżka auth) | ✅ |
+   | `deploy` | ❌ `CLOUDFLARE_API_TOKEN` nie jest ustawiony |
+
+   **Zielony `smoke` zamyka ostatnie otwarte ryzyko techniczne tego wdrożenia.** To jedyne środowisko, w którym ścieżka `signup → signin → dashboard` przechodzi automatycznie (lokalny Supabase: potwierdzenia wyłączone, `@example.com` akceptowane, brak limitów maili). Jej zaliczenie dowodzi, że bumpy `astro` 7.3.2→7.5.1 i major `@astrojs/react` 6→7 nie zepsuły formularzy auth — czego nie dowodziły ani build, ani testy jednostkowe, ani smoke przeciwko produkcji.
+
+   `deploy` pada już **wyłącznie** na braku sekretów Cloudflare. Pipeline jest sprawny od pierwszego do ostatniego kroku.
 2. **Token API Cloudflare został wyeksponowany** w transkrypcie sesji i w pliku cache obrazów (ekspozycja lokalna — zweryfikowano, że nie ma go w żadnym pliku repo ani w historii gita). Zalecana kolejność: `wrangler login` zamiast tokena do wdrożeń lokalnych → Roll tokena → nowy wyłącznie do GitHub Secrets.
 3. **Treść strony głównej** — `src/components/Welcome.astro` wciąż ma branding startera (`<h1>10x Astro Starter</h1>`). Decyzja produktowa.
 4. **Rozważyć urealnienie smoke testu** — np. domena akceptowana przez Supabase i tryb pomijający kroki wymagające maila, gdy test leci przeciwko chmurze. Dziś to test CI-only i tak należy go traktować.
