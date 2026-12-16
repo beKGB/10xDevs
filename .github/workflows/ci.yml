@@ -33,14 +33,15 @@ jobs:
         with:
           node-version: 22
           cache: npm
-      - uses: supabase/setup-cli@v1
-        with:
-          version: latest
       - run: npm ci
+      # Supabase CLI jest devDependency (patrz package.json), więc instaluje je
+      # npm ci i jego wersję przypina lockfile. supabase/setup-cli@v1 dokładał
+      # drugą kopię tego samego narzędzia i przy `version: latest` odpytywał
+      # API GitHuba bez autoryzacji, co kończyło się "rate limit exceeded".
       - name: Start local Supabase
         run: |
-          supabase start -x studio,imgproxy,mailpit,edge-runtime,logflare,vector,realtime,storage-api,postgres-meta,supavisor
-          supabase status -o env | grep -E '^(API_URL|ANON_KEY)=' > supabase.env
+          npx supabase start -x studio,imgproxy,mailpit,edge-runtime,logflare,vector,realtime,storage-api,postgres-meta,supavisor
+          npx supabase status -o env | grep -E '^(API_URL|ANON_KEY)=' > supabase.env
       - name: Configure secrets for build and preview
         run: |
           source supabase.env
@@ -53,7 +54,7 @@ jobs:
           for i in $(seq 1 60); do curl -sf -o /dev/null http://localhost:4321/ && break; sleep 1; done
           BASE_URL=http://localhost:4321 npm run smoke
       - if: always()
-        run: supabase stop --no-backup
+        run: npx supabase stop --no-backup
 
   deploy:
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
