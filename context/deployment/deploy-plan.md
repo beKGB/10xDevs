@@ -4,7 +4,7 @@ planned_at: 2026-12-15
 platform: Cloudflare Workers
 deploy_route: manual-wrangler-cli
 worker_name: parish-website
-status: deployed
+status: deployed-verified
 deployed_at: 2026-12-15
 url: https://parish-website.kris-devs.workers.dev
 workers_dev_subdomain: kris-devs
@@ -218,14 +218,22 @@ Integracja **działa**: komunikaty błędów zmieniły się z `Supabase is not c
 
 Cztery kroki, które realnie weryfikują produkcję, przechodzą: `home renders`, `dashboard redirects anonymous user`, `signout clears session`, `dashboard redirects after signout`.
 
+### ✅ Weryfikacja end-to-end — 2026-12-16
+
+**Site URL** ustawiony w *Authentication → URL Configuration* na `https://parish-website.kris-devs.workers.dev`.
+
+**Pełna ścieżka auth przeszła na produkcji**, potwierdzona ręcznie przez człowieka: rejestracja przez `/auth/signup` prawdziwym adresem → mail potwierdzający → kliknięcie linku → logowanie przez `/auth/signin`. To był jedyny dostępny sposób weryfikacji, bo `scripts/smoke.mjs` nie może przejść przeciwko chmurowemu Supabase (patrz wyżej).
+
+Potwierdzone tym samym pośrednio: sekrety dojechały do runtime'u Workera, `@supabase/ssr` poprawnie zarządza ciasteczkami sesji na edge, a major `@astrojs/react` 6→7 nie zepsuł formularzy logowania (to są islands `client:load`).
+
+Uwaga na przyszłość: aplikacja **nie ma handlera callbacku** (brak `exchangeCodeForSession` w `src/`). Link z maila potwierdza konto po stronie GoTrue i przekierowuje na `Site URL` **bez ustanowienia sesji** — użytkownik musi następnie zalogować się ręcznie. Taki jest zamysł startera; strona `confirm-email.astro` wprost kieruje „Back to sign in".
+
 ### Do domknięcia
 
-1. **Site URL w Supabase** — *Authentication → URL Configuration → Site URL* ustawić na `https://parish-website.kris-devs.workers.dev`. Bez tego linki w mailach potwierdzających prowadzą na `localhost`. `signup.ts` woła `supabase.auth.signUp()` bez `emailRedirectTo`, więc bierze adres stamtąd. **Krok ręczny w panelu.**
-2. **Weryfikacja end-to-end przez człowieka** — rejestracja prawdziwym adresem przez `/auth/signup`, kliknięcie linku z maila, logowanie, wejście na `/dashboard`. To jedyny sposób na potwierdzenie pełnej ścieżki auth na produkcji, skoro smoke tego nie zrobi.
-3. **Ścieżka CI** — cztery sekrety w repo `beKGB/10xDevs` i push commitów na `main`, żeby job `deploy` przejął wdrożenia. Push był próbowany 2026-12-15 i odrzucony przez uprawnienia.
-4. **Token API Cloudflare został wyeksponowany** w transkrypcie sesji i w pliku cache obrazów — zalecany Roll po zakończeniu prac.
-5. **Treść strony głównej** — `src/components/Welcome.astro` wciąż ma brandingu startera (`<h1>10x Astro Starter</h1>`). Decyzja produktowa.
-6. **Rozważyć urealnienie smoke testu** — np. domena akceptowana przez Supabase i tryb pomijający kroki wymagające maila, gdy test leci przeciwko chmurze. Dziś to test CI-only i tak należy go traktować.
+1. **Ścieżka CI** — cztery sekrety w repo `beKGB/10xDevs` i push commitów na `main`, żeby job `deploy` przejął wdrożenia. Push był próbowany 2026-12-15 i odrzucony przez uprawnienia.
+2. **Token API Cloudflare został wyeksponowany** w transkrypcie sesji i w pliku cache obrazów (ekspozycja lokalna — zweryfikowano, że nie ma go w żadnym pliku repo ani w historii gita). Zalecana kolejność: `wrangler login` zamiast tokena do wdrożeń lokalnych → Roll tokena → nowy wyłącznie do GitHub Secrets.
+3. **Treść strony głównej** — `src/components/Welcome.astro` wciąż ma branding startera (`<h1>10x Astro Starter</h1>`). Decyzja produktowa.
+4. **Rozważyć urealnienie smoke testu** — np. domena akceptowana przez Supabase i tryb pomijający kroki wymagające maila, gdy test leci przeciwko chmurze. Dziś to test CI-only i tak należy go traktować.
 
 ## Znane ryzyka tego planu
 
