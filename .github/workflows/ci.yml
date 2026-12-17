@@ -60,6 +60,11 @@ jobs:
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     needs: [ci, smoke]
     runs-on: ubuntu-latest
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      BREVO_API_KEY: ${{ secrets.BREVO_API_KEY }}
+      BREVO_SENDER_EMAIL: ${{ secrets.BREVO_SENDER_EMAIL }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -82,21 +87,15 @@ jobs:
       # Krok warunkowy: bez ustawionego sekretu po prostu się pomija, zamiast
       # wywracać całe wdrożenie. Aplikacja działa bez klucza — nie wysyła tylko
       # maili i mówi o tym wprost na ekranie po wysłaniu formularza.
+      # Kontekst `secrets` nie działa w `if:` na poziomie kroku — trzeba go
+      # najpierw przenieść do `env` (ustawione na poziomie joba, niżej).
       - name: Wypchnij BREVO_API_KEY na Workera
-        if: ${{ secrets.BREVO_API_KEY != '' }}
+        if: ${{ env.BREVO_API_KEY != '' }}
         run: printf '%s' "$BREVO_API_KEY" | npx wrangler secret put BREVO_API_KEY
-        env:
-          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-          BREVO_API_KEY: ${{ secrets.BREVO_API_KEY }}
 
       - name: Wypchnij BREVO_SENDER_EMAIL na Workera
-        if: ${{ secrets.BREVO_SENDER_EMAIL != '' }}
+        if: ${{ env.BREVO_SENDER_EMAIL != '' }}
         run: printf '%s' "$BREVO_SENDER_EMAIL" | npx wrangler secret put BREVO_SENDER_EMAIL
-        env:
-          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-          BREVO_SENDER_EMAIL: ${{ secrets.BREVO_SENDER_EMAIL }}
 
       - uses: cloudflare/wrangler-action@v3
         with:
