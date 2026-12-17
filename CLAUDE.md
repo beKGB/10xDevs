@@ -93,6 +93,12 @@ Full server-side rendering (`output: "server"` in astro.config.mjs). All pages a
 - **Shared types** (entities, DTOs) go in `src/types.ts`.
 - **Unit tests**: Vitest, colocated as `*.test.ts` next to the source file (see `src/lib/utils.test.ts`). `jsdom` environment is configured in `vitest.config.ts`.
 
+#### Do not remove: `@emnapi/core` and `@emnapi/runtime`
+
+These two sit in `dependencies` even though no source file imports them. They are transitive deps of `@img/sharp-wasm32` and `@tailwindcss/oxide-wasm32-wasi`, and npm records such optional transitives in the lockfile **according to the platform that generated it** ([npm/cli#4828](https://github.com/npm/cli/issues/4828)). A lockfile written on Windows omitted them; Linux CI then failed every `npm ci` with `EUSAGE — Missing: @emnapi/runtime from lock file`. Declaring them directly forces npm to lock them on every platform.
+
+`optionalDependencies` does **not** work here — npm still platform-filters it and silently skips them. It has to be `dependencies`. Background and the failed alternatives: `context/foundation/lessons.md` L-01.
+
 #### Environment
 
 - Node.js v22.14.0 (see `.nvmrc`)

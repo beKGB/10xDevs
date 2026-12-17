@@ -4,41 +4,52 @@ Powtarzalne reguły i pułapki wykryte w trakcie pracy. Dopisuj na końcu.
 
 ---
 
-## L-01: Każde `npm install` z Windowsa psuje `npm ci` w CI
+## L-01: Lockfile zależny od platformy psuł `npm ci` w CI — ROZWIĄZANE 2026-12-17
 
-**Objaw.** Joby `ci` i `smoke` padają na `npm ci` z `code EUSAGE`:
+**Objaw.** Joby `ci` i `smoke` padały na `npm ci` z `code EUSAGE`:
 
 ```
 npm error Missing: @emnapi/runtime@1.11.3 from lock file
 npm error Missing: @emnapi/core@1.11.3 from lock file
 ```
 
-Lokalnie wszystko działa — `npm install`, `npm run build`, nawet `npm ci` z czystego katalogu.
+Lokalnie wszystko działało — `npm install`, `npm run build`, nawet `npm ci` z czystego katalogu.
 
-**Przyczyna.** [npm/cli#4828](https://github.com/npm/cli/issues/4828). npm zapisuje w lockfile zależności opcjonalne i ich tranzytywne zależności **zależnie od platformy, na której lockfile powstał**. Te dwa pakiety przychodzą przez `@img/sharp-wasm32` i `@tailwindcss/oxide-wasm32-wasi`; na Windowsie są zbędne, na Linuksie npm chce je mieć wyhoistowane na najwyższym poziomie. `npm ci` wymaga ścisłej zgodności, więc przerywa.
+**Przyczyna.** [npm/cli#4828](https://github.com/npm/cli/issues/4828). npm zapisuje w lockfile zależności opcjonalne i ich tranzytywne zależności **zależnie od platformy, na której lockfile powstał**. Te dwa pakiety przychodzą przez `@img/sharp-wasm32` i `@tailwindcss/oxide-wasm32-wasi`; na Windowsie są zbędne, na Linuksie npm chce je mieć wyhoistowane na najwyższym poziomie. `npm ci` wymaga ścisłej zgodności, więc przerywał.
 
-**Kiedy wraca.** Przy **każdej** operacji przegenerowującej lockfile na Windowsie — `npm install <pakiet>`, `npm audit fix`, `npm update`. Trafiło nas dwa razy: przy `npm audit fix` (2026-12-16) i przy `npm install zod` (2026-12-17).
+Trafiło nas dwa razy: przy `npm audit fix` (2026-12-16) i przy `npm install zod` (2026-12-17).
 
-**Czego NIE robić.** Regeneracja lockfile'a na Windowsie nie pomaga — ani `npm install --package-lock-only`, ani `--os=linux --cpu=x64`, ani usunięcie lockfile'a i przeliczenie od zera. Sprawdzone, trzy razy.
+### Rozwiązanie
 
-**Co zrobić.** Po każdej zmianie zależności przywróć dwa wpisy na najwyższym poziomie `package-lock.json`:
+`@emnapi/core` i `@emnapi/runtime` są zadeklarowane wprost w `dependencies` w `package.json`. Bezpośrednia zależność nie podlega filtrowaniu platformowemu, więc npm musi ją zapisać w lockfile niezależnie od systemu. Potwierdzone empirycznie: lockfile przegenerowany od zera na Windowsie zawiera oba wpisy, `npm ci` przechodzi na Windowsie i na Linuksie w CI.
 
-```
-node_modules/@emnapi/core      1.11.3
-node_modules/@emnapi/runtime   1.11.3
-```
+**Nie usuwaj tych dwóch zależności**, mimo że żaden plik źródłowy ich nie importuje. Ostrzeżenie jest też w `CLAUDE.md`.
 
-Źródła, w kolejności od najtańszego:
+### Co NIE zadziałało — nie powtarzaj tych prób
 
-1. Skopiuj je z poprzedniego commita: `git show <sha>:package-lock.json`
-2. Wygeneruj lockfile na Linuksie — tymczasowy workflow `workflow_dispatch` z `npm install` na `ubuntu-latest` i artefaktem (wzorzec z commita `fdc489d`)
+| Próba | Wynik |
+|---|---|
+| `npm install --package-lock-only` na Windowsie | wpisy nadal nieobecne |
+| To samo z `--os=linux --cpu=x64` | bez zmian |
+| Usunięcie lockfile'a i przeliczenie od zera na Windowsie | bez zmian, przy okazji zmieniła się struktura drzewa |
+| **`optionalDependencies`** zamiast `dependencies` | **nie działa** — npm nadal filtruje platformowo i po cichu je pomija; `node_modules/@emnapi/` w ogóle nie powstaje, mimo że pakiety nie mają żadnych ograniczeń `os`/`cpu` |
+| Hook `postinstall` naprawiający lockfile | niewykonalne — `npm ci` waliduje zgodność **przed** instalacją i skryptami cyklu życia, więc błąd leci zanim jakikolwiek hook zaistnieje |
+| Łatanie lockfile'a w kroku CI przed `npm ci` | odrzucone jako obejście bramki — `npm ci` istnieje po to, żeby weryfikować lockfile z repo, a nie własną poprawkę sprzed sekundy |
 
-**Jak sprawdzić przed pushem.** `npm ci` z czystego katalogu **nie** wykryje problemu na Windowsie. Wykryje go tylko ten test:
+### Reguła ogólna, którą to ilustruje
 
-```bash
-node -e "const l=require('./package-lock.json');
-  for (const k of ['node_modules/@emnapi/core','node_modules/@emnapi/runtime'])
-    console.log(k, l.packages[k] ? 'OK' : 'BRAK — CI padnie');"
-```
+Gdy błąd pojawia się wyłącznie w CI, a lokalnie wszystko jest zielone, podejrzewaj **różnicę platformy zapisaną w artefakcie**, a nie niedeterminizm CI. Lockfile, binarki natywne i ścieżki plików to trzy najczęstsze nośniki takiej różnicy.
 
-**Konsekwencja dla planowania.** Każdy wycinek dokładający zależność ma ukryty krok „napraw lockfile". Nie jest to błąd zmiany ani regresja — to stały podatek platformy.
+---
+
+## L-02: Type-checker nie wie, co wysyła przeglądarka
+
+**Objaw.** Formularz zgłoszenia odsyłał parafianina z komunikatem `Invalid input: expected string, received null` — surowy tekst z zod, dla pola, które PRD oznacza jako opcjonalne.
+
+**Przyczyna.** `FormData.get()` zwraca `null` dla pola pustego lub nieobecnego. Schemat używał `.optional()`, które przyjmuje wyłącznie `undefined`. Poprawka: `.nullish()`.
+
+**Dlaczego nie złapały tego bramki.** `astro check`, lint i build przeszły na zielono — schemat był poprawnym TypeScriptem. Mylił się wyłącznie co do **danych wejściowych w czasie wykonania**. Testy jednostkowe też nie pomogły, bo nie dotykają tej ścieżki.
+
+Złapał to dopiero `POST` na żywy endpoint z brakującym polem.
+
+**Reguła.** Każda granica między przeglądarką a serwerem — `FormData`, `URLSearchParams`, nagłówki, ciasteczka — zwraca `string | null`, nigdy `undefined`. Walidując wejście z formularza używaj `.nullish()`, nie `.optional()`. I testuj endpoint realnym żądaniem z **pominiętym** polem opcjonalnym, nie tylko z kompletem danych.
