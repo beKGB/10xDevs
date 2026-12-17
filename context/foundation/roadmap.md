@@ -43,17 +43,17 @@ Najważniejsza cecha wyróżniająca — ta, bez której produkt staje się zwyk
 
 | ID    | Change ID                          | Outcome (użytkownik może …)                              | Prerequisites | PRD refs                   | Status   |
 | ----- | ---------------------------------- | -------------------------------------------------------- | ------------- | -------------------------- | -------- |
-| F-01  | submission-store-and-privacy-rules | (foundation) zgłoszenia mają gdzie trwale wylądować, z regułą dostępu wymuszaną przez bazę | —             | §NFR (prywatność treści), §Access Control | ready    |
-| F-02  | transactional-email-channel        | (foundation) aplikacja potrafi wysłać e-mail do osoby bez konta | —             | FR-003, FR-013             | ready    |
-| S-01  | parishioner-submits-matter         | wypełnić i wysłać formularz zgłoszenia ze strony głównej  | F-01          | FR-001, FR-002, US-01      | proposed |
-| S-02  | priest-sees-submissions            | (ksiądz) zobaczyć listę zgłoszeń po zalogowaniu do panelu | F-01, S-01    | FR-007, FR-008, US-01      | proposed |
-| S-03  | email-code-confirms-submission     | potwierdzić zgłoszenie kodem otrzymanym e-mailem          | F-02, S-01    | FR-003, FR-004, US-01, §NFR (ważność kodu) | proposed |
-| S-04  | parishioner-checks-status          | sprawdzić status swojego zgłoszenia przez unikalny link   | S-03          | FR-006, §NFR (prywatność treści) | proposed |
-| S-05  | daily-submission-limit             | — (system ogranicza do 3 zgłoszeń dziennie z jednego adresu e-mail) | S-01          | FR-005                     | proposed |
-| S-06  | priest-marks-handled               | (ksiądz) oznaczyć zgłoszenie jako obsłużone               | S-02          | FR-009                     | proposed |
-| S-07  | priest-recovers-access             | (ksiądz) odzyskać dostęp do panelu linkiem e-mail         | —             | FR-013                     | ready    |
-| S-08  | offensive-content-gate             | — (system odrzuca zgłoszenia o obraźliwej treści)         | S-03          | FR-003, §Business Logic    | proposed |
-| S-09  | cookie-and-privacy-compliance      | zobaczyć i zaakceptować informację o ciasteczkach i prywatności | —         | §NFR (ciasteczki)          | ready    |
+| F-01  | submission-store-and-privacy-rules | (foundation) zgłoszenia mają gdzie trwale wylądować, z regułą dostępu wymuszaną przez bazę | —             | §NFR (prywatność treści), §Access Control | done     |
+| F-02  | transactional-email-channel        | (foundation) aplikacja potrafi wysłać e-mail do osoby bez konta | —             | FR-003, FR-013             | blocked  |
+| S-01  | parishioner-submits-matter         | wypełnić i wysłać formularz zgłoszenia ze strony głównej  | F-01          | FR-001, FR-002, US-01      | done     |
+| S-02  | priest-sees-submissions            | (ksiądz) zobaczyć listę zgłoszeń po zalogowaniu do panelu | F-01, S-01    | FR-007, FR-008, US-01      | done     |
+| S-03  | email-code-confirms-submission     | potwierdzić zgłoszenie kodem otrzymanym e-mailem          | F-02, S-01    | FR-003, FR-004, US-01, §NFR (ważność kodu) | proposed  |
+| S-04  | parishioner-checks-status          | sprawdzić status swojego zgłoszenia przez unikalny link   | S-03          | FR-006, §NFR (prywatność treści) | done     |
+| S-05  | daily-submission-limit             | — (system ogranicza do 3 zgłoszeń dziennie z jednego adresu e-mail) | S-01          | FR-005                     | done     |
+| S-06  | priest-marks-handled               | (ksiądz) oznaczyć zgłoszenie jako obsłużone               | S-02          | FR-009                     | done     |
+| S-07  | priest-recovers-access             | (ksiądz) odzyskać dostęp do panelu linkiem e-mail         | —             | FR-013                     | done     |
+| S-08  | offensive-content-gate             | — (system odrzuca zgłoszenia o obraźliwej treści)         | S-03          | FR-003, §Business Logic    | proposed  |
+| S-09  | cookie-and-privacy-compliance      | zobaczyć i zaakceptować informację o ciasteczkach i prywatności | —         | §NFR (ciasteczki)          | done     |
 
 ## Streams
 
@@ -92,7 +92,7 @@ Fundamenty poniżej zakładają, że to istnieje, i NIE budują tego ponownie.
 - **Blockers:** —
 - **Unknowns:** —
 - **Risk:** Odłożenie tego do pierwszego wycinka oznaczałoby zapisywanie treści o spowiedzi, kryzysie małżeńskim i żałobie zanim istnieje reguła dostępu — czyli stan niebezpieczny, nie tylko niewygodny. Dlatego jest osobnym fundamentem, mimo nastawienia na niską złożoność. Zakres celowo minimalny: jedna tabela zgłoszeń z regułami dostępu i typami, bez budowania „warstwy danych" na zapas.
-- **Status:** ready
+- **Status:** done
 
 ### F-02: Kanał e-mail transakcyjnego
 
@@ -102,11 +102,12 @@ Fundamenty poniżej zakładają, że to istnieje, i NIE budują tego ponownie.
 - **Unlocks:** S-03 (bez wysyłki nie ma kodu weryfikacyjnego, a bez niego nie ma kryterium akceptacji US-01), S-08 (odrzucone zgłoszenie informuje parafianina e-mailem zamiast kodu)
 - **Prerequisites:** —
 - **Parallel with:** F-01, S-01, S-02, S-07, S-09
-- **Blockers:** —
+- **Blockers:** Konto u dostawcy e-mail transakcyjnego (Resend, Postmark, SendGrid lub podobny) — nie istnieje. Założenie konta wymaga akceptacji regulaminu i weryfikacji adresu przez człowieka; agent nie może tego zrobić za użytkownika.
 - **Unknowns:**
+  - Który dostawca e-mail transakcyjnego? Wybór determinuje kształt integracji i to, czy darmowy próg wystarczy przy skali z PRD. — Owner: user. Block: yes.
   - Czy wiadomości mają wychodzić z własnej domeny parafii (wymaga rekordów DNS), czy z domeny testowej dostawcy? — Owner: user. Block: no.
 - **Risk:** Sonda punktu bazowego wykazała zero możliwości wysyłki, a trzy wymagania na niej stoją — to największa strukturalna luka w projekcie. Zakres celowo wąski: jedna funkcja „wyślij", a nie system szablonów. Start na domenie testowej dostawcy nie blokuje niczego; przejście na własną domenę to późniejsza, niezależna zmiana.
-- **Status:** ready
+- **Status:** blocked
 
 ## Slices
 
@@ -120,7 +121,7 @@ Fundamenty poniżej zakładają, że to istnieje, i NIE budują tego ponownie.
 - **Blockers:** —
 - **Unknowns:** —
 - **Risk:** Lista kategorii z FR-002 ma cztery grupy i kilkanaście podkategorii — pokusa, żeby zbudować przy okazji panel do zarządzania nimi. Przy nastawieniu na niską złożoność kategorie są stałą w kodzie; zarządzanie nimi to osobna, późniejsza decyzja.
-- **Status:** proposed
+- **Status:** done
 
 ### S-02: Ksiądz widzi zgłoszenia w panelu
 
@@ -132,7 +133,7 @@ Fundamenty poniżej zakładają, że to istnieje, i NIE budują tego ponownie.
 - **Blockers:** —
 - **Unknowns:** —
 - **Risk:** To gwiazda przewodnia — pierwszy moment, w którym pętla z wizji domyka się naprawdę. Logowanie i ochrona `/dashboard` już działają na produkcji, więc nowa praca to wyłącznie odczyt i prezentacja. Główne ryzyko: pokusa dołożenia sortowania i filtrowania od razu — to FR-011, odstawiony.
-- **Status:** proposed
+- **Status:** done
 
 ### S-03: Parafianin potwierdza zgłoszenie kodem z e-maila
 
@@ -152,13 +153,13 @@ Fundamenty poniżej zakładają, że to istnieje, i NIE budują tego ponownie.
 - **Outcome:** użytkownik może wrócić pod unikalny link otrzymany po potwierdzeniu i zobaczyć, czy jego sprawa została już obsłużona — bez zakładania konta.
 - **Change ID:** parishioner-checks-status
 - **PRD refs:** FR-006, §Non-Functional Requirements (prywatność treści)
-- **Prerequisites:** S-03
+- **Prerequisites:** S-03 (dostarczenie linku e-mailem) — **częściowo pominięte 2026-12-17**: link jest już wydawany i działa, ale pokazuje się na ekranie po wysłaniu formularza zamiast przychodzić e-mailem. Doręczenie e-mailem dołoży S-03.
 - **Parallel with:** S-05, S-06, S-07, S-09
 - **Blockers:** —
 - **Unknowns:**
   - Czy link statusowy ma termin ważności, czy działa bezterminowo? — Owner: user. Block: no.
 - **Risk:** PRD rozstrzygnął, że link pokazuje **tylko status, nie treść** — to bezpośrednia konsekwencja bariery prywatności przy przechwyconym e-mailu. Pokusa pokazania treści „dla wygody" jest tu realna i trzeba jej się oprzeć.
-- **Status:** proposed
+- **Status:** done
 
 ### S-05: System ogranicza liczbę zgłoszeń z jednego adresu e-mail
 
@@ -171,7 +172,7 @@ Fundamenty poniżej zakładają, że to istnieje, i NIE budują tego ponownie.
 - **Unknowns:** — (rozstrzygnięte 2026-12-17)
 - **Decyzja:** „źródło zgłoszeń" = **znormalizowany adres e-mail**, nie adres IP. PRD odkładał tę decyzję („dokładny mechanizm identyfikacji źródła to decyzja techniczna na później"); wybrano e-mail, bo nie wymaga przechowywania adresów IP osób pytających o spowiedź czy żałobę, a to zderzałoby się z barierą prywatności PRD. Skutek uboczny: znika problem rodziny na wspólnym Wi-Fi, który PRD odnotował jako świadomy kompromis — przy liczniku na adresie e-mail on nie występuje.
 - **Risk:** Jednorazowe skrzynki omijają limit. Mitygacja wynika z sekwencji, nie z dodatkowego kodu: bramka kodu weryfikacyjnego z S-03 wymaga realnego dostępu do skrzynki, więc obejście limitu kosztuje tyle, co założenie nowej działającej skrzynki na każde trzy zgłoszenia. Jeśli to okaże się za słabe, wariant „e-mail + IP" zostaje jako wzmocnienie — ale wraca wtedy koszt prywatnościowy.
-- **Status:** proposed
+- **Status:** done
 
 ### S-06: Ksiądz oznacza zgłoszenie jako obsłużone
 
@@ -183,7 +184,7 @@ Fundamenty poniżej zakładają, że to istnieje, i NIE budują tego ponownie.
 - **Blockers:** —
 - **Unknowns:** —
 - **Risk:** PRD odnotował zastrzeżenie, że samo oznaczenie bez notatki nie zostawia śladu, co ksiądz zrobił ze sprawą — i skierował je do FR-012, który jest odstawiony. Ten wycinek celowo dowozi tylko przełącznik.
-- **Status:** proposed
+- **Status:** done
 
 ### S-07: Ksiądz odzyskuje dostęp do panelu
 
@@ -195,7 +196,7 @@ Fundamenty poniżej zakładają, że to istnieje, i NIE budują tego ponownie.
 - **Blockers:** —
 - **Unknowns:** —
 - **Risk:** PRD nazwał to wprost rozwiązaniem pojedynczego punktu awarii — jedno konto księdza bez konta zapasowego. Mechanizm istnieje po stronie Supabase i obsługuje go wbudowany mailer, więc **ten wycinek nie potrzebuje F-02**; brakuje wyłącznie ekranów w aplikacji. Dobry pierwszy kawałek, jeśli chcesz oswoić warstwę auth na czymś małym.
-- **Status:** ready
+- **Status:** done
 
 ### S-08: System odrzuca zgłoszenia o obraźliwej treści
 
@@ -221,13 +222,13 @@ Fundamenty poniżej zakładają, że to istnieje, i NIE budują tego ponownie.
 - **Unknowns:**
   - Czy strona używa jakichkolwiek ciasteczek poza sesyjnym ciasteczkiem Supabase? Jeśli nie, wymagany zakres jest znacznie węższy niż typowy baner. — Owner: user. Block: no.
 - **Risk:** Łatwo przeskalować ten wycinek do pełnego centrum preferencji zgód. Przy braku śledzenia i analityki — a punkt bazowy pokazuje, że ich nie ma — wystarczy informacja i polityka prywatności. Trzymaj to małe.
-- **Status:** ready
+- **Status:** done
 
 ## Backlog Handoff
 
 | Roadmap ID | Change ID                          | Suggested issue title                                        | Ready for `/10x-plan` | Notes |
 | ---------- | ---------------------------------- | ------------------------------------------------------------ | --------------------- | ----- |
-| F-01       | submission-store-and-privacy-rules | Magazyn zgłoszeń + reguły dostępu na poziomie wierszy         | yes                   | Odblokowuje pięć wycinków; zacznij tutaj |
+| F-01       | submission-store-and-privacy-rules | Magazyn zgłoszeń + reguły dostępu na poziomie wierszy         | done                   | Odblokowuje pięć wycinków; zacznij tutaj |
 | F-02       | transactional-email-channel        | Kanał e-mail transakcyjnego (jedna funkcja wysyłki)           | yes                   | Można prowadzić równolegle z F-01 |
 | S-01       | parishioner-submits-matter         | Formularz zgłoszenia sprawy do księdza                        | no                    | Czeka na F-01 |
 | S-02       | priest-sees-submissions            | Lista zgłoszeń w panelu księdza                               | no                    | Gwiazda przewodnia; czeka na F-01 i S-01 |
