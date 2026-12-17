@@ -79,12 +79,27 @@ jobs:
       # SUPABASE_URL i SUPABASE_KEY celowo NIE są tu wymienione: siedzą już na
       # Workerze i działają. Dopisanie ich oznaczałoby nadpisywanie sprawnej
       # konfiguracji przy każdym wdrożeniu — niepotrzebne ryzyko.
+      # Krok warunkowy: bez ustawionego sekretu po prostu się pomija, zamiast
+      # wywracać całe wdrożenie. Aplikacja działa bez klucza — nie wysyła tylko
+      # maili i mówi o tym wprost na ekranie po wysłaniu formularza.
+      - name: Wypchnij BREVO_API_KEY na Workera
+        if: ${{ secrets.BREVO_API_KEY != '' }}
+        run: printf '%s' "$BREVO_API_KEY" | npx wrangler secret put BREVO_API_KEY
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          BREVO_API_KEY: ${{ secrets.BREVO_API_KEY }}
+
+      - name: Wypchnij BREVO_SENDER_EMAIL na Workera
+        if: ${{ secrets.BREVO_SENDER_EMAIL != '' }}
+        run: printf '%s' "$BREVO_SENDER_EMAIL" | npx wrangler secret put BREVO_SENDER_EMAIL
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          BREVO_SENDER_EMAIL: ${{ secrets.BREVO_SENDER_EMAIL }}
+
       - uses: cloudflare/wrangler-action@v3
         with:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           command: deploy
-          secrets: |
-            BREVO_API_KEY
-        env:
-          BREVO_API_KEY: ${{ secrets.BREVO_API_KEY }}
