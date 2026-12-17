@@ -18,7 +18,22 @@ export interface Submission {
   message: string;
   is_urgent: boolean;
   status: SubmissionStatus;
+  access_token: string;
 }
 
-/** Dane przyjmowane z formularza zgłoszenia (FR-002). */
-export type NewSubmissionDto = Pick<Submission, "email" | "full_name" | "category_id" | "message" | "is_urgent">;
+/** Dane zapisywane przy składaniu zgłoszenia (FR-002). */
+export type NewSubmissionDto = Pick<
+  Submission,
+  "email" | "full_name" | "category_id" | "message" | "is_urgent" | "access_token"
+>;
+
+/**
+ * Widok zwracany przez `public.submission_status(token)` — celowo bez treści,
+ * adresu i imienia. Bariera prywatności z PRD: link pokazuje status, nie treść.
+ */
+export interface SubmissionStatusView {
+  status: SubmissionStatus;
+  created_at: string;
+  category_id: string;
+  is_urgent: boolean;
+}

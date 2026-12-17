@@ -51,21 +51,33 @@ export const POST: APIRoute = async (context) => {
 
   const fullName = parsed.data.full_name;
 
-  // Normalizacja adresu jest kontraktem dla FR-005: limit dzienny liczy się
-  // po tej samej, znormalizowanej postaci e-maila (S-05).
+  // Token powstaje tutaj, a nie w bazie, bo rola anon nie ma prawa SELECT na
+  // tabeli — nie odczytalibyśmy wartości wygenerowanej po stronie Postgresa.
+  const accessToken = crypto.randomUUID();
+
+  // Normalizacja adresu jest kontraktem dla FR-005: wyzwalacz liczący limit
+  // dobowy porównuje dokładnie tę postać.
   const payload: NewSubmissionDto = {
     email: parsed.data.email.toLowerCase(),
     full_name: fullName && fullName.length > 0 ? fullName : null,
     category_id: parsed.data.category_id,
     message: parsed.data.message,
     is_urgent: parsed.data.is_urgent,
+    access_token: accessToken,
   };
 
   const { error } = await supabase.from("submissions").insert(payload);
 
   if (error) {
+    // FR-005: wyzwalacz submissions_daily_limit zgłasza ten komunikat.
+    if (error.message.includes("daily_submission_limit_reached")) {
+      return backToForm(
+        context,
+        "Z tego adresu e-mail wysłano już dziś 3 zgłoszenia. Kolejne będzie można wysłać jutro.",
+      );
+    }
     return backToForm(context, "Nie udało się zapisać zgłoszenia. Spróbuj ponownie za chwilę.");
   }
 
-  return context.redirect("/zgloszenie/wyslane");
+  return context.redirect(`/zgloszenie/wyslane?token=${accessToken}`);
 };

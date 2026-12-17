@@ -1,6 +1,7 @@
 ---
 import "../styles/global.css";
 import Banner from "@/components/Banner.astro";
+import PrivacyNotice from "@/components/PrivacyNotice.astro";
 import { missingConfigs } from "@/lib/config-status";
 
 interface Props {
@@ -34,6 +35,7 @@ const { title = "Strona Parafii" } = Astro.props;
       </Banner>
     ))}
     <slot />
+    <PrivacyNotice />
   </body>
 </html>
 

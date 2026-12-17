@@ -1,0 +1,47 @@
+---
+// S-09: informacja o ciasteczkach i prywatności.
+//
+// Świadomie NIE jest to baner zgody. Strona używa wyłącznie ciasteczek
+// technicznych (sesja logowania księdza), a te nie wymagają zgody. Baner
+// „Akceptuję" sugerowałby wybór, którego tu nie ma, i uczył parafian
+// odklikiwania bez czytania. Zamiast tego: informacja plus link do szczegółów.
+---
+
+<div
+  id="privacy-notice"
+  hidden
+  class="fixed inset-x-0 bottom-0 z-50 border-t border-white/10 bg-slate-950/95 px-4 py-3 backdrop-blur-xl"
+>
+  <div class="mx-auto flex max-w-4xl flex-wrap items-center justify-between gap-3">
+    <p class="text-sm text-blue-100/80">
+      Treść Twojego zgłoszenia widzi wyłącznie ksiądz. Używamy tylko ciasteczek niezbędnych do działania strony.
+      <a href="/prywatnosc" class="text-purple-300 underline hover:text-purple-100">
+        Szczegóły
+      </a>
+    </p>
+    <button
+      id="privacy-notice-dismiss"
+      type="button"
+      class="shrink-0 rounded-lg border border-white/20 bg-white/10 px-4 py-2 text-sm text-white transition-colors hover:bg-white/20"
+    >
+      Rozumiem
+    </button>
+  </div>
+</div>
+
+<script>
+  const STORAGE_KEY = "privacy-notice-dismissed";
+  const notice = document.getElementById("privacy-notice");
+  const dismiss = document.getElementById("privacy-notice-dismiss");
+
+  // Pokazujemy dopiero po sprawdzeniu pamięci przeglądarki, żeby nie mignął
+  // osobom, które już go zamknęły.
+  if (notice && localStorage.getItem(STORAGE_KEY) !== "1") {
+    notice.hidden = false;
+  }
+
+  dismiss?.addEventListener("click", () => {
+    localStorage.setItem(STORAGE_KEY, "1");
+    if (notice) notice.hidden = true;
+  });
+</script>

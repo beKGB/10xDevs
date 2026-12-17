@@ -1,0 +1,58 @@
+---
+import Layout from "@/layouts/Layout.astro";
+---
+
+<Layout title="Prywatność i ciasteczka">
+  <div class="bg-cosmic min-h-screen w-full px-4 py-12 sm:py-16">
+    <div class="mx-auto w-full max-w-2xl text-blue-100/80">
+      <a href="/" class="mb-8 inline-block text-sm text-purple-300 hover:underline">
+        ← Wróć na stronę główną
+      </a>
+
+      <h1 class="mb-8 text-3xl font-bold text-white">Prywatność i ciasteczka</h1>
+
+      <h2 class="mt-8 mb-3 text-xl font-semibold text-white">Kto widzi treść Twojego zgłoszenia</h2>
+      <p class="mb-4">
+        Wyłącznie ksiądz. Treść wiadomości nie jest widoczna dla nikogo innego na żadnym etapie — ograniczenie jest
+        wymuszane przez bazę danych, a nie tylko przez kod strony. Prywatny link do sprawdzania statusu pokazuje
+        wyłącznie etap sprawy, jej rodzaj i datę; nigdy treści.
+      </p>
+
+      <h2 class="mt-8 mb-3 text-xl font-semibold text-white">Jakie dane zbieramy</h2>
+      <ul class="mb-4 list-disc space-y-2 pl-5">
+        <li>Adres e-mail — potrzebny, żeby potwierdzić zgłoszenie i odesłać link do statusu.</li>
+        <li>Imię i nazwisko — wyłącznie jeśli sam je podasz. Pole jest nieobowiązkowe.</li>
+        <li>Rodzaj sprawy, treść wiadomości i oznaczenie „pilne".</li>
+        <li>Data wysłania.</li>
+      </ul>
+      <p class="mb-4">
+        Nie zbieramy adresów IP, nie profilujemy odwiedzających i nie przekazujemy danych do celów marketingowych.
+        Dobowy limit zgłoszeń liczymy po adresie e-mail właśnie po to, żeby nie przechowywać adresów IP osób piszących w
+        sprawach osobistych.
+      </p>
+
+      <h2 class="mt-8 mb-3 text-xl font-semibold text-white">Ciasteczka</h2>
+      <p class="mb-4">Strona używa ciasteczek wyłącznie technicznych, niezbędnych do jej działania:</p>
+      <ul class="mb-4 list-disc space-y-2 pl-5">
+        <li>
+          <span class="text-white">Ciasteczka sesji logowania</span> — ustawiane tylko po zalogowaniu do panelu księdza.
+          Parafianin wysyłający zgłoszenie nie dostaje żadnego ciasteczka logowania.
+        </li>
+        <li>
+          <span class="text-white">Zapamiętanie zamknięcia tego komunikatu</span> — zapisywane w pamięci przeglądarki,
+          żeby informacja nie pokazywała się przy każdej wizycie.
+        </li>
+      </ul>
+      <p class="mb-4">
+        Nie używamy ciasteczek analitycznych, reklamowych ani śledzących. Dlatego nie prosimy o zgodę na ich stosowanie
+        — ciasteczka techniczne, niezbędne do świadczenia usługi, takiej zgody nie wymagają.
+      </p>
+
+      <h2 class="mt-8 mb-3 text-xl font-semibold text-white">Twoje prawa</h2>
+      <p class="mb-4">
+        Możesz poprosić o wgląd w swoje zgłoszenie, jego poprawienie lub usunięcie — napisz do parafii, podając prywatny
+        link otrzymany po wysłaniu zgłoszenia.
+      </p>
+    </div>
+  </div>
+</Layout>
