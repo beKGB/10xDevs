@@ -46,7 +46,7 @@ Ten kamień milowy nie dokłada nowego kanału — poprawia pracę po stronie ks
 | ID   | Change ID                     | Outcome (użytkownik może …)                                     | Prerequisites | PRD refs                                 | Status   |
 | ---- | ----------------------------- | ---------------------------------------------------------------- | ------------- | ---------------------------------------- | -------- |
 | F-01 | email-failure-visibility      | (foundation) nieudana wysyłka e-maila przestaje być niewidoczna   | —             | FR-010, §Business Logic                  | ready    |
-| S-01 | priest-sorts-and-filters      | (ksiądz) sortować i filtrować listę zgłoszeń                     | —             | FR-011, FR-008                           | ready    |
+| S-01 | priest-sorts-and-filters      | (ksiądz) sortować i filtrować listę zgłoszeń                     | —             | FR-011, FR-008                           | planning |
 | S-02 | priest-adds-handling-note     | (ksiądz) dopisać notatkę przy oznaczaniu sprawy jako obsłużonej  | —             | FR-012, FR-009                           | ready    |
 | S-03 | urgent-notification-throttled | (ksiądz) dostać e-mail o sprawie pilnej, najwyżej raz dziennie    | F-01          | FR-010, §Business Logic                  | proposed |
 | S-04 | polished-mobile-experience    | (parafianin) wygodnie wysłać zgłoszenie z telefonu                | —             | §Success Criteria (drugorzędne, bariery) | ready    |
@@ -103,7 +103,7 @@ Fundamenty poniżej zakładają, że to istnieje, i NIE budują tego ponownie.
 - **Unknowns:**
   - Po czym realnie filtruje ksiądz — status, pilność, rodzaj sprawy, data? PRD wymienia „np. wg daty lub oznaczenia pilne", co jest przykładem, nie listą zamkniętą. — Owner: user. Block: no.
 - **Risk:** To gwiazda przewodnia tego kamienia milowego. Przy jednej parafii lista długo nie urośnie, więc pokusą jest zbudowanie rozbudowanego panelu filtrów, z którego nikt nie skorzysta. Mniejszy zakres lepiej służy celowi `quality` niż większy.
-- **Status:** ready
+- **Status:** planning
 
 ### S-02: Ksiądz dopisuje notatkę przy zamykaniu sprawy
 
