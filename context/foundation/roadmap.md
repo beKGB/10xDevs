@@ -9,7 +9,7 @@ main_goal: low-complexity
 top_blocker: skills
 milestone_id: sprawa-dociera-do-ksiedza
 milestone_seq: 1
-milestone_status: open
+milestone_status: done
 ---
 
 # Roadmap: Strona Parafii
@@ -20,7 +20,7 @@ milestone_status: open
 
 ## Milestone
 
-**M-1: Sprawa parafianina dociera do księdza** — Status: open
+**M-1: Sprawa parafianina dociera do księdza** — Status: done
 
 - **Intent:** Parafianin może przekazać księdzu prywatną sprawę przez stronę, a ksiądz ją odbiera, weryfikuje i zamyka — bez wizyty w kancelarii. Kamień milowy zamyka pełną pętlę z głównego kryterium sukcesu PRD, razem z bramką wiarygodności i ochroną przed nadużyciem.
 - **Source materials:** `context/foundation/prd.md` (v1); wejścia pomocnicze: `context/foundation/tech-stack.md`, `context/foundation/infrastructure.md`, `context/deployment/deploy-plan.md`.
@@ -254,7 +254,7 @@ Fundamenty poniżej zakładają, że to istnieje, i NIE budują tego ponownie.
 
 ## Milestone History
 
-(Brak wpisów — to pierwszy kamień milowy.)
+- **M-1: Sprawa parafianina dociera do księdza** (`sprawa-dociera-do-ksiedza`) — zamknięty 2026-12-17. Parafianin wysyła prywatną sprawę przez stronę, potwierdza ją kodem z e-maila, ksiądz odbiera ją w panelu i zamyka. Pełna pętla z głównego kryterium sukcesu PRD działa na produkcji; 10/10 wymagań must-have pokrytych.
 
 ## Done
 
