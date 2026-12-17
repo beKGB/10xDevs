@@ -3,7 +3,7 @@ project: "Strona Parafii"
 version: 1
 status: draft
 created: 2026-12-16
-updated: 2026-12-16
+updated: 2026-12-17
 prd_version: 1
 main_goal: low-complexity
 top_blocker: skills
@@ -49,7 +49,7 @@ Najważniejsza cecha wyróżniająca — ta, bez której produkt staje się zwyk
 | S-02  | priest-sees-submissions            | (ksiądz) zobaczyć listę zgłoszeń po zalogowaniu do panelu | F-01, S-01    | FR-007, FR-008, US-01      | proposed |
 | S-03  | email-code-confirms-submission     | potwierdzić zgłoszenie kodem otrzymanym e-mailem          | F-02, S-01    | FR-003, FR-004, US-01, §NFR (ważność kodu) | proposed |
 | S-04  | parishioner-checks-status          | sprawdzić status swojego zgłoszenia przez unikalny link   | S-03          | FR-006, §NFR (prywatność treści) | proposed |
-| S-05  | daily-submission-limit             | — (system ogranicza do 3 zgłoszeń dziennie z jednego źródła) | S-01          | FR-005                     | blocked  |
+| S-05  | daily-submission-limit             | — (system ogranicza do 3 zgłoszeń dziennie z jednego adresu e-mail) | S-01          | FR-005                     | proposed |
 | S-06  | priest-marks-handled               | (ksiądz) oznaczyć zgłoszenie jako obsłużone               | S-02          | FR-009                     | proposed |
 | S-07  | priest-recovers-access             | (ksiądz) odzyskać dostęp do panelu linkiem e-mail         | —             | FR-013                     | ready    |
 | S-08  | offensive-content-gate             | — (system odrzuca zgłoszenia o obraźliwej treści)         | S-03          | FR-003, §Business Logic    | proposed |
@@ -63,7 +63,7 @@ Pomoc nawigacyjna — grupuje elementy dzielące łańcuch warunków wstępnych.
 | ------ | -------------------------- | ------------------------------------ | ---------------------------------------------------------------------------------------------- |
 | A      | Pętla do księdza           | `F-01` → `S-01` → `S-02` → `S-06`    | Rdzeń kamienia milowego; zawiera gwiazdę przewodnią `S-02`. Najkrótsza droga do działającego produktu. |
 | B      | Wiarygodność i ślad        | `F-02` → `S-03` → `S-04` → `S-08`    | `S-04` i `S-08` obie odgałęziają się od `S-03`, nie od siebie nawzajem. Dołącza do strumienia A przy `S-01`. |
-| C      | Ochrona przed nadużyciem   | `S-05`                               | Dołącza do strumienia A przy `S-01`. Jedyny element zablokowany — czeka na decyzję o identyfikacji źródła. |
+| C      | Ochrona przed nadużyciem   | `S-05`                               | Dołącza do strumienia A przy `S-01`. Licznik na adresie e-mail (decyzja z 2026-12-17). |
 | D      | Dostęp i zgodność          | `S-07` · `S-09`                      | Dwa niezależne wycinki bez warunków wstępnych — można je robić kiedykolwiek, także jako rozgrzewkę. |
 
 ## Baseline
@@ -160,18 +160,18 @@ Fundamenty poniżej zakładają, że to istnieje, i NIE budują tego ponownie.
 - **Risk:** PRD rozstrzygnął, że link pokazuje **tylko status, nie treść** — to bezpośrednia konsekwencja bariery prywatności przy przechwyconym e-mailu. Pokusa pokazania treści „dla wygody" jest tu realna i trzeba jej się oprzeć.
 - **Status:** proposed
 
-### S-05: System ogranicza liczbę zgłoszeń z jednego źródła
+### S-05: System ogranicza liczbę zgłoszeń z jednego adresu e-mail
 
-- **Outcome:** system odrzuca czwarte i kolejne zgłoszenie z tego samego źródła w ciągu doby, z czytelnym komunikatem dla parafianina.
+- **Outcome:** system odrzuca czwarte i kolejne zgłoszenie z tego samego adresu e-mail w ciągu doby, z czytelnym komunikatem dla parafianina.
 - **Change ID:** daily-submission-limit
 - **PRD refs:** FR-005
 - **Prerequisites:** S-01
 - **Parallel with:** S-02, S-03, S-04, S-06, S-07, S-09
 - **Blockers:** —
-- **Unknowns:**
-  - Czym jest „źródło zgłoszeń" — adres IP, adres e-mail, czy jedno i drugie? PRD wprost odkłada tę decyzję („dokładny mechanizm identyfikacji źródła to decyzja techniczna na później"), a wybór IP oznacza przechowywanie adresów osób pytających o spowiedź, co zderza się z barierą prywatności. — Owner: user. Block: yes.
-- **Risk:** PRD świadomie przyjął kompromis: rodzina na wspólnym Wi-Fi może zablokować się nawzajem. Ta decyzja jest już podjęta i nie wraca. Zablokowane jest co innego — sam sposób identyfikacji, bo to wybór o konsekwencjach prywatnościowych, a nie detal implementacji.
-- **Status:** blocked
+- **Unknowns:** — (rozstrzygnięte 2026-12-17)
+- **Decyzja:** „źródło zgłoszeń" = **znormalizowany adres e-mail**, nie adres IP. PRD odkładał tę decyzję („dokładny mechanizm identyfikacji źródła to decyzja techniczna na później"); wybrano e-mail, bo nie wymaga przechowywania adresów IP osób pytających o spowiedź czy żałobę, a to zderzałoby się z barierą prywatności PRD. Skutek uboczny: znika problem rodziny na wspólnym Wi-Fi, który PRD odnotował jako świadomy kompromis — przy liczniku na adresie e-mail on nie występuje.
+- **Risk:** Jednorazowe skrzynki omijają limit. Mitygacja wynika z sekwencji, nie z dodatkowego kodu: bramka kodu weryfikacyjnego z S-03 wymaga realnego dostępu do skrzynki, więc obejście limitu kosztuje tyle, co założenie nowej działającej skrzynki na każde trzy zgłoszenia. Jeśli to okaże się za słabe, wariant „e-mail + IP" zostaje jako wzmocnienie — ale wraca wtedy koszt prywatnościowy.
+- **Status:** proposed
 
 ### S-06: Ksiądz oznacza zgłoszenie jako obsłużone
 
@@ -233,7 +233,7 @@ Fundamenty poniżej zakładają, że to istnieje, i NIE budują tego ponownie.
 | S-02       | priest-sees-submissions            | Lista zgłoszeń w panelu księdza                               | no                    | Gwiazda przewodnia; czeka na F-01 i S-01 |
 | S-03       | email-code-confirms-submission     | Potwierdzanie zgłoszenia kodem z e-maila                      | no                    | Czeka na F-02 i S-01 |
 | S-04       | parishioner-checks-status          | Link do sprawdzania statusu zgłoszenia                        | no                    | Czeka na S-03 |
-| S-05       | daily-submission-limit             | Limit 3 zgłoszeń dziennie z jednego źródła                    | no                    | Zablokowane: definicja „źródła" |
+| S-05       | daily-submission-limit             | Limit 3 zgłoszeń dziennie z jednego adresu e-mail             | no                    | Czeka na S-01 |
 | S-06       | priest-marks-handled               | Oznaczanie zgłoszenia jako obsłużone                          | no                    | Czeka na S-02 |
 | S-07       | priest-recovers-access             | Odzyskiwanie dostępu do panelu księdza                        | yes                   | Bez warunków wstępnych; nie wymaga F-02 |
 | S-08       | offensive-content-gate             | Filtr treści obraźliwych przed wysyłką kodu                   | no                    | Czeka na S-03 |
