@@ -13,7 +13,9 @@ const submissionSchema = z.object({
     .string()
     .trim()
     .pipe(z.email({ error: "To nie wygląda na poprawny adres e-mail" })),
-  full_name: z.string().trim().max(120, { error: "Imię i nazwisko są za długie" }).optional(),
+  // FormData.get() zwraca null dla pustego/nieobecnego pola, a .optional()
+  // przyjmuje wyłącznie undefined — stąd .nullish().
+  full_name: z.string().trim().max(120, { error: "Imię i nazwisko są za długie" }).nullish(),
   category_id: z.enum(CATEGORY_IDS as [string, ...string[]], { error: "Wybierz rodzaj sprawy z listy" }),
   message: z
     .string()
