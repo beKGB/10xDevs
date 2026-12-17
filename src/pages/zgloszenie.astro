@@ -1,0 +1,135 @@
+---
+import Layout from "@/layouts/Layout.astro";
+import { CATEGORY_GROUPS } from "@/lib/categories";
+
+const error = Astro.url.searchParams.get("error");
+---
+
+<Layout title="Napisz do księdza">
+  <div class="bg-cosmic min-h-screen w-full px-4 py-12 sm:py-16">
+    <div class="mx-auto w-full max-w-2xl">
+      <a href="/" class="mb-8 inline-block text-sm text-purple-300 hover:underline">
+        ← Wróć na stronę główną
+      </a>
+
+      <h1 class="mb-3 text-3xl font-bold text-white sm:text-4xl">Napisz wiadomość do księdza</h1>
+      <p class="mb-8 text-blue-100/70">
+        Treść Twojej wiadomości jest prywatna — nie zobaczy jej nikt poza księdzem. Po wysłaniu formularza otrzymasz
+        e-mail z kodem, którym potwierdzisz zgłoszenie.
+      </p>
+
+      {error && (
+        <div role="alert" class="mb-6 rounded-xl border border-red-400/30 bg-red-500/10 px-4 py-3 text-sm text-red-100">
+          {error}
+        </div>
+      )}
+
+      <form method="POST" action="/api/submissions" class="space-y-6">
+        <div>
+          <label for="email" class="mb-2 block text-sm font-medium text-white">
+            Adres e-mail{" "}
+            <span class="text-red-300" aria-hidden="true">
+              *
+            </span>
+          </label>
+          <input
+            type="email"
+            id="email"
+            name="email"
+            required
+            autocomplete="email"
+            class="w-full rounded-lg border border-white/15 bg-white/5 px-4 py-3 text-white placeholder:text-blue-100/40 focus:border-purple-400 focus:outline-none"
+            placeholder="jan.kowalski@example.com"
+          />
+          <p class="mt-2 text-xs text-blue-100/50">
+            Na ten adres wyślemy kod potwierdzający i link do sprawdzania statusu.
+          </p>
+        </div>
+
+        <div>
+          <label for="full_name" class="mb-2 block text-sm font-medium text-white">
+            Imię i nazwisko <span class="text-blue-100/50">(nieobowiązkowe)</span>
+          </label>
+          <input
+            type="text"
+            id="full_name"
+            name="full_name"
+            autocomplete="name"
+            class="w-full rounded-lg border border-white/15 bg-white/5 px-4 py-3 text-white placeholder:text-blue-100/40 focus:border-purple-400 focus:outline-none"
+            placeholder="Możesz napisać anonimowo"
+          />
+        </div>
+
+        <div>
+          <label for="category_id" class="mb-2 block text-sm font-medium text-white">
+            Rodzaj sprawy{" "}
+            <span class="text-red-300" aria-hidden="true">
+              *
+            </span>
+          </label>
+          <select
+            id="category_id"
+            name="category_id"
+            required
+            class="w-full rounded-lg border border-white/15 bg-white/5 px-4 py-3 text-white focus:border-purple-400 focus:outline-none"
+          >
+            <option value="" selected disabled>
+              — wybierz z listy —
+            </option>
+            {CATEGORY_GROUPS.map((group) => (
+              <optgroup label={group.label}>
+                {group.categories.map((category) => (
+                  <option value={category.id}>
+                    {category.label}
+                    {category.hint ? ` (${category.hint})` : ""}
+                  </option>
+                ))}
+              </optgroup>
+            ))}
+          </select>
+        </div>
+
+        <div>
+          <label for="message" class="mb-2 block text-sm font-medium text-white">
+            Treść wiadomości{" "}
+            <span class="text-red-300" aria-hidden="true">
+              *
+            </span>
+          </label>
+          <textarea
+            id="message"
+            name="message"
+            required
+            rows="7"
+            minlength="10"
+            maxlength="5000"
+            class="w-full rounded-lg border border-white/15 bg-white/5 px-4 py-3 text-white placeholder:text-blue-100/40 focus:border-purple-400 focus:outline-none"
+            placeholder="Opisz swoją sprawę własnymi słowami."
+          ></textarea>
+        </div>
+
+        <div class="flex items-start gap-3 rounded-xl border border-white/10 bg-white/5 p-4">
+          <input
+            type="checkbox"
+            id="is_urgent"
+            name="is_urgent"
+            class="mt-1 h-4 w-4 shrink-0 rounded border-white/30 bg-white/10"
+          />
+          <label for="is_urgent" class="text-sm text-blue-100/80">
+            <span class="font-medium text-white">Sprawa jest pilna</span>
+            <span class="mt-1 block text-xs text-blue-100/50">
+              Zaznacz tylko wtedy, gdy sprawa nie może poczekać — na przykład przy sakramencie chorych.
+            </span>
+          </label>
+        </div>
+
+        <button
+          type="submit"
+          class="w-full rounded-lg bg-purple-600 px-6 py-3 text-base font-medium text-white transition-colors hover:bg-purple-500"
+        >
+          Wyślij zgłoszenie
+        </button>
+      </form>
+    </div>
+  </div>
+</Layout>
