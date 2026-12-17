@@ -1,0 +1,28 @@
+---
+import Layout from "@/layouts/Layout.astro";
+---
+
+<Layout title="Zgłoszenie nie zostało wysłane">
+  <div class="bg-cosmic flex min-h-screen items-center justify-center p-4">
+    <div class="w-full max-w-md rounded-2xl border border-white/10 bg-white/10 p-8 text-center text-white backdrop-blur-xl">
+      <div class="mb-4 text-5xl">🚫</div>
+      <h1 class="mb-3 text-2xl font-bold">Zgłoszenie nie zostało wysłane</h1>
+      <p class="mb-4 text-blue-100/80">
+        System uznał treść wiadomości za obraźliwą, więc nie przekazał jej księdzu. Wysłaliśmy Ci o tym informację
+        e-mailem.
+      </p>
+      <p class="mb-6 text-sm text-blue-100/50">
+        Jeśli to pomyłka — a system bywa nadgorliwy — napisz sprawę jeszcze raz innymi słowami.
+      </p>
+      <a
+        href="/zgloszenie"
+        class="inline-block rounded-lg bg-purple-600 px-6 py-3 text-base font-medium text-white transition-colors hover:bg-purple-500"
+      >
+        Napisz jeszcze raz
+      </a>
+      <a href="/" class="mt-4 block text-sm text-purple-300 hover:underline">
+        Wróć na stronę główną
+      </a>
+    </div>
+  </div>
+</Layout>
