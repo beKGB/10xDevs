@@ -229,12 +229,12 @@ Brak. Zmiana nie dotyka schematu bazy ani istniejących danych. Adres `/dashboar
 
 #### Automated
 
-- [x] 1.1 Testy jednostkowe przechodzą: `npm test`
-- [x] 1.2 Lint przechodzi: `npm run lint`
-- [x] 1.3 Kontrola typów przechodzi: `npx astro check` (0 błędów)
-- [x] 1.4 Build produkcyjny przechodzi: `npm run build`
-- [x] 1.5 Audyt bezpieczeństwa przechodzi próg CI: `npm audit --audit-level=high`
-- [x] 1.6 Wpisy `@emnapi/core` i `@emnapi/runtime` nadal obecne w `package-lock.json` (lekcja L-01)
+- [x] 1.1 Testy jednostkowe przechodzą: `npm test` — cadb21e
+- [x] 1.2 Lint przechodzi: `npm run lint` — cadb21e
+- [x] 1.3 Kontrola typów przechodzi: `npx astro check` (0 błędów) — cadb21e
+- [x] 1.4 Build produkcyjny przechodzi: `npm run build` — cadb21e
+- [x] 1.5 Audyt bezpieczeństwa przechodzi próg CI: `npm audit --audit-level=high` — cadb21e
+- [x] 1.6 Wpisy `@emnapi/core` i `@emnapi/runtime` nadal obecne w `package-lock.json` (lekcja L-01) — cadb21e
 
 #### Manual
 
