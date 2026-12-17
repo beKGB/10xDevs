@@ -6,11 +6,46 @@
 -- stronie serwera nie ujawni treści anonimowemu użytkownikowi.
 --
 -- Model ról z §Access Control jest płaski i dwuosobowy:
---   anon          -> parafianin bez konta; MOŻE wstawić zgłoszenie, NIE MOŻE go odczytać
---   authenticated -> ksiądz; MOŻE czytać i aktualizować wszystkie zgłoszenia
+--   anon                -> parafianin bez konta; MOŻE wstawić zgłoszenie, NIE MOŻE go odczytać
+--   ksiądz (administrator) -> MOŻE czytać i aktualizować wszystkie zgłoszenia
+--
+-- UWAGA: rola `authenticated` NIE wystarcza jako tożsamość księdza. Publiczna
+-- rejestracja jest osiągalna (`/auth/signup`, `enable_signup = true`), więc
+-- polityka oparta na samym `authenticated` pozwoliłaby dowolnej osobie założyć
+-- konto i odczytać wszystkie prywatne zgłoszenia. Uprawnienia administratora
+-- wynikają z jawnej listy `parish_admins`, nie z faktu bycia zalogowanym.
 --
 -- Odczyt statusu przez unikalny link (FR-006) celowo NIE jest tu rozwiązany:
 -- to zakres S-04 i wymaga osobnego mechanizmu tokenowego, nie poluzowania RLS.
+
+-- Jawna lista kont z uprawnieniami księdza. Pusta tabela oznacza, że nikt nie
+-- czyta zgłoszeń — bezpieczny stan domyślny.
+create table if not exists public.parish_admins (
+  user_id    uuid primary key references auth.users (id) on delete cascade,
+  created_at timestamptz not null default now()
+);
+
+alter table public.parish_admins enable row level security;
+
+-- Administrator widzi wyłącznie własny wpis; nikt inny nie widzi nic.
+create policy "admin_select_own_row"
+  on public.parish_admins for select to authenticated
+  using (user_id = (select auth.uid()));
+
+-- SECURITY DEFINER omija RLS na parish_admins, dzięki czemu polityki tabeli
+-- submissions nie wpadają w rekurencję przy sprawdzaniu uprawnień.
+create or replace function public.is_parish_admin()
+returns boolean
+language sql
+stable
+security definer
+set search_path = public
+as $$
+  select exists (select 1 from public.parish_admins where user_id = auth.uid());
+$$;
+
+revoke execute on function public.is_parish_admin() from public;
+grant execute on function public.is_parish_admin() to authenticated;
 
 create table if not exists public.submissions (
   id              uuid primary key default gen_random_uuid(),
@@ -50,14 +85,15 @@ create policy "anon_insert_submissions"
 -- ...ale nie może odczytać żadnego, również własnego. To jest bariera prywatności.
 -- Brak polityki SELECT dla roli anon jest tu celowy i nie wolno go "naprawiać".
 
--- Ksiądz czyta wszystkie zgłoszenia.
-create policy "authenticated_select_submissions"
+-- Ksiądz czyta wszystkie zgłoszenia — ale tylko konto z listy parish_admins.
+-- Zwykłe zalogowanie NIE daje tego prawa.
+create policy "admin_select_submissions"
   on public.submissions for select to authenticated
-  using (true);
+  using (public.is_parish_admin());
 
 -- Ksiądz zmienia status (S-06: oznaczenie jako obsłużone).
-create policy "authenticated_update_submissions"
+create policy "admin_update_submissions"
   on public.submissions for update to authenticated
-  using (true) with check (true);
+  using (public.is_parish_admin()) with check (public.is_parish_admin());
 
 -- Usuwanie nie jest przewidziane dla żadnej roli — brak polityki DELETE.
