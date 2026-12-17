@@ -44,15 +44,15 @@ Najważniejsza cecha wyróżniająca — ta, bez której produkt staje się zwyk
 | ID    | Change ID                          | Outcome (użytkownik może …)                              | Prerequisites | PRD refs                   | Status   |
 | ----- | ---------------------------------- | -------------------------------------------------------- | ------------- | -------------------------- | -------- |
 | F-01  | submission-store-and-privacy-rules | (foundation) zgłoszenia mają gdzie trwale wylądować, z regułą dostępu wymuszaną przez bazę | —             | §NFR (prywatność treści), §Access Control | done     |
-| F-02  | transactional-email-channel        | (foundation) aplikacja potrafi wysłać e-mail do osoby bez konta | —             | FR-003, FR-013             | blocked  |
+| F-02  | transactional-email-channel        | (foundation) aplikacja potrafi wysłać e-mail do osoby bez konta | —             | FR-003, FR-013             | done  |
 | S-01  | parishioner-submits-matter         | wypełnić i wysłać formularz zgłoszenia ze strony głównej  | F-01          | FR-001, FR-002, US-01      | done     |
 | S-02  | priest-sees-submissions            | (ksiądz) zobaczyć listę zgłoszeń po zalogowaniu do panelu | F-01, S-01    | FR-007, FR-008, US-01      | done     |
-| S-03  | email-code-confirms-submission     | potwierdzić zgłoszenie kodem otrzymanym e-mailem          | F-02, S-01    | FR-003, FR-004, US-01, §NFR (ważność kodu) | proposed  |
+| S-03  | email-code-confirms-submission     | potwierdzić zgłoszenie kodem otrzymanym e-mailem          | F-02, S-01    | FR-003, FR-004, US-01, §NFR (ważność kodu) | done  |
 | S-04  | parishioner-checks-status          | sprawdzić status swojego zgłoszenia przez unikalny link   | S-03          | FR-006, §NFR (prywatność treści) | done     |
 | S-05  | daily-submission-limit             | — (system ogranicza do 3 zgłoszeń dziennie z jednego adresu e-mail) | S-01          | FR-005                     | done     |
 | S-06  | priest-marks-handled               | (ksiądz) oznaczyć zgłoszenie jako obsłużone               | S-02          | FR-009                     | done     |
 | S-07  | priest-recovers-access             | (ksiądz) odzyskać dostęp do panelu linkiem e-mail         | —             | FR-013                     | done     |
-| S-08  | offensive-content-gate             | — (system odrzuca zgłoszenia o obraźliwej treści)         | S-03          | FR-003, §Business Logic    | proposed  |
+| S-08  | offensive-content-gate             | — (system odrzuca zgłoszenia o obraźliwej treści)         | S-03          | FR-003, §Business Logic    | done  |
 | S-09  | cookie-and-privacy-compliance      | zobaczyć i zaakceptować informację o ciasteczkach i prywatności | —         | §NFR (ciasteczki)          | done     |
 
 ## Streams
@@ -102,12 +102,12 @@ Fundamenty poniżej zakładają, że to istnieje, i NIE budują tego ponownie.
 - **Unlocks:** S-03 (bez wysyłki nie ma kodu weryfikacyjnego, a bez niego nie ma kryterium akceptacji US-01), S-08 (odrzucone zgłoszenie informuje parafianina e-mailem zamiast kodu)
 - **Prerequisites:** —
 - **Parallel with:** F-01, S-01, S-02, S-07, S-09
-- **Blockers:** Konto u dostawcy e-mail transakcyjnego (Resend, Postmark, SendGrid lub podobny) — nie istnieje. Założenie konta wymaga akceptacji regulaminu i weryfikacji adresu przez człowieka; agent nie może tego zrobić za użytkownika.
+- **Blockers:** — (rozwiązane 2026-12-17: konto Brevo założone, klucz i adres nadawcy na Workerze)
 - **Unknowns:**
-  - Który dostawca e-mail transakcyjnego? Wybór determinuje kształt integracji i to, czy darmowy próg wystarczy przy skali z PRD. — Owner: user. Block: yes.
+  - ~~Który dostawca?~~ Rozstrzygnięte: **Brevo**, HTTP API (Workers nie obsługują SMTP). Wysyłka z adresu zweryfikowanego jako pojedynczy nadawca, bez własnej domeny.
   - Czy wiadomości mają wychodzić z własnej domeny parafii (wymaga rekordów DNS), czy z domeny testowej dostawcy? — Owner: user. Block: no.
 - **Risk:** Sonda punktu bazowego wykazała zero możliwości wysyłki, a trzy wymagania na niej stoją — to największa strukturalna luka w projekcie. Zakres celowo wąski: jedna funkcja „wyślij", a nie system szablonów. Start na domenie testowej dostawcy nie blokuje niczego; przejście na własną domenę to późniejsza, niezależna zmiana.
-- **Status:** blocked
+- **Status:** done
 
 ## Slices
 
@@ -146,7 +146,7 @@ Fundamenty poniżej zakładają, że to istnieje, i NIE budują tego ponownie.
 - **Unknowns:**
   - Jak długo kod weryfikacyjny zachowuje ważność? NFR-01 mówi „ograniczony czas", bez liczby. — Owner: user. Block: no.
 - **Risk:** To bramka wiarygodności całego produktu — bez niej formularz jest otwarty na podszywanie się pod cudzy adres. Dotyka warstwy, której jeszcze nie budowałeś (obieg e-mail tam i z powrotem), więc przy głównym ryzyku „braki warsztatowe" warto ją zrobić na małym: jeden kod, jedna ścieżka, bez ponawiania wysyłki.
-- **Status:** proposed
+- **Status:** done
 
 ### S-04: Parafianin sprawdza status zgłoszenia
 
@@ -209,7 +209,7 @@ Fundamenty poniżej zakładają, że to istnieje, i NIE budują tego ponownie.
 - **Unknowns:**
   - Czym rozpoznajemy treść obraźliwą — słownikiem wulgaryzmów czy modelem językowym? PRD opisuje regułę, ale nie jej mechanizm. — Owner: user. Block: no.
 - **Risk:** `context/foundation/infrastructure.md` ma w rejestrze ryzyk wiersz wprost o tym: darmowy próg Cloudflare Workers daje 10 ms CPU na żądanie, co może po cichu dławić właśnie tę regułę. Słownik i wyrażenia regularne mieszczą się w tym budżecie; wywołanie modelu językowego nie, więc wymagałoby innego kształtu (kolejka, osobny endpoint). To rozstrzygnięcie należy do planowania tej zmiany.
-- **Status:** proposed
+- **Status:** done
 
 ### S-09: Parafianin widzi informację o ciasteczkach i prywatności
 
