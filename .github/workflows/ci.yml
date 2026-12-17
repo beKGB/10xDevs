@@ -71,8 +71,20 @@ jobs:
         env:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           SUPABASE_KEY: ${{ secrets.SUPABASE_KEY }}
+      # `secrets:` wypycha wymienione wartości do Workera przy każdym wdrożeniu,
+      # biorąc je ze zmiennych środowiskowych poniżej. Dzięki temu GitHub jest
+      # jedynym miejscem, w którym trzeba je wpisać — bez logowania do panelu
+      # Cloudflare i bez `wrangler secret put` na lokalnej maszynie.
+      #
+      # SUPABASE_URL i SUPABASE_KEY celowo NIE są tu wymienione: siedzą już na
+      # Workerze i działają. Dopisanie ich oznaczałoby nadpisywanie sprawnej
+      # konfiguracji przy każdym wdrożeniu — niepotrzebne ryzyko.
       - uses: cloudflare/wrangler-action@v3
         with:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           command: deploy
+          secrets: |
+            BREVO_API_KEY
+        env:
+          BREVO_API_KEY: ${{ secrets.BREVO_API_KEY }}
