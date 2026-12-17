@@ -1,12 +1,29 @@
 ---
 import Layout from "@/layouts/Layout.astro";
 import { createClient } from "@/lib/supabase";
-import { findCategoryLabel } from "@/lib/categories";
+import { CATEGORY_GROUPS, findCategoryLabel } from "@/lib/categories";
+import {
+  buildSubmissionFilterQuery,
+  hasActiveSubmissionFilters,
+  parseSubmissionFilters,
+} from "@/lib/submission-filters";
 import type { Submission } from "@/types";
 
 const { user } = Astro.locals;
 
 const supabase = createClient(Astro.request.headers, Astro.cookies);
+
+// FR-011: stan filtrów niesie wyłącznie adres URL. Nieznane wartości są tu już
+// odsiane — widok dostaje gotowy, zwalidowany obiekt.
+const filters = parseSubmissionFilters(Astro.url.searchParams);
+const filtersActive = hasActiveSubmissionFilters(filters);
+// Kanoniczny query string wędruje do formularza „oznacz jako obsłużone", żeby
+// po akcji wrócić na tę samą zawężoną listę, a nie na pełną.
+const filterQuery = buildSubmissionFilterQuery(filters);
+
+// Jawna lista kolumn zamiast `*`: tabela ma też confirmation_code i code_expires_at,
+// których typ Submission nie deklaruje, a rzutowanie poniżej by to ukryło.
+const SUBMISSION_COLUMNS = "id, created_at, email, full_name, category_id, message, is_urgent, status, access_token";
 
 // Lista jest pusta również wtedy, gdy konto nie jest na liście parish_admins —
 // RLS po prostu nie zwróci żadnego wiersza. Rozróżniamy te dwa przypadki, żeby
@@ -16,16 +33,27 @@ let isAdmin = false;
 let loadError: string | null = null;
 
 if (supabase) {
-  const [adminCheck, rows] = await Promise.all([
-    supabase.rpc("is_parish_admin"),
-    supabase.from("submissions").select("*").order("created_at", { ascending: false }),
-  ]);
+  let filtered = supabase.from("submissions").select(SUBMISSION_COLUMNS);
+  if (filters.status !== null) filtered = filtered.eq("status", filters.status);
+  if (filters.urgent !== null) filtered = filtered.eq("is_urgent", filters.urgent);
+  if (filters.category !== null) filtered = filtered.eq("category_id", filters.category);
+
+  // „Pilne najpierw" to dwustopniowe sortowanie — pilność, a w jej obrębie data.
+  const sorted =
+    filters.sort === "urgent"
+      ? filtered.order("is_urgent", { ascending: false }).order("created_at", { ascending: false })
+      : filtered.order("created_at", { ascending: filters.sort === "oldest" });
+
+  // Zapytanie o listę nadal leci równolegle ze sprawdzeniem uprawnień.
+  const [adminCheck, rows] = await Promise.all([supabase.rpc("is_parish_admin"), sorted]);
 
   isAdmin = adminCheck.data === true;
   if (rows.error) {
     loadError = rows.error.message;
   } else {
-    submissions = rows.data as Submission[];
+    // Bez rzutowania: jawna lista kolumn sprawia, że supabase-js wnioskuje
+    // dokładnie kształt `Submission`.
+    submissions = rows.data;
   }
 } else {
   loadError = "Supabase is not configured";
@@ -40,6 +68,9 @@ const statusLabels: Record<Submission["status"], string> = {
   submitted: "Nowe",
   handled: "Obsłużone",
 };
+
+// Pozycje filtru „etap sprawy" biorą się z tego samego mapowania co plakietki na liście.
+const statusOptions = Object.entries(statusLabels) as [Submission["status"], string][];
 ---
 
 <Layout title="Panel księdza">
@@ -82,10 +113,133 @@ const statusLabels: Record<Submission["status"], string> = {
         </div>
       )}
 
-      {isAdmin && submissions.length === 0 && (
+      {isAdmin && (
+        <form
+          method="GET"
+          class="mb-6 rounded-2xl border border-white/10 bg-white/5 p-5 backdrop-blur-xl"
+          aria-label="Filtrowanie i kolejność zgłoszeń"
+        >
+          <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            <div>
+              <label for="filter-status" class="mb-2 block text-sm font-medium text-white">
+                Etap sprawy
+              </label>
+              <select
+                id="filter-status"
+                name="status"
+                class="w-full rounded-lg border border-white/15 bg-white/5 px-3 py-2 text-sm text-white focus:border-purple-400 focus:outline-none"
+              >
+                <option value="" selected={filters.status === null}>
+                  Dowolny
+                </option>
+                {statusOptions.map(([value, label]) => (
+                  <option value={value} selected={filters.status === value}>
+                    {label}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <div>
+              <label for="filter-urgent" class="mb-2 block text-sm font-medium text-white">
+                Pilność
+              </label>
+              <select
+                id="filter-urgent"
+                name="urgent"
+                class="w-full rounded-lg border border-white/15 bg-white/5 px-3 py-2 text-sm text-white focus:border-purple-400 focus:outline-none"
+              >
+                <option value="" selected={filters.urgent === null}>
+                  Dowolna
+                </option>
+                <option value="1" selected={filters.urgent === true}>
+                  Tylko pilne
+                </option>
+                <option value="0" selected={filters.urgent === false}>
+                  Tylko niepilne
+                </option>
+              </select>
+            </div>
+
+            <div>
+              <label for="filter-category" class="mb-2 block text-sm font-medium text-white">
+                Rodzaj sprawy
+              </label>
+              <select
+                id="filter-category"
+                name="category"
+                class="w-full rounded-lg border border-white/15 bg-white/5 px-3 py-2 text-sm text-white focus:border-purple-400 focus:outline-none"
+              >
+                <option value="" selected={filters.category === null}>
+                  Dowolny
+                </option>
+                {CATEGORY_GROUPS.map((group) => (
+                  <optgroup label={group.label}>
+                    {group.categories.map((category) => (
+                      <option value={category.id} selected={filters.category === category.id}>
+                        {category.label}
+                      </option>
+                    ))}
+                  </optgroup>
+                ))}
+              </select>
+            </div>
+
+            <div>
+              <label for="filter-sort" class="mb-2 block text-sm font-medium text-white">
+                Kolejność
+              </label>
+              <select
+                id="filter-sort"
+                name="sort"
+                class="w-full rounded-lg border border-white/15 bg-white/5 px-3 py-2 text-sm text-white focus:border-purple-400 focus:outline-none"
+              >
+                <option value="newest" selected={filters.sort === "newest"}>
+                  Najnowsze
+                </option>
+                <option value="oldest" selected={filters.sort === "oldest"}>
+                  Najstarsze
+                </option>
+                <option value="urgent" selected={filters.sort === "urgent"}>
+                  Pilne najpierw
+                </option>
+              </select>
+            </div>
+          </div>
+
+          <div class="mt-4 flex flex-wrap items-center gap-4">
+            {/* Panel nie ma żadnego skryptu — bez tego przycisku nic nie wyśle formularza. */}
+            <button
+              type="submit"
+              class="rounded-lg border border-purple-400/30 bg-purple-500/20 px-4 py-2 text-sm font-medium text-purple-100 transition-colors hover:bg-purple-500/30"
+            >
+              Pokaż
+            </button>
+            {filtersActive && (
+              <a href="/dashboard" class="text-sm text-blue-100/70 underline transition-colors hover:text-white">
+                Wyczyść filtry
+              </a>
+            )}
+          </div>
+        </form>
+      )}
+
+      {isAdmin && submissions.length === 0 && !filtersActive && (
         <div class="rounded-2xl border border-white/10 bg-white/5 p-8 text-center text-blue-100/70">
           <div class="mb-3 text-4xl">📭</div>
           <p>Nie ma jeszcze żadnych zgłoszeń.</p>
+        </div>
+      )}
+
+      {isAdmin && submissions.length === 0 && filtersActive && (
+        <div class="rounded-2xl border border-white/10 bg-white/5 p-8 text-center text-blue-100/70">
+          <div class="mb-3 text-4xl">🔎</div>
+          <p>Żadne zgłoszenie nie pasuje do wybranych filtrów.</p>
+          <p class="mt-2">
+            <a href="/dashboard" class="text-sm text-blue-100/70 underline transition-colors hover:text-white">
+              Wyczyść filtry
+            </a>
+          </p>
         </div>
       )}
 
@@ -121,6 +275,8 @@ const statusLabels: Record<Submission["status"], string> = {
                 {submission.status !== "handled" && (
                   <form method="POST" action="/api/submissions/handle" class="mt-4">
                     <input type="hidden" name="id" value={submission.id} />
+                    {/* Filtry wracają z endpointu, żeby po oznaczeniu sprawy nie wylądować na pełnej liście. */}
+                    <input type="hidden" name="filters" value={filterQuery} />
                     <button
                       type="submit"
                       class="rounded-lg border border-emerald-400/30 bg-emerald-500/15 px-4 py-2 text-sm font-medium text-emerald-100 transition-colors hover:bg-emerald-500/25"

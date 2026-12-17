@@ -77,8 +77,14 @@ const scriptsConfig = defineConfig({
   rules: { "no-console": "off" },
 });
 
+// Skille 10x CLI są wendorowane, nie pisane w tym repo, i leżą poza tsconfig.json —
+// reguły typowane wywracają się na nich z "not found by the project service".
+// Lintowanie cudzego narzędzia nic nie wnosi, a psułoby CI przy każdym `10x-cli sync`.
+const vendoredIgnores = defineConfig({ ignores: [".claude/**"] });
+
 export default defineConfig(
   includeIgnoreFile(gitignorePath),
+  vendoredIgnores,
   baseConfig,
   reactConfig,
   eslintPluginAstro.configs["flat/recommended"],
