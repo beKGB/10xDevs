@@ -244,6 +244,6 @@ Wycofanie: cofnięcie kodu przywraca poprzednie zachowanie w całości; nie ma s
 - [x] 1.8 Usunięcie zmiennych `BREVO_*` daje wpis z kodem `not_configured` oraz baner na każdej stronie
 - [x] 1.9 Żaden wpis w logu nie zawiera treści zgłoszenia
 - [x] 1.10 Awaria chwilowa i wyłączony kanał dają różne komunikaty na stronie po wysłaniu zgłoszenia
-- [ ] 1.11 Odcięcie sieci w trakcie wysyłki nie kończy się stroną 500 — parafianin dostaje stronę ze swoim tokenem
+- [x] 1.11 Odcięcie sieci w trakcie wysyłki nie kończy się stroną 500 — parafianin dostaje stronę ze swoim tokenem
 - [x] 1.12 Strona po odrzuceniu treści nie obiecuje wiadomości e-mail, gdy kanał jest wyłączony
 - [x] 1.13 Zgłoszenie zapisuje się w bazie przy każdym wariancie awarii wysyłki
