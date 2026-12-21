@@ -19,6 +19,8 @@ export interface Submission {
   is_urgent: boolean;
   status: SubmissionStatus;
   access_token: string;
+  /** Notatka księdza przy zamykaniu sprawy (FR-012). `null` znaczy „bez notatki". */
+  handling_note: string | null;
 }
 
 /** Dane zapisywane przy składaniu zgłoszenia (FR-002). */

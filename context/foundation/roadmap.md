@@ -47,7 +47,7 @@ Ten kamień milowy nie dokłada nowego kanału — poprawia pracę po stronie ks
 | ---- | ----------------------------- | ---------------------------------------------------------------- | ------------- | ---------------------------------------- | -------- |
 | F-01 | email-failure-visibility      | (foundation) nieudana wysyłka e-maila przestaje być niewidoczna   | —             | FR-010, §Business Logic                  | ready    |
 | S-01 | priest-sorts-and-filters      | (ksiądz) sortować i filtrować listę zgłoszeń                     | —             | FR-011, FR-008                           | in-progress |
-| S-02 | priest-adds-handling-note     | (ksiądz) dopisać notatkę przy oznaczaniu sprawy jako obsłużonej  | —             | FR-012, FR-009                           | planning |
+| S-02 | priest-adds-handling-note     | (ksiądz) dopisać notatkę przy oznaczaniu sprawy jako obsłużonej  | —             | FR-012, FR-009                           | in-progress |
 | S-03 | urgent-notification-throttled | (ksiądz) dostać e-mail o sprawie pilnej, najwyżej raz dziennie    | F-01          | FR-010, §Business Logic                  | proposed |
 | S-04 | polished-mobile-experience    | (parafianin) wygodnie wysłać zgłoszenie z telefonu                | —             | §Success Criteria (drugorzędne, bariery) | ready    |
 
@@ -116,7 +116,7 @@ Fundamenty poniżej zakładają, że to istnieje, i NIE budują tego ponownie.
 - **Unknowns:**
   - Czy notatka ma być widoczna dla parafianina pod linkiem statusu? Bariera prywatności z PRD mówi o treści **zgłoszenia**, nie o notatce księdza — to nowa decyzja, nierozstrzygnięta wcześniej. — Owner: user. Block: no.
 - **Risk:** PRD odnotował przy FR-009, że samo oznaczenie nie zostawia śladu, co ksiądz zrobił ze sprawą — ten wycinek domyka tamto zastrzeżenie. Uwaga na zakres: notatka to pole tekstowe przy zamykaniu, nie historia zmian ani wątek korespondencji.
-- **Status:** planning
+- **Status:** in-progress
 
 ### S-03: Ksiądz dostaje e-mail o sprawie pilnej, najwyżej raz dziennie
 
