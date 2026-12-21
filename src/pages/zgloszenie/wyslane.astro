@@ -1,10 +1,13 @@
 ---
 import Layout from "@/layouts/Layout.astro";
+import { emailFailureMessage } from "@/lib/email";
 
 const token = Astro.url.searchParams.get("token");
-// Ustawiane przez API, gdy wysyłka e-maila się nie powiodła albo kanał nie jest
-// jeszcze skonfigurowany. Zgłoszenie jest zapisane — brakuje tylko kodu.
-const mailFailed = Astro.url.searchParams.get("mail") === "0";
+// Ustawiane przez API, gdy wysyłka e-maila się nie powiodła. Parametr niesie kod
+// przyczyny (`send_failed`, `network_error`, `not_configured`), a tekst dobiera
+// `emailFailureMessage`. Brak parametru = wysyłka się udała.
+// Zgłoszenie jest zapisane zawsze — brakuje tylko kodu.
+const mailFailure = emailFailureMessage(Astro.url.searchParams.get("mail"));
 const statusUrl = token ? new URL(`/zgloszenie/status/${token}`, Astro.url.origin).toString() : null;
 ---
 
@@ -14,12 +17,11 @@ const statusUrl = token ? new URL(`/zgloszenie/status/${token}`, Astro.url.origi
       <div class="mb-4 text-5xl">📨</div>
       <h1 class="mb-3 text-2xl font-bold text-white">Zgłoszenie zapisane</h1>
 
-      {mailFailed ? (
+      {mailFailure ? (
         <div class="mb-6 rounded-xl border border-amber-400/30 bg-amber-500/10 p-4 text-left text-sm text-amber-100">
           <p class="mb-2 font-medium">Nie udało się wysłać wiadomości z kodem</p>
           <p class="text-amber-100/80">
-            Twoja sprawa jest zapisana i nic nie przepadło, ale bez kodu nie trafi do księdza. Skontaktuj się z parafią
-            albo spróbuj wysłać zgłoszenie ponownie za jakiś czas.
+            Twoja sprawa jest zapisana i nic nie przepadło, ale bez kodu nie trafi do księdza. {mailFailure}
           </p>
         </div>
       ) : (

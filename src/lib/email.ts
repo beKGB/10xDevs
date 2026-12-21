@@ -8,16 +8,44 @@ import { BREVO_API_KEY, BREVO_SENDER_EMAIL, BREVO_SENDER_NAME } from "astro:env/
  *
  * Moduł jest celowo bezstanowy i ma jedną funkcję publiczną. Gdyby kiedyś
  * zmienił się dostawca, podmienia się wyłącznie treść `send()`.
+ *
+ * F-01: moduł jest też jedynym miejscem, które zna wszystkie stany awarii
+ * kanału, więc tu — a nie u wywołujących — żyje logowanie. Jedno `console.error`
+ * pokrywa każdą ścieżkę, także tę, której wyniku nikt nie sprawdza.
  */
 
 const BREVO_ENDPOINT = "https://api.brevo.com/v3/smtp/email";
 
 export type EmailResult =
-  { ok: true } | { ok: false; reason: "not_configured" } | { ok: false; reason: "send_failed"; detail: string };
+  | { ok: true }
+  | { ok: false; reason: "not_configured" }
+  | { ok: false; reason: "send_failed"; detail: string }
+  | { ok: false; reason: "network_error"; detail: string };
 
-/** Czy kanał e-mail jest skonfigurowany. Pozwala wywołującemu odróżnić brak konfiguracji od awarii. */
-export function isEmailConfigured(): boolean {
-  return Boolean(BREVO_API_KEY && BREVO_SENDER_EMAIL);
+/** Nieudany wynik wysyłki. Każdy taki wynik przechodzi przez `logFailure()`. */
+type EmailFailure = Extract<EmailResult, { ok: false }>;
+
+/** Kody przyczyn awarii. To one jadą do adresu w parametrze `mail=`. */
+export type EmailFailureReason = EmailFailure["reason"];
+
+/**
+ * Stały, wyszukiwalny prefiks wpisu w Workers Logs — po nim filtruje się
+ * `npx wrangler tail` i panel Cloudflare.
+ */
+const LOG_PREFIX = "[email] wysylka nieudana";
+
+/**
+ * Jedyne miejsce, w którym awaria kanału zostawia ślad.
+ *
+ * Do logu trafia **wyłącznie** kod przyczyny i szczegół techniczny od dostawcy
+ * (status HTTP, fragment odpowiedzi, komunikat wyjątku). Temat ani treść
+ * wiadomości nie trafiają tu nigdy — bariera prywatności z PRD obejmuje każdy
+ * etap procesu, a log jest etapem.
+ */
+function logFailure(failure: EmailFailure): EmailFailure {
+  const detail = "detail" in failure ? failure.detail : "brak szczegółu";
+  console.error(`${LOG_PREFIX} reason=${failure.reason} detail=${detail}`);
+  return failure;
 }
 
 interface SendArgs {
@@ -29,31 +57,84 @@ interface SendArgs {
 
 export async function send({ to, subject, text }: SendArgs): Promise<EmailResult> {
   if (!BREVO_API_KEY || !BREVO_SENDER_EMAIL) {
-    return { ok: false, reason: "not_configured" };
+    return logFailure({ ok: false, reason: "not_configured" });
   }
 
-  const response = await fetch(BREVO_ENDPOINT, {
-    method: "POST",
-    headers: {
-      "api-key": BREVO_API_KEY,
-      "content-type": "application/json",
-      accept: "application/json",
-    },
-    body: JSON.stringify({
-      sender: { email: BREVO_SENDER_EMAIL, name: BREVO_SENDER_NAME },
-      to: [{ email: to }],
-      subject,
-      textContent: text,
-    }),
-  });
+  let response: Response;
+  try {
+    response = await fetch(BREVO_ENDPOINT, {
+      method: "POST",
+      headers: {
+        "api-key": BREVO_API_KEY,
+        "content-type": "application/json",
+        accept: "application/json",
+      },
+      body: JSON.stringify({
+        sender: { email: BREVO_SENDER_EMAIL, name: BREVO_SENDER_NAME },
+        to: [{ email: to }],
+        subject,
+        textContent: text,
+      }),
+    });
+  } catch (error) {
+    // Awaria DNS, zerwane połączenie, timeout runtime'u. Bez tego `catch`
+    // wyjątek wylatywał z `send()` i zabierał ze sobą wygenerowany token —
+    // parafianin dostawał stronę 500 i tracił dostęp do własnego zgłoszenia.
+    const detail = error instanceof Error ? error.message : "nieznany błąd sieci";
+    return logFailure({ ok: false, reason: "network_error", detail: detail.slice(0, 300) });
+  }
 
   if (!response.ok) {
-    // Treść odpowiedzi trafia wyłącznie do logów serwera, nigdy do parafianina.
+    // Treść odpowiedzi trafia wyłącznie do logu Workers (patrz `logFailure`),
+    // nigdy do parafianina.
     const detail = await response.text();
-    return { ok: false, reason: "send_failed", detail: `${response.status}: ${detail.slice(0, 300)}` };
+    return logFailure({ ok: false, reason: "send_failed", detail: `${response.status}: ${detail.slice(0, 300)}` });
   }
 
   return { ok: true };
+}
+
+/** Awaria chwilowa — dostawca albo sieć. Za kilka minut może się udać. */
+const RETRY_MESSAGE = "Spróbuj wysłać zgłoszenie ponownie za kilka minut.";
+
+/** Kanał nie jest skonfigurowany. Ponawianie nic nie da, trzeba innego kanału. */
+const DISABLED_MESSAGE = "Wysyłanie wiadomości e-mail jest wyłączone — skontaktuj się z parafią.";
+
+/** Kod obecny, ale spoza słownika (np. `mail=0` ze starszego przekierowania). */
+const UNKNOWN_FAILURE_MESSAGE = "Wiadomość nie została wysłana — skontaktuj się z parafią.";
+
+/**
+ * Jedyne źródło komunikatów o nieudanej wysyłce. Klucz trafia do adresu,
+ * wartość na ekran — ten sam wzorzec co `src/lib/form-errors.ts`.
+ *
+ * Trzy kody, dwa komunikaty: `send_failed` i `network_error` to dla parafianina
+ * ta sama instrukcja, bo obie awarie są chwilowe.
+ */
+const EMAIL_FAILURE_MESSAGES: Record<EmailFailureReason, string> = {
+  not_configured: DISABLED_MESSAGE,
+  send_failed: RETRY_MESSAGE,
+  network_error: RETRY_MESSAGE,
+};
+
+/**
+ * Zamienia surową wartość parametru `mail` na komunikat dla parafianina.
+ *
+ * Funkcja jest totalna — nigdy nie rzuca i nie ma kanału błędu. Przyjmuje
+ * `string | null`, bo `URLSearchParams.get()` zwraca dla nieobecnego parametru
+ * `null`, nigdy `undefined` (lekcja L-02).
+ *
+ * `null` oznacza ścieżkę sukcesu: parametru nie ma, więc wysyłka się udała.
+ * Wartość nieznana, ale obecna, daje komunikat ogólny — nigdy własną treść,
+ * żeby adresem nie dało się podstawić parafianinowi dowolnego zdania.
+ */
+export function emailFailureMessage(raw: string | null): string | null {
+  if (raw === null || raw === "") return null;
+
+  // Object.hasOwn, a nie operator `in` — `in` znalazłby też `toString`
+  // i `constructor` z prototypu. Ten sam powód co w `src/lib/form-errors.ts`.
+  return Object.hasOwn(EMAIL_FAILURE_MESSAGES, raw)
+    ? EMAIL_FAILURE_MESSAGES[raw as EmailFailureReason]
+    : UNKNOWN_FAILURE_MESSAGE;
 }
 
 /** FR-003: e-mail z treścią zgłoszenia i kodem weryfikacyjnym. */

@@ -1,4 +1,4 @@
-import { SUPABASE_URL, SUPABASE_KEY } from "astro:env/server";
+import { SUPABASE_URL, SUPABASE_KEY, BREVO_API_KEY, BREVO_SENDER_EMAIL } from "astro:env/server";
 
 export interface ConfigStatus {
   name: string;
@@ -17,6 +17,12 @@ export const configStatuses: ConfigStatus[] = [
     name: "database",
     configured: Boolean(SUPABASE_URL && SUPABASE_KEY),
     message: "Baza danych nie jest skonfigurowana — wysyłanie zgłoszeń i logowanie są chwilowo wyłączone.",
+  },
+  {
+    // Ta sama para zmiennych, którą sprawdza guard w `src/lib/email.ts`.
+    name: "email",
+    configured: Boolean(BREVO_API_KEY && BREVO_SENDER_EMAIL),
+    message: "Wysyłanie wiadomości e-mail jest wyłączone — zgłoszenie się zapisze, ale kod potwierdzający nie dotrze.",
   },
 ];
 

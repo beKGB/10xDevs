@@ -1,5 +1,11 @@
 ---
 import Layout from "@/layouts/Layout.astro";
+import { emailFailureMessage } from "@/lib/email";
+
+// Zdanie o wysłanej wiadomości tylko wtedy, gdy wysyłka naprawdę się udała.
+// API dokłada `?mail=<kod przyczyny>` przy każdej awarii kanału; brak parametru
+// oznacza sukces. Bez tego strona obiecywała e-mail także przy wyłączonym kanale.
+const mailSent = emailFailureMessage(Astro.url.searchParams.get("mail")) === null;
 ---
 
 <Layout title="Zgłoszenie nie zostało wysłane">
@@ -8,8 +14,8 @@ import Layout from "@/layouts/Layout.astro";
       <div class="mb-4 text-5xl">🚫</div>
       <h1 class="mb-3 text-2xl font-bold">Zgłoszenie nie zostało wysłane</h1>
       <p class="mb-4 text-blue-100/80">
-        System uznał treść wiadomości za obraźliwą, więc nie przekazał jej księdzu. Wysłaliśmy Ci o tym informację
-        e-mailem.
+        System uznał treść wiadomości za obraźliwą, więc nie przekazał jej księdzu.
+        {mailSent && <>Wysłaliśmy Ci o tym informację e-mailem.</>}
       </p>
       <p class="mb-6 text-sm text-blue-100/50">
         Jeśli to pomyłka — a system bywa nadgorliwy — napisz sprawę jeszcze raz innymi słowami.

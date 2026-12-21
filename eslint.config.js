@@ -22,7 +22,10 @@ const baseConfig = defineConfig({
     },
   },
   rules: {
-    "no-console": "warn",
+    // console.error jest konwencją logowania awarii w tym projekcie — decyzja
+    // podjęta przy F-01 (widoczność nieudanej wysyłki e-maila, src/lib/email.ts).
+    // console.log i console.debug nadal ostrzegają: logujemy awarie, nie przebieg.
+    "no-console": ["warn", { allow: ["error"] }],
     "no-unused-vars": "off",
     "@typescript-eslint/no-unused-vars": [
       "error",

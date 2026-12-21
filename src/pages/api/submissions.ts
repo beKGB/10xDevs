@@ -3,7 +3,7 @@ import { z } from "zod";
 import { createClient } from "@/lib/supabase";
 import { CATEGORY_IDS, findCategoryLabel } from "@/lib/categories";
 import { containsProfanity } from "@/lib/profanity";
-import { confirmationEmail, isEmailConfigured, rejectionEmail, send } from "@/lib/email";
+import { confirmationEmail, rejectionEmail, send } from "@/lib/email";
 import type { FormErrorCode } from "@/lib/form-errors";
 
 export const prerender = false;
@@ -87,11 +87,16 @@ export const POST: APIRoute = async (context) => {
   // S-08 (Business Logic): treść obraźliwa nie dostaje kodu weryfikacyjnego.
   // Zgłoszenie nie trafia do bazy w ogóle — ksiądz nie ma powodu tego oglądać.
   if (containsProfanity(parsed.data.message)) {
-    if (isEmailConfigured()) {
-      const mail = rejectionEmail();
-      await send({ to: email, subject: mail.subject, text: mail.text });
-    }
-    return context.redirect("/zgloszenie/odrzucone");
+    // Bez strażnika `isEmailConfigured()`: `send()` ma identyczny warunek
+    // wewnątrz, a tylko on zostawia wpis w logu. Strażnik połykał ścieżkę
+    // wyłączonego kanału w całości — wysyłki nie było i śladu po niej też.
+    const mail = rejectionEmail();
+    const result = await send({ to: email, subject: mail.subject, text: mail.text });
+
+    // Przyczyna jedzie do adresu, żeby strona nie obiecywała wiadomości,
+    // której nie wysłano. Przy sukcesie parametru nie ma w ogóle.
+    const mailParam = result.ok ? "" : `?mail=${result.reason}`;
+    return context.redirect(`/zgloszenie/odrzucone${mailParam}`);
   }
 
   const fullName = parsed.data.full_name;
@@ -135,6 +140,8 @@ export const POST: APIRoute = async (context) => {
   });
   const result = await send({ to: email, subject: mail.subject, text: mail.text });
 
-  const mailFlag = result.ok ? "" : "&mail=0";
-  return context.redirect(`/zgloszenie/wyslane?token=${accessToken}${mailFlag}`);
+  // Adres niesie kod przyczyny, nie jeden bit — tekst dobiera strona przez
+  // `emailFailureMessage`. Udana wysyłka nie dokłada parametru.
+  const mailParam = result.ok ? "" : `&mail=${result.reason}`;
+  return context.redirect(`/zgloszenie/wyslane?token=${accessToken}${mailParam}`);
 };

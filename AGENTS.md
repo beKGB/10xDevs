@@ -41,4 +41,5 @@
 ## Environment
 
 - `SUPABASE_URL` / `SUPABASE_KEY` are server-only secrets (`astro:env/server`) — copy `@.env.example` to `.env` (Node) or `.dev.vars` (Cloudflare local dev, gitignored).
+- `BREVO_API_KEY` / `BREVO_SENDER_EMAIL` / `BREVO_SENDER_NAME` are optional secrets of the same kind — without them the app runs but sends no email (`src/lib/email.ts`).
 - Local Supabase: `npx supabase start` (requires Docker).

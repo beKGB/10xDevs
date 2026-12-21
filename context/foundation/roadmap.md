@@ -45,7 +45,7 @@ Ten kamień milowy nie dokłada nowego kanału — poprawia pracę po stronie ks
 
 | ID   | Change ID                     | Outcome (użytkownik może …)                                     | Prerequisites | PRD refs                                 | Status   |
 | ---- | ----------------------------- | ---------------------------------------------------------------- | ------------- | ---------------------------------------- | -------- |
-| F-01 | email-failure-visibility      | (foundation) nieudana wysyłka e-maila przestaje być niewidoczna   | —             | FR-010, §Business Logic                  | planning |
+| F-01 | email-failure-visibility      | (foundation) nieudana wysyłka e-maila przestaje być niewidoczna   | —             | FR-010, §Business Logic                  | in-progress |
 | S-01 | priest-sorts-and-filters      | (ksiądz) sortować i filtrować listę zgłoszeń                     | —             | FR-011, FR-008                           | in-progress |
 | S-02 | priest-adds-handling-note     | (ksiądz) dopisać notatkę przy oznaczaniu sprawy jako obsłużonej  | —             | FR-012, FR-009                           | in-progress |
 | S-03 | urgent-notification-throttled | (ksiądz) dostać e-mail o sprawie pilnej, najwyżej raz dziennie    | F-01          | FR-010, §Business Logic                  | proposed |
@@ -88,7 +88,7 @@ Fundamenty poniżej zakładają, że to istnieje, i NIE budują tego ponownie.
 - **Blockers:** —
 - **Unknowns:** —
 - **Risk:** Zakres celowo wąski: widoczność błędów **kanału e-mail**, nie telemetria całej aplikacji. Pokusa dołożenia przy okazji śledzenia błędów, metryk i dashboardów jest tu realna — to byłoby budowanie warstwy na zapas. Granica: jeśli rezultat zaczyna brzmieć „mamy obserwowalność", zakres się rozlał.
-- **Status:** planning
+- **Status:** in-progress
 
 ## Slices
 
