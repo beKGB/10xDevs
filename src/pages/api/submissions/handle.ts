@@ -68,17 +68,28 @@ export const POST: APIRoute = async (context) => {
     return context.redirect(dashboardUrl(filterQuery, "Supabase is not configured"));
   }
 
-  // Jedno zapytanie przestawia status i zapisuje notatkę. `null` nadpisuje
-  // istniejącą treść, czyli kasuje notatkę — jedyny sposób wycofania źle
-  // napisanej. Dla wiersza już obsłużonego zapis jest idempotentny w części
-  // statusu, więc ta sama ścieżka obsługuje zamknięcie sprawy i późniejszą edycję.
-  const { error } = await supabase
-    .from("submissions")
-    .update({ status: "handled", handling_note: parsed.data.handling_note })
-    .eq("id", parsed.data.id);
+  // Dwie akcje rozróżniane wartością przycisku, którym wysłano formularz —
+  // zwykłe name/value na <button type="submit">, bez JavaScriptu. Ksiądz w
+  // trakcie sprawy ma co zapisać („zadzwoniłem, czekam na oddzwonienie"), więc
+  // notatka nie może być sprzęgnięta z zamknięciem sprawy.
+  //
+  // Brak rozpoznanej akcji to zapis samej notatki: domyślna ścieżka ma być
+  // nieniszcząca, a nie zamykać sprawę przez przypadek.
+  const closing = form.get("action") === "handle";
+
+  // `null` nadpisuje istniejącą treść, czyli kasuje notatkę — jedyny sposób
+  // wycofania źle napisanej. Zapis statusu jest idempotentny dla wiersza już
+  // obsłużonego.
+  const changes = closing
+    ? { status: "handled" as const, handling_note: parsed.data.handling_note }
+    : { handling_note: parsed.data.handling_note };
+
+  const { error } = await supabase.from("submissions").update(changes).eq("id", parsed.data.id);
 
   if (error) {
-    return context.redirect(dashboardUrl(filterQuery, "Nie udało się zmienić statusu zgłoszenia"));
+    return context.redirect(
+      dashboardUrl(filterQuery, closing ? "Nie udało się zmienić statusu zgłoszenia" : "Nie udało się zapisać notatki"),
+    );
   }
 
   return context.redirect(dashboardUrl(filterQuery));

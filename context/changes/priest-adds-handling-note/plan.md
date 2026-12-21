@@ -31,7 +31,9 @@ Ograniczenia zastane, w których trzeba się zmieścić:
 
 ## Desired End State
 
-Przy nieobsłużonym zgłoszeniu ksiądz widzi pole tekstowe i przycisk „Oznacz jako obsłużone". Może wpisać notatkę albo zostawić puste — zamknięcie sprawy działa w obu przypadkach.
+Przy nieobsłużonym zgłoszeniu ksiądz widzi pole tekstowe i **dwa** przyciski: „Zapisz notatkę" zapisuje treść i zostawia sprawę otwartą, „Oznacz jako obsłużone" zapisuje i zamyka. Może też zostawić pole puste — zamknięcie sprawy działa w obu przypadkach.
+
+Rozprzęgnięcie zapisu od zamknięcia jest korektą wprowadzoną po pierwszym teście ręcznym. FR-012 mówi o notatce „przy oznaczaniu jako obsłużone" i tak był czytany pierwotnie, ale ksiądz w trakcie sprawy ma co zapisać („zadzwoniłem, czekam na oddzwonienie"), a jedyny przycisk zmuszał go do zamknięcia sprawy, której nie załatwił — albo do nienotowania niczego. To nadal jedno pole tekstowe o jednej bieżącej wartości, więc granica „nie historia zmian, nie wątek korespondencji" z `roadmap.md:118` zostaje nienaruszona.
 
 Przy zgłoszeniu obsłużonym notatka jest wyświetlona, a pod nią to samo pole z wpisaną dotychczasową treścią i przyciskiem „Zapisz notatkę". Ksiądz może ją poprawić lub dopisać, jeśli zamknął sprawę w pośpiechu.
 
@@ -113,7 +115,9 @@ Test przypina też **jedno twierdzenie o limicie**: tekst dokładnie na granicy 
 
 Odrzucenie zbyt długiej notatki idzie istniejącym kanałem `?error=` z komunikatem po polsku — **bez odsyłania wpisanej treści**, bo `maxlength` nie dopuszcza do tego stanu z formularza, a żaden endpoint w repo nie zwraca wpisanych danych.
 
-Zapis rozszerza istniejący payload do `{ status: "handled", handling_note: <wartość> }`. **Wartość `null` nadpisuje istniejącą notatkę, czyli ją kasuje** — to zamierzone i jest jedynym sposobem wycofania źle napisanej notatki. Operacja pozostaje idempotentna dla wiersza już obsłużonego, więc ta sama ścieżka obsługuje zamknięcie sprawy i późniejszą edycję notatki. Walidacja `id` przez zod, przenoszenie filtrów przez wszystkie cztery przekierowania wracające na dashboard i poleganie na RLS zamiast sprawdzania uprawnień w kodzie — bez zmian.
+Endpoint rozróżnia **dwie akcje** po wartości przycisku, którym wysłano formularz (zwykłe `name`/`value` na `<button type="submit">`, bez JavaScriptu). „Zapisz notatkę" aktualizuje wyłącznie `handling_note` i nie dotyka statusu; „Oznacz jako obsłużone" aktualizuje `{ status: "handled", handling_note }`. Brak rozpoznanej akcji traktujemy jako zapis samej notatki — domyślna ścieżka ma być nieniszcząca, a nie zamykać sprawę przez przypadek.
+
+**Wartość `null` nadpisuje istniejącą notatkę, czyli ją kasuje** — to zamierzone i jest jedynym sposobem wycofania źle napisanej notatki. Zapis statusu pozostaje idempotentny dla wiersza już obsłużonego. Walidacja `id` przez zod, przenoszenie filtrów przez wszystkie cztery przekierowania wracające na dashboard i poleganie na RLS zamiast sprawdzania uprawnień w kodzie — bez zmian.
 
 #### 6. Pole notatki i jej wyświetlenie w panelu
 
@@ -127,7 +131,7 @@ Formularz przestaje być warunkowany `status !== "handled"` i renderuje się prz
 
 Etykieta pola **podaje limit wprost** („Notatka (do 500 znaków)" albo równoważnie), bo `maxlength` ucina wklejony tekst bez żadnego komunikatu — przy 5000 znakach to abstrakcja, przy 500 realne. Widoczna liczba jest tańsza niż licznik znaków i nie wymaga JavaScriptu. (Ustalenie F4 przeglądu planu.)
 
-Przycisk ma dwie etykiety zależne od stanu: „Oznacz jako obsłużone" dla zgłoszeń nieobsłużonych, „Zapisz notatkę" dla obsłużonych. Ukryte pole `filters` **zostaje nietknięte** — bez niego łamiemy kryterium 1.12 z S-01.
+Przyciski zależą od stanu zgłoszenia. Przy **nieobsłużonym** są dwa: „Zapisz notatkę" (zapisuje treść, sprawa zostaje otwarta) i „Oznacz jako obsłużone" (zapisuje i zamyka). Przy **obsłużonym** jest jeden: „Zapisz notatkę". Każdy niesie `name`/`value` rozpoznawane przez endpoint; „Zapisz notatkę" stoi pierwszy, żeby domyślnym wyborem przeglądarki była akcja nieniszcząca. Ukryte pole `filters` **zostaje nietknięte** — bez niego łamiemy kryterium 1.12 z S-01.
 
 Zapisana notatka jest wyświetlana przy zgłoszeniu, wizualnie odróżniona od treści zgłoszenia (to dwa różne głosy: parafianina i księdza) i renderowana przez zwykłą interpolację Astro, która escapuje HTML. Brak notatki nie zostawia pustego bloku.
 
@@ -145,6 +149,7 @@ Zapisana notatka jest wyświetlana przy zgłoszeniu, wizualnie odróżniona od t
 #### Manual Verification:
 
 - Zamknięcie sprawy z notatką zapisuje ją, a notatka jest widoczna przy tym zgłoszeniu
+- „Zapisz notatkę" przy sprawie nieobsłużonej zapisuje treść i **zostawia sprawę otwartą** — etap się nie zmienia
 - Zamknięcie sprawy bez notatki działa jak przed zmianą i nie zostawia pustego bloku na liście
 - Notatkę przy sprawie już obsłużonej da się poprawić, a przycisk mówi wtedy „Zapisz notatkę"
 - Pole nie przyjmuje więcej niż 500 znaków, a etykieta podaje ten limit przed wpisywaniem
@@ -224,9 +229,10 @@ Wycofanie: `alter table public.submissions drop column handling_note;` skasował
 #### Manual
 
 - [ ] 1.7 Zamknięcie sprawy z notatką zapisuje ją, a notatka jest widoczna przy tym zgłoszeniu
-- [ ] 1.8 Zamknięcie sprawy bez notatki działa jak przed zmianą i nie zostawia pustego bloku na liście
-- [ ] 1.9 Notatkę przy sprawie już obsłużonej da się poprawić, a przycisk mówi wtedy „Zapisz notatkę"
-- [ ] 1.10 Pole nie przyjmuje więcej niż 500 znaków, a etykieta podaje ten limit przed wpisywaniem
-- [ ] 1.11 Wyczyszczenie pola i zapis usuwa notatkę przy sprawie obsłużonej
-- [ ] 1.12 Zapis notatki przy aktywnych filtrach wraca na tę samą zawężoną listę (kryterium odziedziczone z S-01)
-- [ ] 1.13 Strona statusu parafianina nadal nie pokazuje notatki ani żadnej nowej informacji
+- [ ] 1.8 „Zapisz notatkę" przy sprawie nieobsłużonej zapisuje treść i zostawia sprawę otwartą — etap się nie zmienia
+- [ ] 1.9 Zamknięcie sprawy bez notatki działa jak przed zmianą i nie zostawia pustego bloku na liście
+- [ ] 1.10 Notatkę przy sprawie już obsłużonej da się poprawić, a przycisk mówi wtedy „Zapisz notatkę"
+- [ ] 1.11 Pole nie przyjmuje więcej niż 500 znaków, a etykieta podaje ten limit przed wpisywaniem
+- [ ] 1.12 Wyczyszczenie pola i zapis usuwa notatkę przy sprawie obsłużonej
+- [ ] 1.13 Zapis notatki przy aktywnych filtrach wraca na tę samą zawężoną listę (kryterium odziedziczone z S-01)
+- [ ] 1.14 Strona statusu parafianina nadal nie pokazuje notatki ani żadnej nowej informacji
