@@ -240,10 +240,10 @@ Wycofanie: cofnięcie kodu przywraca poprzednie zachowanie w całości; nie ma s
 
 #### Manual
 
-- [ ] 1.7 Nieprawidłowy `BREVO_API_KEY` daje wpis w logu z kodem `send_failed` i statusem HTTP z Brevo
-- [ ] 1.8 Usunięcie zmiennych `BREVO_*` daje wpis z kodem `not_configured` oraz baner na każdej stronie
-- [ ] 1.9 Żaden wpis w logu nie zawiera treści zgłoszenia
-- [ ] 1.10 Awaria chwilowa i wyłączony kanał dają różne komunikaty na stronie po wysłaniu zgłoszenia
+- [x] 1.7 Nieprawidłowy `BREVO_API_KEY` daje wpis w logu z kodem `send_failed` i statusem HTTP z Brevo
+- [x] 1.8 Usunięcie zmiennych `BREVO_*` daje wpis z kodem `not_configured` oraz baner na każdej stronie
+- [x] 1.9 Żaden wpis w logu nie zawiera treści zgłoszenia
+- [x] 1.10 Awaria chwilowa i wyłączony kanał dają różne komunikaty na stronie po wysłaniu zgłoszenia
 - [ ] 1.11 Odcięcie sieci w trakcie wysyłki nie kończy się stroną 500 — parafianin dostaje stronę ze swoim tokenem
-- [ ] 1.12 Strona po odrzuceniu treści nie obiecuje wiadomości e-mail, gdy kanał jest wyłączony
-- [ ] 1.13 Zgłoszenie zapisuje się w bazie przy każdym wariancie awarii wysyłki
+- [x] 1.12 Strona po odrzuceniu treści nie obiecuje wiadomości e-mail, gdy kanał jest wyłączony
+- [x] 1.13 Zgłoszenie zapisuje się w bazie przy każdym wariancie awarii wysyłki
