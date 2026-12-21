@@ -21,14 +21,25 @@ const filtersActive = hasActiveSubmissionFilters(filters);
 // po akcji wrócić na tę samą zawężoną listę, a nie na pełną.
 const filterQuery = buildSubmissionFilterQuery(filters);
 
-// Jawna lista kolumn zamiast `*`: tabela ma też confirmation_code i code_expires_at,
-// których typ Submission nie deklaruje, a rzutowanie poniżej by to ukryło.
-const SUBMISSION_COLUMNS = "id, created_at, email, full_name, category_id, message, is_urgent, status, access_token";
+// Jawna lista kolumn zamiast `*`, z dwóch powodów. Tabela ma kolumny, których
+// `Submission` nie deklaruje (`confirmation_code`, `code_expires_at`). A
+// `access_token` jest kluczem do publicznej strony statusu zgłoszenia — panel
+// go nie renderuje, więc nie ma powodu go tu w ogóle pobierać.
+//
+// UWAGA: ta lista i typ poniżej muszą być trzymane w zgodzie RĘCZNIE. Klient
+// Supabase powstaje bez typu `Database` (`src/lib/supabase.ts:9`), więc jego
+// odpowiedź jest `any` i TypeScript niczego tu nie sprawdzi za nas.
+const SUBMISSION_COLUMNS = "id, created_at, email, full_name, category_id, message, is_urgent, status";
+
+type SubmissionListItem = Pick<
+  Submission,
+  "id" | "created_at" | "email" | "full_name" | "category_id" | "message" | "is_urgent" | "status"
+>;
 
 // Lista jest pusta również wtedy, gdy konto nie jest na liście parish_admins —
 // RLS po prostu nie zwróci żadnego wiersza. Rozróżniamy te dwa przypadki, żeby
 // ksiądz bez uprawnień zobaczył wyjaśnienie, a nie pustą stronę.
-let submissions: Submission[] = [];
+let submissions: SubmissionListItem[] = [];
 let isAdmin = false;
 let loadError: string | null = null;
 
@@ -51,8 +62,8 @@ if (supabase) {
   if (rows.error) {
     loadError = rows.error.message;
   } else {
-    // Bez rzutowania: jawna lista kolumn sprawia, że supabase-js wnioskuje
-    // dokładnie kształt `Submission`.
+    // Typ bierze się z deklaracji `submissions` wyżej, nie z wnioskowania —
+    // odpowiedź klienta jest `any`, więc to przypisanie niczego nie weryfikuje.
     submissions = rows.data;
   }
 } else {
@@ -208,7 +219,9 @@ const statusOptions = Object.entries(statusLabels) as [Submission["status"], str
           </div>
 
           <div class="mt-4 flex flex-wrap items-center gap-4">
-            {/* Panel nie ma żadnego skryptu — bez tego przycisku nic nie wyśle formularza. */}
+            {/* Zatwierdzanie jawne, bez autowysyłki przy zmianie pola: ksiądz ustawia
+                zwykle dwa–trzy filtry naraz, więc to jedno przeładowanie i jedno
+                zapytanie do bazy zamiast trzech. */}
             <button
               type="submit"
               class="rounded-lg border border-purple-400/30 bg-purple-500/20 px-4 py-2 text-sm font-medium text-purple-100 transition-colors hover:bg-purple-500/30"

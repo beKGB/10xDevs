@@ -219,6 +219,18 @@ Brak. Zmiana nie dotyka schematu bazy ani istniejących danych. Adres `/dashboar
 - Przekierowania do uzupełnienia o filtry: `src/pages/api/submissions/handle.ts`
 - Przegląd planu: `context/changes/priest-sorts-and-filters/reviews/plan-review.md` (F1–F5, wszystkie przyjęte)
 
+## Aneks: zmiany poza kontraktem fazy
+
+Trzy pliki weszły poza sekcją „Changes Required", podczas weryfikacji ręcznej (commit `a5f5d49`). Każdy uzgodniony, żaden nie przekracza granic z `## What We're NOT Doing`. Spisane tutaj, żeby plan pozostał pełnym opisem zmiany — ustalenie F5 przeglądu implementacji.
+
+| Plik | Co i dlaczego |
+| --- | --- |
+| `src/styles/global.css` | `color-scheme: dark` na `:root` plus ciemne tło `body`. Rozwinięta lista `<select>` rysowała się jako biała płachta: popup `<select>` rysuje system operacyjny, a dokument nigdzie nie deklarował, że jest ciemny. Bezpośrednio powiązane z czterema nowymi polami wyboru tej zmiany, ale skutek jest globalny — dotyczy wszystkich pięciu stron z kontrolkami. |
+| `eslint.config.js` | `ignores: [".claude/**"]`. Bramka lintu była czerwona od dwóch wendorowanych skryptów 10x CLI leżących poza `tsconfig.json`. Blokada przyszła z commitu `5b2c872`, nie z tej zmiany, ale uniemożliwiała zamknięcie fazy na zielono. |
+| `supabase/migrations/20261221103000` + `20261221110000` | Dziewięć zgłoszeń testowych do kryteriów 1.8 i 1.10 (daty dobrane tak, by „najnowsze" i „pilne najpierw" dawały różny wynik — inaczej test niczego nie dowodzi), a następnie oznaczenie ich prefiksem `[DANE TESTOWE]` w treści. Prefiks to ustalenie F1 przeglądu: bez niego wiersze były w panelu nieodróżnialne od prawdziwych pilnych spraw. |
+
+Przy okazji zdjęto założenie, że interfejs ma działać bez JavaScriptu — nie było wymaganiem PRD, tylko konwencją wyprowadzoną z zastanego kodu. Zachowanie panelu bez zmian; szczegóły w `CLAUDE.md` i w commicie `a5f5d49`.
+
 ## Progress
 
 > Convention: `- [ ]` pending, `- [x]` done. Append ` — <commit sha>` when a step lands. Do not rename step titles. See `references/progress-format.md`.

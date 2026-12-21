@@ -11,8 +11,8 @@
  * adresem ma zobaczyć listę, a nie komunikat o błędzie walidacji.
  */
 
-import { CATEGORY_IDS } from "./categories";
-import type { SubmissionStatus } from "../types";
+import { CATEGORY_IDS } from "@/lib/categories";
+import type { SubmissionStatus } from "@/types";
 
 /** Kolejność listy. `newest` jest domyślna i odpowiada zachowaniu sprzed zmiany. */
 export type SubmissionSort = "newest" | "oldest" | "urgent";
