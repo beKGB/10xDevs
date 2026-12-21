@@ -60,8 +60,8 @@ dokładnie ten test, który złapał tamtą awarię. Zob. §5.
 
 | Ryzyko | Co dowiedzie ochrony | Należy zakwestionować | Kontekst do ugruntowania przez `/10x-research` | Prawdopodobnie najtańsza warstwa | Antywzorzec do uniknięcia |
 |---|---|---|---|---|---|
-| #1 | Pełna ścieżka wysyłki kończy się sukcesem dla **obu** ról — anonimowej i zalogowanej | „działa u mnie w przeglądarce" ≠ „działa dla roli, której nie sprawdziłem" | punkt wejścia zapisu, rola bazodanowa użyta przy zapisie, reguły dostępu i uprawnienia tabelowe, stan trwały po zapisie | e2e na zbudowanej aplikacji + lokalny Supabase | test jednej roli uznany za pokrycie obu |
-| #2 | Zgłoszenie z błędnym lub wygasłym kodem **nie** zmienia statusu i nie pojawia się w panelu | „kod się zgadza" ≠ „kod jest jeszcze ważny" | źródło prawdy o czasie ważności, przejście statusu, zachowanie przy ponownym użyciu kodu | integracja na lokalnym Supabase | test wyłącznie happy path potwierdzenia |
+| #1 | Pełna ścieżka wysyłki kończy się sukcesem dla **obu** ról — anonimowej i zalogowanej | „działa u mnie w przeglądarce" ≠ „działa dla roli, której nie sprawdziłem" | punkt wejścia zapisu, rola bazodanowa użyta przy zapisie, reguły dostępu i uprawnienia tabelowe, stan trwały po zapisie | HTTP przeciw zbudowanej aplikacji — powodzenie i porażka zapisu są rozróżnialne po samym przekierowaniu, bez dostępu do bazy (badanie 2026-12-21) | test jednej roli uznany za pokrycie obu |
+| #2 | Zgłoszenie z błędnym lub wygasłym kodem **nie** zmienia statusu — zostaje w stanie oczekiwania, odczytanym przez funkcję statusu nadaną roli anonimowej | „kod się zgadza" ≠ „kod jest jeszcze ważny"; oraz „wiersza nie widać w panelu" ≠ „wiersz nie jest potwierdzony" — panel pokazuje niepotwierdzone zgłoszenia (korekta z badania 2026-12-21) | źródło prawdy o czasie ważności, przejście statusu, zachowanie przy ponownym użyciu kodu | HTTP dla gałęzi negatywnych; odczyt kodu z bazy rolą serwisową dla gałęzi pozytywnej | test wyłącznie happy path potwierdzenia; asercja na nieobecności w panelu zamiast na statusie |
 | #3 | Niezalogowany i obcy zalogowany **nie** dostają listy zgłoszeń ani cudzej sprawy | „middleware przekierowuje" ≠ „dane są nieosiągalne" | granica auth/sesji, reguły wierszowe tabeli zgłoszeń, kształt tokenu dostępowego | e2e (bramka auth) + integracja (reguły wierszowe) | asercja tylko na przekierowaniu, bez próby dobrania się do danych |
 | #4 | Strona statusu i strona błędu pokazują status, **nigdy** treść; log nie zawiera treści wiadomości | „nie renderujemy tego w szablonie" ≠ „nie ma tego w odpowiedzi" | kształt odpowiedzi strony statusu, zawartość komunikatów błędu, co trafia do logu | e2e + unit na warstwie komunikatów | asercja na fragmencie szablonu zamiast na całej odpowiedzi |
 | #5 | Czwarte zgłoszenie tej doby odbija się; drugie „pilne" tego dnia nie generuje drugiego e-maila | „limit jest w kodzie" ≠ „limit liczy to, co myślisz" | definicja źródła zgłoszeń, okno czasowe, czy licznik obejmuje próby nieudane | integracja na bazie | mockowanie zegara i licznika naraz — zostaje tautologia |
@@ -121,7 +121,8 @@ wylądowaniu tego etapu wdrożenia; wcześniej ma status `planned`.
 | `npm audit --audit-level=high` | CI | required (już podłączona) | podatności w zależnościach |
 | build | CI | required (już podłączona) | kod, który się nie kompiluje |
 | smoke ścieżki auth | CI (preview + lokalny Supabase) | required (już podłączona) | zerwana ścieżka logowania na zbudowanym artefakcie |
-| unit + integration | lokalnie + CI | required after §3 Phase 1 | regresje logiki |
+| unit | lokalnie | **dziś nie jest bramką CI** — żaden job nie uruchamia `npm run test` (korekta z badania 2026-12-21) | regresje czystych funkcji |
+| unit + integration | lokalnie + CI | required after §3 Phase 1 | regresje logiki; Faza 1 dokłada krok uruchamiający testy w CI |
 | e2e ścieżek krytycznych | CI na PR | required after §3 Phase 4 | zerwane krytyczne ścieżki użytkownika |
 | hook po edycji | lokalnie (pętla agenta) | optional | regresje w momencie edycji; `/10x-configure-hook` (M3L3) |
 | diff wizualny | CI na PR | wykluczona | zob. §7 |
