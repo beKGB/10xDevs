@@ -236,10 +236,10 @@ Brak. Zmiana nie dotyka schematu bazy ani istniejących danych. Adres `/dashboar
 
 #### Manual
 
-- [x] 1.7 `/dashboard` bez parametrów pokazuje wszystkie zgłoszenia od najnowszych — identycznie jak przed zmianą
-- [x] 1.8 Zawężenie po etapie sprawy, pilności i rodzaju sprawy zwraca poprawny podzbiór, a wybór jest widoczny w adresie
-- [x] 1.9 Przeładowanie strony z ustawionymi filtrami zachowuje zaznaczenia w polach formularza
-- [x] 1.10 Kolejność „pilne najpierw" wynosi sprawy pilne na górę, nie ukrywając pozostałych
-- [x] 1.11 Filtry niedopasowujące niczego dają komunikat o pustym wyniku filtrowania, a nie o braku zgłoszeń; link czyszczący przywraca pełną listę
-- [x] 1.12 Oznaczenie sprawy jako obsłużonej przy aktywnych filtrach wraca na tę samą zawężoną listę, a nie na pełną
-- [x] 1.13 Ręcznie zepsuty adres (`?status=nieistnieje&urgent=moze&category=bzdura&sort=byle-co`) pokazuje listę zamiast błędu
+- [x] 1.7 `/dashboard` bez parametrów pokazuje wszystkie zgłoszenia od najnowszych — identycznie jak przed zmianą — a5f5d49
+- [x] 1.8 Zawężenie po etapie sprawy, pilności i rodzaju sprawy zwraca poprawny podzbiór, a wybór jest widoczny w adresie — a5f5d49
+- [x] 1.9 Przeładowanie strony z ustawionymi filtrami zachowuje zaznaczenia w polach formularza — a5f5d49
+- [x] 1.10 Kolejność „pilne najpierw" wynosi sprawy pilne na górę, nie ukrywając pozostałych — a5f5d49
+- [x] 1.11 Filtry niedopasowujące niczego dają komunikat o pustym wyniku filtrowania, a nie o braku zgłoszeń; link czyszczący przywraca pełną listę — a5f5d49
+- [x] 1.12 Oznaczenie sprawy jako obsłużonej przy aktywnych filtrach wraca na tę samą zawężoną listę, a nie na pełną — a5f5d49
+- [x] 1.13 Ręcznie zepsuty adres (`?status=nieistnieje&urgent=moze&category=bzdura&sort=byle-co`) pokazuje listę zamiast błędu — a5f5d49
