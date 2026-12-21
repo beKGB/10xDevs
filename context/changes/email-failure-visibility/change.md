@@ -1,7 +1,7 @@
 ---
 change_id: email-failure-visibility
 title: Widoczność nieudanej wysyłki e-maila
-status: preparing
+status: plan_reviewed
 created: 2026-12-21
 updated: 2026-12-21
 archived_at: null
