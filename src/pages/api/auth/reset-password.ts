@@ -19,18 +19,19 @@ export const POST: APIRoute = async (context) => {
   const parsed = schema.safeParse({ password: form.get("password") });
 
   if (!parsed.success) {
-    return context.redirect(`/auth/reset-password?error=${encodeURIComponent(parsed.error.issues[0].message)}`);
+    return context.redirect("/auth/reset-password?error=reset_password_too_short");
   }
 
   const supabase = createClient(context.request.headers, context.cookies);
   if (!supabase) {
-    return context.redirect(`/auth/reset-password?error=${encodeURIComponent("Supabase is not configured")}`);
+    return context.redirect("/auth/reset-password?error=config_missing");
   }
 
   const { error } = await supabase.auth.updateUser({ password: parsed.data.password });
 
   if (error) {
-    return context.redirect(`/auth/reset-password?error=${encodeURIComponent(error.message)}`);
+    // Surowy komunikat Supabase (np. o polityce haseł) zostaje w logach, nie w adresie.
+    return context.redirect("/auth/reset-password?error=reset_password_failed");
   }
 
   return context.redirect("/dashboard");

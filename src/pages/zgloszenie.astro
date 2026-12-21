@@ -1,8 +1,9 @@
 ---
 import Layout from "@/layouts/Layout.astro";
 import { CATEGORY_GROUPS } from "@/lib/categories";
+import { formErrorMessage } from "@/lib/form-errors";
 
-const error = Astro.url.searchParams.get("error");
+const error = formErrorMessage(Astro.url.searchParams.get("error"));
 ---
 
 <Layout title="Napisz do księdza">

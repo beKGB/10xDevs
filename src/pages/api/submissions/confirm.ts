@@ -1,6 +1,7 @@
 import type { APIRoute } from "astro";
 import { z } from "zod";
 import { createClient } from "@/lib/supabase";
+import type { FormErrorCode } from "@/lib/form-errors";
 
 export const prerender = false;
 
@@ -14,13 +15,16 @@ const schema = z.object({
     .regex(/^\d{6}$/, { error: "Kod składa się z sześciu cyfr" }),
 });
 
-/** Komunikaty dla parafianina — baza zwraca kody techniczne, nie teksty. */
-const MESSAGES: Record<string, string> = {
-  not_found: "Nie znaleziono zgłoszenia dla tego linku.",
-  already_confirmed: "To zgłoszenie zostało już potwierdzone.",
-  expired: "Kod stracił ważność. Wyślij zgłoszenie jeszcze raz, a dostaniesz nowy.",
-  invalid_code: "Kod się nie zgadza. Sprawdź go w wiadomości e-mail.",
-};
+/**
+ * Kody, które funkcja `confirm_submission` zwraca zamiast `"ok"`. Każdy z nich
+ * ma komunikat w `src/lib/form-errors.ts`, więc endpoint przekazuje je do adresu
+ * nietknięte — tłumaczeniem zajmuje się strona.
+ *
+ * Lista jest tu po to, żeby wartość z bazy nie trafiała do query stringu bez
+ * sprawdzenia: nowy kod dopisany w SQL, a nieznany stronie, zostałby połknięty
+ * w ciszy (fail closed). Zamiast tego parafianin dostaje ogólny komunikat.
+ */
+const RPC_ERROR_CODES: FormErrorCode[] = ["not_found", "already_confirmed", "expired", "invalid_code"];
 
 export const POST: APIRoute = async (context) => {
   const form = await context.request.formData();
@@ -30,12 +34,14 @@ export const POST: APIRoute = async (context) => {
   const backTo = typeof token === "string" ? `/zgloszenie/potwierdz/${token}` : "/zgloszenie";
 
   if (!parsed.success) {
-    return context.redirect(`${backTo}?error=${encodeURIComponent(parsed.error.issues[0].message)}`);
+    const code: FormErrorCode =
+      parsed.error.issues[0].path[0] === "code" ? "confirm_code_invalid" : "confirm_token_invalid";
+    return context.redirect(`${backTo}?error=${code}`);
   }
 
   const supabase = createClient(context.request.headers, context.cookies);
   if (!supabase) {
-    return context.redirect(`${backTo}?error=${encodeURIComponent("Supabase is not configured")}`);
+    return context.redirect(`${backTo}?error=config_missing`);
   }
 
   const result = (await supabase.rpc("confirm_submission", {
@@ -44,12 +50,12 @@ export const POST: APIRoute = async (context) => {
   })) as { data: string | null; error: unknown };
 
   if (result.error || !result.data) {
-    return context.redirect(`${backTo}?error=${encodeURIComponent("Nie udało się potwierdzić. Spróbuj ponownie.")}`);
+    return context.redirect(`${backTo}?error=confirm_failed`);
   }
 
   if (result.data !== "ok") {
-    const message = MESSAGES[result.data] ?? "Nie udało się potwierdzić zgłoszenia.";
-    return context.redirect(`${backTo}?error=${encodeURIComponent(message)}`);
+    const code = RPC_ERROR_CODES.find((known) => known === result.data) ?? "confirm_failed";
+    return context.redirect(`${backTo}?error=${code}`);
   }
 
   return context.redirect(`/zgloszenie/status/${parsed.data.token}?potwierdzone=1`);

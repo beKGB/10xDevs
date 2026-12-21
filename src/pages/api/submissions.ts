@@ -4,6 +4,7 @@ import { createClient } from "@/lib/supabase";
 import { CATEGORY_IDS, findCategoryLabel } from "@/lib/categories";
 import { containsProfanity } from "@/lib/profanity";
 import { confirmationEmail, isEmailConfigured, rejectionEmail, send } from "@/lib/email";
+import type { FormErrorCode } from "@/lib/form-errors";
 
 export const prerender = false;
 
@@ -29,8 +30,31 @@ const submissionSchema = z.object({
   is_urgent: z.unknown().transform((value) => value === "on"),
 });
 
-function backToForm(context: Parameters<APIRoute>[0], message: string) {
-  return context.redirect(`/zgloszenie?error=${encodeURIComponent(message)}`);
+function backToForm(context: Parameters<APIRoute>[0], code: FormErrorCode) {
+  // Do adresu trafia kod, nie treść — tekst dobiera strona przez `formErrorMessage`.
+  return context.redirect(`/zgloszenie?error=${code}`);
+}
+
+/**
+ * Pole, które odrzucił zod, na kod komunikatu. Dla wiadomości liczy się jeszcze
+ * `issue.code`: „za krótka" i „za długa" to dla parafianina dwie różne porady,
+ * a jedno pole daje oba przypadki.
+ */
+function submissionErrorCode(issue: z.core.$ZodIssue | undefined): FormErrorCode {
+  if (!issue) return "form_invalid";
+
+  switch (issue.path[0]) {
+    case "email":
+      return "submission_email_invalid";
+    case "full_name":
+      return "submission_name_too_long";
+    case "category_id":
+      return "submission_category_invalid";
+    case "message":
+      return issue.code === "too_big" ? "submission_message_too_long" : "submission_message_too_short";
+    default:
+      return "form_invalid";
+  }
 }
 
 /** Sześć cyfr — wygodne do przepisania z telefonu, wystarczająco dużo kombinacji przy 30-minutowym oknie. */
@@ -50,12 +74,12 @@ export const POST: APIRoute = async (context) => {
   });
 
   if (!parsed.success) {
-    return backToForm(context, parsed.error.issues[0]?.message ?? "Formularz zawiera błąd");
+    return backToForm(context, submissionErrorCode(parsed.error.issues[0]));
   }
 
   const supabase = createClient(context.request.headers, context.cookies);
   if (!supabase) {
-    return backToForm(context, "Supabase is not configured");
+    return backToForm(context, "config_missing");
   }
 
   const email = parsed.data.email.toLowerCase();
@@ -91,12 +115,9 @@ export const POST: APIRoute = async (context) => {
   if (error) {
     // FR-005: wyzwalacz submissions_daily_limit zgłasza ten komunikat.
     if (error.message.includes("daily_submission_limit_reached")) {
-      return backToForm(
-        context,
-        "Z tego adresu e-mail wysłano już dziś 3 zgłoszenia. Kolejne będzie można wysłać jutro.",
-      );
+      return backToForm(context, "submission_daily_limit");
     }
-    return backToForm(context, "Nie udało się zapisać zgłoszenia. Spróbuj ponownie za chwilę.");
+    return backToForm(context, "submission_save_failed");
   }
 
   // FR-003: e-mail z treścią zgłoszenia i kodem.

@@ -8,12 +8,13 @@ export const POST: APIRoute = async (context) => {
 
   const supabase = createClient(context.request.headers, context.cookies);
   if (!supabase) {
-    return context.redirect(`/auth/signup?error=${encodeURIComponent("Supabase is not configured")}`);
+    return context.redirect("/auth/signup?error=config_missing");
   }
   const { error } = await supabase.auth.signUp({ email, password });
 
   if (error) {
-    return context.redirect(`/auth/signup?error=${encodeURIComponent(error.message)}`);
+    // Jak przy logowaniu — jeden kod zamiast komunikatu backendu.
+    return context.redirect("/auth/signup?error=signup_failed");
   }
 
   return context.redirect("/auth/confirm-email");

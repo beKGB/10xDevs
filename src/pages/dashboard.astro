@@ -3,6 +3,7 @@ import Layout from "@/layouts/Layout.astro";
 import { createClient } from "@/lib/supabase";
 import { CATEGORY_GROUPS, findCategoryLabel } from "@/lib/categories";
 import { HANDLING_NOTE_MAX_LENGTH } from "@/lib/handling-note";
+import { formErrorMessage } from "@/lib/form-errors";
 import {
   buildSubmissionFilterQuery,
   hasActiveSubmissionFilters,
@@ -71,7 +72,8 @@ if (supabase) {
   loadError = "Supabase is not configured";
 }
 
-const actionError = Astro.url.searchParams.get("error");
+// Adres niesie kod błędu, nie treść — nieznany kod nie pokazuje nic (fail closed).
+const actionError = formErrorMessage(Astro.url.searchParams.get("error"));
 
 const dateFormatter = new Intl.DateTimeFormat("pl-PL", { dateStyle: "medium", timeStyle: "short" });
 

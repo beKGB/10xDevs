@@ -19,12 +19,12 @@ export const POST: APIRoute = async (context) => {
   const parsed = schema.safeParse({ email: form.get("email") });
 
   if (!parsed.success) {
-    return context.redirect(`/auth/forgot-password?error=${encodeURIComponent(parsed.error.issues[0].message)}`);
+    return context.redirect("/auth/forgot-password?error=forgot_email_invalid");
   }
 
   const supabase = createClient(context.request.headers, context.cookies);
   if (!supabase) {
-    return context.redirect(`/auth/forgot-password?error=${encodeURIComponent("Supabase is not configured")}`);
+    return context.redirect("/auth/forgot-password?error=config_missing");
   }
 
   await supabase.auth.resetPasswordForEmail(parsed.data.email, {

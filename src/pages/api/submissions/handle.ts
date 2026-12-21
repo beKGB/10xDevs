@@ -3,6 +3,7 @@ import { z } from "zod";
 import { createClient } from "@/lib/supabase";
 import { buildSubmissionFilterQuery, parseSubmissionFilters } from "@/lib/submission-filters";
 import { HANDLING_NOTE_MAX_LENGTH, normalizeHandlingNote } from "@/lib/handling-note";
+import type { FormErrorCode } from "@/lib/form-errors";
 
 export const prerender = false;
 
@@ -35,9 +36,10 @@ const handleSchema = z.object({
  * surowo z pola formularza: do przekierowania nie da się wstrzyknąć niczego,
  * czego parser filtrów wcześniej nie zaakceptował.
  */
-function dashboardUrl(filterQuery: string, error?: string): string {
+function dashboardUrl(filterQuery: string, error?: FormErrorCode): string {
   const params = new URLSearchParams(filterQuery);
-  // Dashboard czyta `error` osobno, więc komunikat i filtry współistnieją w jednym adresie.
+  // Dashboard czyta `error` osobno, więc kod błędu i filtry współistnieją w jednym adresie.
+  // W adresie stoi kod, nie treść — tekst dobiera strona przez `formErrorMessage`.
   if (error) params.set("error", error);
   const query = params.toString();
   return query ? `/dashboard?${query}` : "/dashboard";
@@ -60,12 +62,14 @@ export const POST: APIRoute = async (context) => {
   });
 
   if (!parsed.success) {
-    return context.redirect(dashboardUrl(filterQuery, parsed.error.issues[0].message));
+    const code: FormErrorCode =
+      parsed.error.issues[0].path[0] === "handling_note" ? "handle_note_too_long" : "handle_id_invalid";
+    return context.redirect(dashboardUrl(filterQuery, code));
   }
 
   const supabase = createClient(context.request.headers, context.cookies);
   if (!supabase) {
-    return context.redirect(dashboardUrl(filterQuery, "Supabase is not configured"));
+    return context.redirect(dashboardUrl(filterQuery, "config_missing"));
   }
 
   // Dwie akcje rozróżniane wartością przycisku, którym wysłano formularz —
@@ -87,9 +91,9 @@ export const POST: APIRoute = async (context) => {
   const { error } = await supabase.from("submissions").update(changes).eq("id", parsed.data.id);
 
   if (error) {
-    return context.redirect(
-      dashboardUrl(filterQuery, closing ? "Nie udało się zmienić statusu zgłoszenia" : "Nie udało się zapisać notatki"),
-    );
+    // Podział zachowany: zamknięcie sprawy i sam zapis notatki zawodzą inaczej,
+    // więc ksiądz ma wiedzieć, która z dwóch rzeczy się nie udała.
+    return context.redirect(dashboardUrl(filterQuery, closing ? "handle_status_failed" : "handle_note_save_failed"));
   }
 
   return context.redirect(dashboardUrl(filterQuery));

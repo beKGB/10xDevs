@@ -1,8 +1,9 @@
 ---
 import Layout from "@/layouts/Layout.astro";
+import { formErrorMessage } from "@/lib/form-errors";
 
 const { token } = Astro.params;
-const error = Astro.url.searchParams.get("error");
+const error = formErrorMessage(Astro.url.searchParams.get("error"));
 ---
 
 <Layout title="Potwierdź zgłoszenie">
