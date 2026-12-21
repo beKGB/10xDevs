@@ -1,7 +1,7 @@
 ---
 change_id: priest-adds-handling-note
 title: Ksiądz dopisuje notatkę przy zamykaniu sprawy
-status: preparing
+status: plan_reviewed
 created: 2026-12-21
 updated: 2026-12-21
 archived_at: null
