@@ -45,10 +45,10 @@ Ten kamień milowy nie dokłada nowego kanału — poprawia pracę po stronie ks
 
 | ID   | Change ID                     | Outcome (użytkownik może …)                                     | Prerequisites | PRD refs                                 | Status   |
 | ---- | ----------------------------- | ---------------------------------------------------------------- | ------------- | ---------------------------------------- | -------- |
-| F-01 | email-failure-visibility      | (foundation) nieudana wysyłka e-maila przestaje być niewidoczna   | —             | FR-010, §Business Logic                  | in-progress |
+| F-01 | email-failure-visibility      | (foundation) nieudana wysyłka e-maila przestaje być niewidoczna   | —             | FR-010, §Business Logic                  | done        |
 | S-01 | priest-sorts-and-filters      | (ksiądz) sortować i filtrować listę zgłoszeń                     | —             | FR-011, FR-008                           | done        |
 | S-02 | priest-adds-handling-note     | (ksiądz) dopisać notatkę przy oznaczaniu sprawy jako obsłużonej  | —             | FR-012, FR-009                           | in-progress |
-| S-03 | urgent-notification-throttled | (ksiądz) dostać e-mail o sprawie pilnej, najwyżej raz dziennie    | F-01          | FR-010, §Business Logic                  | proposed |
+| S-03 | urgent-notification-throttled | (ksiądz) dostać e-mail o sprawie pilnej, najwyżej raz dziennie    | F-01          | FR-010, §Business Logic                  | ready    |
 | S-04 | polished-mobile-experience    | (parafianin) wygodnie wysłać zgłoszenie z telefonu                | —             | §Success Criteria (drugorzędne, bariery) | ready    |
 
 ## Streams
@@ -88,7 +88,7 @@ Fundamenty poniżej zakładają, że to istnieje, i NIE budują tego ponownie.
 - **Blockers:** —
 - **Unknowns:** —
 - **Risk:** Zakres celowo wąski: widoczność błędów **kanału e-mail**, nie telemetria całej aplikacji. Pokusa dołożenia przy okazji śledzenia błędów, metryk i dashboardów jest tu realna — to byłoby budowanie warstwy na zapas. Granica: jeśli rezultat zaczyna brzmieć „mamy obserwowalność", zakres się rozlał.
-- **Status:** in-progress
+- **Status:** done
 
 ## Slices
 
@@ -129,7 +129,7 @@ Fundamenty poniżej zakładają, że to istnieje, i NIE budują tego ponownie.
 - **Unknowns:**
   - Czy powiadomienie ma zawierać treść sprawy, czy tylko sygnał „jest coś pilnego, zajrzyj do panelu"? Pierwsze jest wygodniejsze, drugie zgodniejsze z barierą prywatności — treść wędrowałaby wtedy przez kolejną skrzynkę. — Owner: user. Block: no.
 - **Risk:** Jedyny wycinek w tym kamieniu milowym dokładający automatyczną wysyłkę — a dostarczalność stoi dziś na adresie Gmail bez dopasowania SPF i DKIM. Powiadomienie w spamie jest gorsze niż jego brak, bo ksiądz nie wie, że czegoś nie dostał. Druga połowa reguły domenowej z PRD (limit jednego dziennie) wraca razem z tym wycinkiem — w M-1 została odstawiona wraz z FR-010.
-- **Status:** proposed
+- **Status:** ready
 
 ### S-04: Parafianin wygodnie wysyła zgłoszenie z telefonu
 
@@ -151,7 +151,7 @@ Fundamenty poniżej zakładają, że to istnieje, i NIE budują tego ponownie.
 | F-01       | email-failure-visibility      | Widoczność nieudanej wysyłki e-maila           | yes                   | Odblokowuje S-03 |
 | S-01       | priest-sorts-and-filters      | Sortowanie i filtrowanie listy zgłoszeń        | yes                   | Gwiazda przewodnia |
 | S-02       | priest-adds-handling-note     | Notatka księdza przy zamykaniu sprawy          | yes                   | Niezależny od S-01 |
-| S-03       | urgent-notification-throttled | Powiadomienie o sprawie pilnej, raz dziennie   | no                    | Czeka na F-01 |
+| S-03       | urgent-notification-throttled | Powiadomienie o sprawie pilnej, raz dziennie   | yes                   | F-01 dostarczone, gotowy do planu |
 | S-04       | polished-mobile-experience    | Dopracowanie wyglądu i obsługi na telefonie    | yes                   | Najlepiej po S-01 i S-02 |
 
 ## Open Roadmap Questions
