@@ -66,7 +66,7 @@ Pomoc nawigacyjna — grupuje elementy dzielące łańcuch warunków wstępnych.
 Co już stoi w kodzie na dzień `2026-12-17` (zbadane automatycznie).
 Fundamenty poniżej zakładają, że to istnieje, i NIE budują tego ponownie.
 
-- **Frontend:** present — Astro 7.5.1 SSR + Tailwind 4, 13 stron, pełne ścieżki parafianina i księdza. Formularze bez React islands, działają bez JavaScriptu.
+- **Frontend:** present — Astro 7.5.1 SSR + Tailwind 4, 13 stron, pełne ścieżki parafianina i księdza. Formularze to zwykłe `POST`/`GET` bez React islands — tam, gdzie island nie był potrzebny. Islands są dostępne i używane (strony logowania); JavaScript w przeglądarce uznajemy za dostępny i nie projektujemy interfejsu pod jego brak.
 - **Backend / API:** present — 8 endpointów w `src/pages/api/`; `src/middleware.ts` rozwiązuje użytkownika i wymienia kod resetu hasła.
 - **Data:** present — `submissions` (12 kolumn) i `parish_admins`, RLS na obu, 14 migracji, 4 funkcje `SECURITY DEFINER`.
 - **Auth:** present — Supabase SSR; uprawnienia z listy `parish_admins`, nie z roli `authenticated`.

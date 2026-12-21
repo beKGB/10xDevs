@@ -91,6 +91,8 @@ Full server-side rendering (`output: "server"` in astro.config.mjs). All pages a
 
 - **Path alias**: `@/*` maps to `./src/*` (tsconfig paths).
 - **Astro components** for static content/layout; **React components** only when interactivity is needed.
+- **JavaScript is assumed available in the browser.** Do not design or constrain the UI around the possibility that it is off, and do not add "works with JS disabled" as an acceptance criterion. Server-rendered forms are still the default — they are simpler and cheaper here — but that is a choice per feature, not a standing limitation. Decided 2026-12-21, replacing an assumption that had never been a product requirement (the PRD asks only that the site work on a phone).
+- **The app is dark-only.** `:root` declares `color-scheme: dark` in `src/styles/global.css`. Without it the browser renders the controls CSS cannot reach — the open `<select>` list, scrollbars, autofill, date pickers — in the light system theme. Keep the declaration if you touch the palette.
 - **Tailwind class merging**: use the `cn()` helper from `@/lib/utils` (clsx + tailwind-merge) for conditional/merged class names. Do not concatenate class strings manually.
 - **shadcn/ui**: components live in `src/components/ui/`, "new-york" style variant. Install new ones with `npx shadcn@latest add [name]`.
 - **API routes**: use uppercase `GET`, `POST` exports; validate input with zod.

@@ -88,6 +88,7 @@
 - **Detail**: Kontrakt wyliczał cztery `<select>`, link czyszczący i dwa komunikaty pustej listy — bez przycisku submit. Bez JS formularz `GET` nie wyśle się sam po zmianie pola (dashboard nie ma dziś żadnego `<script>` ani `client:*`), więc kryterium nie miałoby jak przejść.
 - **Fix**: dopisać przycisk `type="submit"` do kontraktu zmiany #4.
 - **Decision**: ACCEPTED — dopisany, wraz z uwagą, że formularz filtrów musi być rodzeństwem istniejących formularzy POST (`dashboard.astro:53`, `:122`), bo formularzy HTML nie wolno zagnieżdżać.
+- **Uzupełnienie 2026-12-21**: przycisk zostaje, ale jego uzasadnienie się zmieniło. Projekt zniósł założenie, że interfejs ma działać bez JavaScriptu (nie było ono wymaganiem PRD, tylko konwencją wyprowadzoną z zastanego kodu). Przycisk bronią teraz liczby żądań: ksiądz ustawia zwykle dwa–trzy filtry naraz, więc autowysyłka przy każdej zmianie pola oznaczałaby tyleż przeładowań i zapytań do bazy. Kryterium ręczne „Panel działa z wyłączonym JavaScriptem" zostało z planu usunięte.
 
 ### F5 — `select("*")` ciąga `confirmation_code` na przepisywanej linii
 

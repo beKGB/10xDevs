@@ -2,7 +2,7 @@
 
 ## Overview
 
-Ksiądz dostaje w panelu możliwość zawężenia listy zgłoszeń po etapie sprawy, pilności i rodzaju sprawy oraz zmiany kolejności. Wszystko przez parametry w adresie i zwykły formularz `GET`, bez JavaScriptu. Realizuje FR-011 i domyka zastrzeżenie zapisane w PRD przy FR-008 („bez sortowania/filtrowania lista stanie się nieczytelna przy większej liczbie zgłoszeń").
+Ksiądz dostaje w panelu możliwość zawężenia listy zgłoszeń po etapie sprawy, pilności i rodzaju sprawy oraz zmiany kolejności. Wszystko przez parametry w adresie i zwykły formularz `GET`. Realizuje FR-011 i domyka zastrzeżenie zapisane w PRD przy FR-008 („bez sortowania/filtrowania lista stanie się nieczytelna przy większej liczbie zgłoszeń").
 
 ## Current State Analysis
 
@@ -16,7 +16,7 @@ Nie ma żadnego zawężania ani wyboru kolejności. Lista rośnie wraz z liczbą
 
 Ograniczenia zastane, w których trzeba się zmieścić:
 
-- **Panel nie ma React islands.** Cała aplikacja renderuje się po stronie serwera, a formularze to zwykłe `POST`/`GET`. Filtrowanie po stronie klienta byłoby pierwszym wyłomem w tej konwencji.
+- **Panel renderuje się w całości po stronie serwera**, a formularze to zwykłe `POST`/`GET`. React islands są w projekcie dostępne (używają ich strony logowania) — po prostu ta zmiana ich nie potrzebuje. To wybór zakresu, nie ograniczenie techniczne.
 - **Dostęp pilnuje RLS, nie kod strony.** Polityka `admin_select_submissions` wymaga `is_parish_admin()`. Filtrowanie jest warstwą prezentacji i nie dotyka granicy bezpieczeństwa — żadnej polityki nie wolno przy tej okazji rozluźniać.
 - **Dane do filtrowania już istnieją.** Kolumny `status` (z ograniczeniem `check` na trzy wartości), `is_urgent` oraz `category_id` są w tabeli od migracji `20261217090000_create_submissions.sql`. Nie trzeba zmieniać schematu.
 - **Indeks `submissions_created_at_idx`** pokrywa sortowanie po dacie w obie strony.
@@ -132,7 +132,7 @@ Cztery pola `<select>`:
 - **rodzaj sprawy** — „Dowolny" + `<optgroup>` z `CATEGORY_GROUPS`, tak jak w `src/pages/zgloszenie.astro:79-88`;
 - **kolejność** — najnowsze / najstarsze / pilne najpierw.
 
-Do tego **przycisk `type="submit"`** — panel nie ma dziś żadnego `<script>` ani `client:*`, więc nic nie wyśle formularza po zmianie pola; bez przycisku kryterium „działa z wyłączonym JavaScriptem" nie ma jak przejść. (Ustalenie F4.)
+Do tego **przycisk `type="submit"`**. Formularz jest zatwierdzany jawnie, a nie wysyłany przy każdej zmianie pola: ksiądz zwykle ustawia dwa lub trzy filtry naraz, więc autowysyłka oznaczałaby dwa lub trzy przeładowania i tyleż zapytań do bazy zamiast jednego. Przycisk jest decyzją o liczbie żądań, nie obejściem braku JavaScriptu. (Ustalenie F4 — pierwotnie uzasadnione brakiem JS, uzasadnienie poprawione 2026-12-21.)
 
 Każde pole ma zaznaczoną wartość odtworzoną z aktualnych filtrów — po przeładowaniu ksiądz widzi, co ustawił. Link czyszczący prowadzi na `/dashboard` bez parametrów i pojawia się tylko przy aktywnych filtrach. Dwa rozłączne komunikaty pustej listy zamiast dzisiejszego jednego (`dashboard.astro:85`): „nie ma jeszcze żadnych zgłoszeń" (brak aktywnych filtrów) oraz „żadne zgłoszenie nie pasuje do filtrów" z linkiem czyszczącym (filtry aktywne).
 
@@ -168,7 +168,6 @@ Wartość ukrytego pola jest **odbudowywana po stronie serwera** z zwalidowanego
 - Filtry niedopasowujące niczego dają komunikat o pustym wyniku filtrowania, a nie o braku zgłoszeń; link czyszczący przywraca pełną listę
 - Oznaczenie sprawy jako obsłużonej przy aktywnych filtrach wraca na tę samą zawężoną listę, a nie na pełną
 - Ręcznie zepsuty adres (`?status=nieistnieje&urgent=moze&category=bzdura&sort=byle-co`) pokazuje listę zamiast błędu
-- Panel działa z wyłączonym JavaScriptem
 
 **Implementation Note**: Po przejściu weryfikacji automatycznej zatrzymaj się i poczekaj na ręczne potwierdzenie przed zamknięciem fazy.
 
@@ -200,7 +199,6 @@ Brak. Projekt nie ma testów endpointów ani ścieżek panelu (`roadmap.md` §Ba
 7. Przy aktywnych filtrach kliknąć „Oznacz jako obsłużone" — powrót na tę samą zawężoną listę, filtry w adresie nietknięte.
 8. Kliknąć link czyszczący — pełna lista, czysty adres.
 9. Wpisać ręcznie `?status=nieistnieje&urgent=moze&category=bzdura&sort=byle-co` — lista zamiast błędu.
-10. Wyłączyć JavaScript i powtórzyć kroki 2, 7 i 8.
 
 ## Performance Considerations
 
@@ -238,11 +236,10 @@ Brak. Zmiana nie dotyka schematu bazy ani istniejących danych. Adres `/dashboar
 
 #### Manual
 
-- [ ] 1.7 `/dashboard` bez parametrów pokazuje wszystkie zgłoszenia od najnowszych — identycznie jak przed zmianą
-- [ ] 1.8 Zawężenie po etapie sprawy, pilności i rodzaju sprawy zwraca poprawny podzbiór, a wybór jest widoczny w adresie
-- [ ] 1.9 Przeładowanie strony z ustawionymi filtrami zachowuje zaznaczenia w polach formularza
-- [ ] 1.10 Kolejność „pilne najpierw" wynosi sprawy pilne na górę, nie ukrywając pozostałych
-- [ ] 1.11 Filtry niedopasowujące niczego dają komunikat o pustym wyniku filtrowania, a nie o braku zgłoszeń; link czyszczący przywraca pełną listę
-- [ ] 1.12 Oznaczenie sprawy jako obsłużonej przy aktywnych filtrach wraca na tę samą zawężoną listę, a nie na pełną
-- [ ] 1.13 Ręcznie zepsuty adres (`?status=nieistnieje&urgent=moze&category=bzdura&sort=byle-co`) pokazuje listę zamiast błędu
-- [ ] 1.14 Panel działa z wyłączonym JavaScriptem
+- [x] 1.7 `/dashboard` bez parametrów pokazuje wszystkie zgłoszenia od najnowszych — identycznie jak przed zmianą
+- [x] 1.8 Zawężenie po etapie sprawy, pilności i rodzaju sprawy zwraca poprawny podzbiór, a wybór jest widoczny w adresie
+- [x] 1.9 Przeładowanie strony z ustawionymi filtrami zachowuje zaznaczenia w polach formularza
+- [x] 1.10 Kolejność „pilne najpierw" wynosi sprawy pilne na górę, nie ukrywając pozostałych
+- [x] 1.11 Filtry niedopasowujące niczego dają komunikat o pustym wyniku filtrowania, a nie o braku zgłoszeń; link czyszczący przywraca pełną listę
+- [x] 1.12 Oznaczenie sprawy jako obsłużonej przy aktywnych filtrach wraca na tę samą zawężoną listę, a nie na pełną
+- [x] 1.13 Ręcznie zepsuty adres (`?status=nieistnieje&urgent=moze&category=bzdura&sort=byle-co`) pokazuje listę zamiast błędu

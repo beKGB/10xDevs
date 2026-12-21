@@ -4,6 +4,18 @@
 @custom-variant dark (&:is(.dark *));
 
 :root {
+  /*
+   * Wszystkie 13 stron używa ciemnego `bg-cosmic` — aplikacja nie ma ani jednej
+   * jasnej powierzchni. Bez tej deklaracji przeglądarka o tym nie wie i rysuje
+   * kontrolki, których nie da się ostylować CSS-em, w jasnym motywie systemowym:
+   * rozwinięta lista `<select>` (biała płachta na ciemnym tle), paski przewijania,
+   * podpowiedzi autouzupełniania i okna wyboru daty.
+   *
+   * To nie ma nic wspólnego z brakiem JavaScriptu — popup `<select>` rysuje system
+   * operacyjny, więc z React island wyglądałby tak samo, dopóki kontrolka jest natywna.
+   */
+  color-scheme: dark;
+
   --radius: 0.625rem;
   --background: oklch(1 0 0);
   --foreground: oklch(0.145 0 0);
@@ -119,6 +131,13 @@
     @apply border-border outline-ring/50;
   }
   body {
-    @apply bg-background text-foreground;
+    /*
+     * Nie `bg-background` — ten token to biel z palety shadcn. Strony zasłaniały ją
+     * własnym `bg-cosmic`, ale biel wychodziła spod spodu przy przewinięciu poza
+     * koniec dokumentu (rubber band) i na stronach krótszych niż ekran.
+     */
+    @apply text-foreground;
+
+    background-color: #0a0e1a;
   }
 }
