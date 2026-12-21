@@ -53,3 +53,15 @@ Gdy błąd pojawia się wyłącznie w CI, a lokalnie wszystko jest zielone, pode
 Złapał to dopiero `POST` na żywy endpoint z brakującym polem.
 
 **Reguła.** Każda granica między przeglądarką a serwerem — `FormData`, `URLSearchParams`, nagłówki, ciasteczka — zwraca `string | null`, nigdy `undefined`. Walidując wejście z formularza używaj `.nullish()`, nie `.optional()`. I testuj endpoint realnym żądaniem z **pominiętym** polem opcjonalnym, nie tylko z kompletem danych.
+
+---
+
+## L-03: Dane testowe w bazie produkcyjnej — znacznik w treści i migracja sprzątająca w parze
+
+- **Context**: Każda migracja wstawiająca wiersze do tabel współdzielonych z prawdziwymi danymi użytkowników (`supabase/migrations/*`). Tym mocniej tutaj, gdzie `supabase db push` jest jedyną drogą zapisu do produkcji — nie ma `psql` ani komendy CLI wykonującej dowolny SQL, więc każde „wstaw dane testowe" oznacza trwały plik w historii migracji.
+
+- **Problem**: 2026-12-21 migracja `20261221103000` wstawiła dziewięć zgłoszeń testowych z realistycznymi nazwiskami i treścią kryzysową, trzy oznaczone jako pilne. W panelu księdza nic nie odróżniało ich od prawdziwych spraw: ten sam układ, ta sama plakietka „Pilne", ten sam licznik. Jedynym znacznikiem była domena e-mail drobnym drukiem. Prawdziwa pilna sprawa mogła utonąć wśród fałszywych — czyli dokładnie to, przed czym bronił budowany wtedy wycinek. Sprzątanie istniało wyłącznie jako komentarz w pliku.
+
+- **Rule**: Dane testowe trafiające do bazy współdzielonej z prawdziwymi muszą nieść jawny znacznik w polu, które interfejs faktycznie renderuje (prefiks `[DANE TESTOWE]` w treści) — adres z domeny testowej nie wystarcza, bo bywa niewidoczny lub ucięty. Migracja zasiewająca zawsze idzie w parze z migracją sprzątającą, dopisaną w tym samym commicie. Polecenie `delete` w komentarzu nie jest mechanizmem.
+
+- **Applies to**: plan, implement, impl-review
