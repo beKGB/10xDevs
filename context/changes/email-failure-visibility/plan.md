@@ -231,12 +231,12 @@ Wycofanie: cofnięcie kodu przywraca poprzednie zachowanie w całości; nie ma s
 
 #### Automated
 
-- [x] 1.1 Testy jednostkowe przechodzą: `npm test`
-- [x] 1.2 Lint przechodzi: `npm run lint`
-- [x] 1.3 Kontrola typów przechodzi: `npx astro check` (0 błędów)
-- [x] 1.4 Build produkcyjny przechodzi: `npm run build`
-- [x] 1.5 Audyt bezpieczeństwa przechodzi próg CI: `npm audit --audit-level=high`
-- [x] 1.6 Wpisy `@emnapi/core` i `@emnapi/runtime` nadal obecne w `package-lock.json` (lekcja L-01)
+- [x] 1.1 Testy jednostkowe przechodzą: `npm test` — cdfce20
+- [x] 1.2 Lint przechodzi: `npm run lint` — cdfce20
+- [x] 1.3 Kontrola typów przechodzi: `npx astro check` (0 błędów) — cdfce20
+- [x] 1.4 Build produkcyjny przechodzi: `npm run build` — cdfce20
+- [x] 1.5 Audyt bezpieczeństwa przechodzi próg CI: `npm audit --audit-level=high` — cdfce20
+- [x] 1.6 Wpisy `@emnapi/core` i `@emnapi/runtime` nadal obecne w `package-lock.json` (lekcja L-01) — cdfce20
 
 #### Manual
 
