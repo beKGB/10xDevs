@@ -62,14 +62,22 @@ if (supabase) {
 
   isAdmin = adminCheck.data === true;
   if (rows.error) {
-    loadError = rows.error.message;
+    // Surowy komunikat z PostgREST trafiał tu wprost na ekran — potrafi zawierać
+    // nazwę tabeli, kod błędu Postgresa i nazwę silnika („permission denied for
+    // table submissions"). Z awarii nie powinno dać się odczytać, na czym stoi
+    // aplikacja, więc ksiądz dostaje zdanie, a szczegół zostaje po stronie serwera.
+    //
+    // Szczegół obecnie nigdzie nie trafia: projekt nie ma jeszcze warstwy
+    // logowania, a wymyślanie jej tutaj wyprzedziłoby F-01 (`email-failure-visibility`),
+    // który ma tę konwencję ustalić. Do podjęcia razem z tamtym wycinkiem.
+    loadError = "Nie udało się połączyć z bazą danych.";
   } else {
     // Typ bierze się z deklaracji `submissions` wyżej, nie z wnioskowania —
     // odpowiedź klienta jest `any`, więc to przypisanie niczego nie weryfikuje.
     submissions = rows.data;
   }
 } else {
-  loadError = "Supabase is not configured";
+  loadError = "Baza danych nie jest skonfigurowana.";
 }
 
 // Adres niesie kod błędu, nie treść — nieznany kod nie pokazuje nic (fail closed).
@@ -113,7 +121,7 @@ const statusOptions = Object.entries(statusLabels) as [Submission["status"], str
 
       {loadError && (
         <div role="alert" class="mb-6 rounded-xl border border-red-400/30 bg-red-500/10 px-4 py-3 text-sm text-red-100">
-          Nie udało się wczytać zgłoszeń: {loadError}
+          {loadError}
         </div>
       )}
 

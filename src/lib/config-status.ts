@@ -8,13 +8,15 @@ export interface ConfigStatus {
   docsLabel?: string;
 }
 
+// Baner jest widoczny dla każdego odwiedzającego, więc nie nazywa dostawcy bazy
+// ani nie linkuje do jego dokumentacji — z komunikatu o awarii nie powinno dać
+// się odczytać, na czym stoi aplikacja. Nazwa usługi i instrukcja konfiguracji
+// żyją w `CLAUDE.md` i w `.env.example`, czyli tam, gdzie szuka ich programista.
 export const configStatuses: ConfigStatus[] = [
   {
-    name: "Supabase",
+    name: "database",
     configured: Boolean(SUPABASE_URL && SUPABASE_KEY),
-    message: "Supabase nie jest skonfigurowany — funkcje uwierzytelniania są wyłączone.",
-    docsUrl: "https://github.com/przeprogramowani/10x-astro-starter#supabase-configuration",
-    docsLabel: "Zobacz instrukcję konfiguracji",
+    message: "Baza danych nie jest skonfigurowana — wysyłanie zgłoszeń i logowanie są chwilowo wyłączone.",
   },
 ];
 

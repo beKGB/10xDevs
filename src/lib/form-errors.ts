@@ -29,7 +29,7 @@ import { HANDLING_NOTE_MAX_LENGTH } from "@/lib/handling-note";
 const FORM_ERROR_MESSAGES = {
   // Wspólne
   /** Brak konfiguracji Supabase. Parafianina nie obchodzi nazwa usługi — dostaje zdanie po polsku. */
-  config_missing: "Usługa jest chwilowo niedostępna. Spróbuj ponownie za chwilę.",
+  config_missing: "Baza danych nie jest skonfigurowana. Spróbuj ponownie za chwilę.",
   /** Zod odrzucił pole, dla którego nie mamy osobnego kodu. Ostatnia deska ratunku każdego mapowania. */
   form_invalid: "Formularz zawiera błąd",
 
