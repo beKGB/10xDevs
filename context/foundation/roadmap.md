@@ -46,7 +46,7 @@ Ten kamień milowy nie dokłada nowego kanału — poprawia pracę po stronie ks
 | ID   | Change ID                     | Outcome (użytkownik może …)                                     | Prerequisites | PRD refs                                 | Status   |
 | ---- | ----------------------------- | ---------------------------------------------------------------- | ------------- | ---------------------------------------- | -------- |
 | F-01 | email-failure-visibility      | (foundation) nieudana wysyłka e-maila przestaje być niewidoczna   | —             | FR-010, §Business Logic                  | in-progress |
-| S-01 | priest-sorts-and-filters      | (ksiądz) sortować i filtrować listę zgłoszeń                     | —             | FR-011, FR-008                           | in-progress |
+| S-01 | priest-sorts-and-filters      | (ksiądz) sortować i filtrować listę zgłoszeń                     | —             | FR-011, FR-008                           | done        |
 | S-02 | priest-adds-handling-note     | (ksiądz) dopisać notatkę przy oznaczaniu sprawy jako obsłużonej  | —             | FR-012, FR-009                           | in-progress |
 | S-03 | urgent-notification-throttled | (ksiądz) dostać e-mail o sprawie pilnej, najwyżej raz dziennie    | F-01          | FR-010, §Business Logic                  | proposed |
 | S-04 | polished-mobile-experience    | (parafianin) wygodnie wysłać zgłoszenie z telefonu                | —             | §Success Criteria (drugorzędne, bariery) | ready    |
@@ -103,7 +103,7 @@ Fundamenty poniżej zakładają, że to istnieje, i NIE budują tego ponownie.
 - **Unknowns:**
   - Po czym realnie filtruje ksiądz — status, pilność, rodzaj sprawy, data? PRD wymienia „np. wg daty lub oznaczenia pilne", co jest przykładem, nie listą zamkniętą. — Owner: user. Block: no.
 - **Risk:** To gwiazda przewodnia tego kamienia milowego. Przy jednej parafii lista długo nie urośnie, więc pokusą jest zbudowanie rozbudowanego panelu filtrów, z którego nikt nie skorzysta. Mniejszy zakres lepiej służy celowi `quality` niż większy.
-- **Status:** in-progress
+- **Status:** done
 
 ### S-02: Ksiądz dopisuje notatkę przy zamykaniu sprawy
 
@@ -171,4 +171,4 @@ Fundamenty poniżej zakładają, że to istnieje, i NIE budują tego ponownie.
 
 ## Done
 
-(Pusta przy pierwszym generowaniu. `/10x-archive` dopisuje tu wpis i zmienia status elementu na `done`, gdy archiwizowana zmiana ma pasujący `Change ID`.)
+- **S-01: ksiądz może zawęzić listę do spraw pilnych albo nieobsłużonych i zmienić kolejność, zamiast przewijać wszystko od najnowszego.** — Archived 2026-12-21 → `context/archive/2026-12-17-priest-sorts-and-filters/`. Lesson: —.
