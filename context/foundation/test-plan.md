@@ -76,7 +76,7 @@ na dysku.
 
 | # | Phase name | Goal (one line) | Risks covered | Test types | Status | Change folder |
 |---|---|---|---|---|---|---|
-| 1 | Critical-path coverage | Udowodnić, że parafianin może wysłać i potwierdzić zgłoszenie — dla obu ról | #1, #2 | e2e + integration | change opened | `context/changes/testing-critical-path-coverage/` |
+| 1 | Critical-path coverage | Udowodnić, że parafianin może wysłać i potwierdzić zgłoszenie — dla obu ról | #1, #2 | e2e + integration | researched    | `context/changes/testing-critical-path-coverage/` |
 | 2 | Access and privacy boundary | Udowodnić, że dane zgłoszeń są nieosiągalne poza księdzem i właścicielem tokenu | #3, #4 | e2e + integration | not started | — |
 | 3 | Domain rules on the database | Udowodnić, że limit dobowy, throttle „pilne" i filtr treści działają w prawdziwej ścieżce | #5, #6 | integration | not started | — |
 | 4 | Quality-gates wiring | Utrwalić poziom bazowy — e2e jako bramka w CI | cross-cutting | gates | not started | — |
