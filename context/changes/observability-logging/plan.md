@@ -483,9 +483,9 @@ użytkownika zamiast w ścieżkę infrastruktury.
 ### Phase 5: Puls i dwie rzeczy spoza obserwowalności
 
 #### Automated
-- [x] 5.1 `npx astro check`, `npm run lint`, `npm run test`, `npm run build` czysto
-- [x] 5.2 `npm run test:e2e` — 18 testów przechodzi
-- [x] 5.3 Test jednostkowy: nieudany odczyt ciała nie wypuszcza wyjątku z `send()`
+- [x] 5.1 `npx astro check`, `npm run lint`, `npm run test`, `npm run build` czysto — 31482bd
+- [x] 5.2 `npm run test:e2e` — 18 testów przechodzi — 31482bd
+- [x] 5.3 Test jednostkowy: nieudany odczyt ciała nie wypuszcza wyjątku z `send()` — 31482bd
 
 #### Manual
 - [ ] 5.4 `wrangler tail` pokazuje wpis sukcesu po potwierdzeniu na produkcji
