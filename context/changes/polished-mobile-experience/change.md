@@ -1,7 +1,7 @@
 ---
 change_id: polished-mobile-experience
 title: Parafianin wygodnie wysyła zgłoszenie z telefonu
-status: implemented
+status: impl_reviewed
 created: 2026-12-22
 updated: 2026-12-22
 archived_at: null

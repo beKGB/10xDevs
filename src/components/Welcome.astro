@@ -69,16 +69,15 @@ const kroki = [
 
       <!-- Krzyż łaciński. Rysowany tutaj, bo zestaw ikon ma wyłącznie grecki (równoramienny). -->
       <svg
-        class="mb-8 h-14 w-11 drop-shadow-[0_0_16px_rgba(201,162,39,0.45)]"
+        class="fill-parafia-300 mb-8 h-14 w-11 drop-shadow-[0_0_16px_rgba(201,162,39,0.45)]"
         viewBox="0 0 48 64"
-        fill="#e2c069"
         aria-hidden="true"
       >
         <rect x="21" y="2" width="6" height="60" rx="1.5"></rect>
         <rect x="9" y="15" width="30" height="6" rx="1.5"></rect>
       </svg>
 
-      <h1 class="mb-6 bg-gradient-to-b from-[#f2dda2] via-[#e2c069] to-[#c49a3a] bg-clip-text font-serif text-5xl leading-tight font-bold text-transparent drop-shadow-[0_0_24px_rgba(201,162,39,0.2)] sm:text-6xl lg:text-7xl">
+      <h1 class="mb-6 bg-gradient-to-b from-parafia-200 via-parafia-300 to-parafia-500 bg-clip-text font-serif text-5xl leading-tight font-bold text-transparent drop-shadow-[0_0_24px_rgba(201,162,39,0.2)] sm:text-6xl lg:text-7xl">
         Strona Parafii
       </h1>
       <p class="mb-4 max-w-2xl text-lg text-amber-50/85 sm:text-xl">
@@ -101,7 +100,7 @@ const kroki = [
       <div class="flex flex-col items-center gap-3">
         <a
           href="/zgloszenie"
-          class="inline-flex items-center justify-center gap-2 rounded-lg bg-[#e2c069] px-6 py-3 text-base font-semibold text-[#2a1f05] shadow-[0_0_24px_rgba(201,162,39,0.25)] transition-colors hover:bg-[#f2dda2]"
+          class="inline-flex items-center justify-center gap-2 rounded-lg bg-parafia-300 px-6 py-3 text-base font-semibold text-parafia-tekst shadow-[0_0_24px_rgba(201,162,39,0.25)] transition-colors hover:bg-parafia-200"
         >
           <svg
             xmlns="http://www.w3.org/2000/svg"
@@ -152,7 +151,7 @@ const kroki = [
             stroke-width="2"
             stroke-linecap="round"
             stroke-linejoin="round"
-            class="mb-4 text-[#e2c069]"
+            class="mb-4 text-parafia-300"
             aria-hidden="true"
           >
             {kategoria.ikona === "serce" && (
@@ -189,7 +188,7 @@ const kroki = [
     <ol class="grid grid-cols-1 gap-6 sm:grid-cols-3">
       {kroki.map((krok) => (
         <li class="rounded-xl border border-white/10 bg-white/5 p-6 backdrop-blur-xl">
-          <span class="mb-4 flex h-10 w-10 items-center justify-center rounded-full bg-[#e2c069]/20 text-lg font-semibold text-[#e2c069]">
+          <span class="mb-4 flex h-10 w-10 items-center justify-center rounded-full bg-parafia-300/20 text-lg font-semibold text-parafia-300">
             {krok.numer}
           </span>
           <p class="text-sm leading-relaxed text-blue-100/70">{krok.tekst}</p>
