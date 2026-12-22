@@ -9,7 +9,7 @@ main_goal: quality
 top_blocker: none
 milestone_id: ksiadz-panuje-nad-sprawami
 milestone_seq: 2
-milestone_status: open
+milestone_status: done
 ---
 
 # Roadmap: Strona Parafii
@@ -20,11 +20,11 @@ milestone_status: open
 
 ## Milestone
 
-**M-2: Ksiądz panuje nad skrzynką spraw** — Status: open
+**M-2: Ksiądz panuje nad skrzynką spraw** — Status: done
 
 - **Intent:** Ksiądz nie musi przeglądać całej listy, żeby znaleźć to, co pilne, zostawia ślad po obsłużonej sprawie i dowiaduje się o pilnym zgłoszeniu bez otwierania panelu. Strona wygląda i działa jak skończony produkt, także na telefonie.
 - **Source materials:** `context/foundation/prd.md` (v1) — kolejna transza tego samego PRD.
-- **Done when:** każde `F-NN` i `S-NN` poniżej ma status `done`.
+- **Done when:** każde `F-NN` i `S-NN` poniżej jest rozstrzygnięte — `done` albo `dropped` ze świadomą decyzją i zapisanym powodem. Zamknięty 2026-12-22 przy pięciu `done` i dwóch `dropped`.
 - **Scope anchors:** FR-010, FR-011, FR-012 oraz niezrealizowana połowa sekcji `## Business Logic` (ograniczenie powiadomień o sprawach pilnych do jednego dziennie z jednego źródła) i niezrealizowane punkty `## Success Criteria` — drugorzędny („estetyczny, dopracowany wizualnie wygląd") oraz bariera ochronna („strona działa poprawnie na telefonie").
 
   Wymagania `must-have` nie należą do tego kamienia milowego — wszystkie dziesięć dostarczył M-1, patrz `## Milestone History`.
@@ -201,6 +201,8 @@ Fundamenty poniżej zakładają, że to istnieje, i NIE budują tego ponownie.
 ## Milestone History
 
 - **M-1: Sprawa parafianina dociera do księdza** (`sprawa-dociera-do-ksiedza`) — zamknięty 2026-12-17. Parafianin wysyła prywatną sprawę przez stronę, potwierdza ją kodem z e-maila, ksiądz odbiera ją w panelu i zamyka. Pełna pętla z głównego kryterium sukcesu PRD działa na produkcji; 10/10 wymagań must-have pokrytych.
+
+- **M-2: Ksiądz panuje nad skrzynką spraw** (`ksiadz-panuje-nad-sprawami`) — zamknięty 2026-12-22. Ksiądz sortuje i filtruje listę, zostawia notatkę przy zamykanej sprawie, a treść niepotwierdzona do niego nie dociera. Strona dostała sakralną szatę i działa na telefonie. Dwa wycinki wycofano świadomie: `F-03` (każdy wariant wracał do zapisu w bazie przed potwierdzeniem, czyli tego, czego miał uniknąć) i `S-03` (ksiądz nie chce powiadomień e-mail). FR-010 pozostaje niezrealizowane z decyzji odbiorcy, nie z przeoczenia.
 
 ## Done
 
