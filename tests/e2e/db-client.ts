@@ -118,3 +118,57 @@ export async function setCodeExpiry(env: TestEnv, accessToken: string, expiresAt
     }
   });
 }
+
+/** Identyfikator wiersza zgłoszenia wskazanego tokenem dostępowym. */
+export async function readSubmissionId(env: TestEnv, accessToken: string): Promise<string> {
+  return withDb(env, async (client) => {
+    const result = await client.query<{ id: string }>("select id from public.submissions where access_token = $1", [
+      accessToken,
+    ]);
+    const id = result.rows[0]?.id;
+    if (!id) {
+      throw new Error(`E2E: brak zgloszenia dla tokenu ${accessToken}.`);
+    }
+    return id;
+  });
+}
+
+/** Status zgłoszenia odczytany wprost z bazy — niezależnie od tego, co widzi ksiądz. */
+export async function readSubmissionStatus(env: TestEnv, accessToken: string): Promise<string> {
+  return withDb(env, async (client) => {
+    const result = await client.query<{ status: string }>(
+      "select status from public.submissions where access_token = $1",
+      [accessToken],
+    );
+    const status = result.rows[0]?.status;
+    if (!status) {
+      throw new Error(`E2E: brak zgloszenia dla tokenu ${accessToken}.`);
+    }
+    return status;
+  });
+}
+
+/**
+ * Promuje konto do administratorow parafii.
+ *
+ * Migracja 20261217113000 promuje automatycznie tylko przy dokladnie jednym
+ * uzytkowniku w projekcie i wykonala sie przy pustej bazie, wiec konta zakladane
+ * przez testy nigdy nie sa ksiedzem. Test, ktory sprawdza panel, musi wiec
+ * nadac to prawo sam — i zabrac po sobie.
+ */
+export async function grantParishAdmin(env: TestEnv, userId: string): Promise<void> {
+  await withDb(env, async (client) => {
+    await client.query("insert into public.parish_admins (user_id) values ($1) on conflict (user_id) do nothing", [
+      userId,
+    ]);
+  });
+}
+
+export async function revokeParishAdmin(env: TestEnv, userId: string): Promise<void> {
+  await withDb(env, async (client) => {
+    const result = await client.query("delete from public.parish_admins where user_id = $1", [userId]);
+    if (result.rowCount !== 1) {
+      throw new Error(`E2E: sprzatanie parish_admins nie usunelo wiersza dla ${userId} (usunieto ${result.rowCount}).`);
+    }
+  });
+}

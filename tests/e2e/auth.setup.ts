@@ -2,6 +2,7 @@ import { expect, test as setup } from "@playwright/test";
 import { E2E_ACCOUNT_PASSWORD, STORAGE_STATE, uniqueEmail } from "./fixtures";
 import { fillHydrated } from "./helpers";
 import { resolveTestEnv } from "./guards";
+import { createConfirmedUser } from "./supabase-admin";
 
 /**
  * Loguje sie raz i zapisuje sesje do pliku, ktorego uzywaja testy wymagajace
@@ -22,22 +23,11 @@ import { resolveTestEnv } from "./guards";
  * ryzyka #1 to bez znaczenia: liczy sie sama obecnosc sesji, bo to ona zmienia
  * role bazodanowa z `anon` na `authenticated`.
  */
-setup("zaloz konto i zapisz sesje", async ({ page, request }) => {
+setup("zaloz konto i zapisz sesje", async ({ page }) => {
   const env = resolveTestEnv(process.cwd());
-  const serviceKey = env.SUPABASE_SERVICE_ROLE_KEY;
-  if (!serviceKey) {
-    throw new Error(
-      "E2E: brak SUPABASE_SERVICE_ROLE_KEY — bez niego nie da sie zalozyc konta z potwierdzonym adresem.",
-    );
-  }
-
   const email = uniqueEmail("auth");
 
-  const created = await request.post(`${env.SUPABASE_URL}/auth/v1/admin/users`, {
-    headers: { apikey: serviceKey, Authorization: `Bearer ${serviceKey}`, "Content-Type": "application/json" },
-    data: { email, password: E2E_ACCOUNT_PASSWORD, email_confirm: true },
-  });
-  expect(created.ok(), `nie udalo sie zalozyc konta testowego: ${created.status()}`).toBeTruthy();
+  await createConfirmedUser(env, email, E2E_ACCOUNT_PASSWORD);
 
   await page.goto("/auth/signin");
   // fillHydrated, nie fill: formularz logowania to wyspa React i wartosc wpisana

@@ -234,8 +234,8 @@ Migracja wyłącznie podmienia dwie polityki; nie rusza danych, schematu ani upr
 
 #### Manual
 
-- [ ] 1.4 Zgłoszenie wysłane i niepotwierdzone nie pojawia się w panelu księdza
-- [ ] 1.5 Po wpisaniu poprawnego kodu to samo zgłoszenie pojawia się w panelu
+- [x] 1.4 Zgłoszenie wysłane i niepotwierdzone nie pojawia się w panelu księdza
+- [x] 1.5 Po wpisaniu poprawnego kodu to samo zgłoszenie pojawia się w panelu
 
 ### Phase 2: Panel i endpoint dostosowane do nowej rzeczywistości
 
@@ -248,17 +248,17 @@ Migracja wyłącznie podmienia dwie polityki; nie rusza danych, schematu ani upr
 
 #### Manual
 
-- [ ] 2.5 Lista filtra statusu nie zawiera już „Oczekuje na potwierdzenie"
+- [x] 2.5 Lista filtra statusu nie zawiera już „Oczekuje na potwierdzenie"
 - [x] 2.6 Adres z ręcznie dopisanym `?status=pending_confirmation` jest ignorowany — 878175b
 
 ### Phase 3: Test chroniący poprawkę
 
 #### Automated
 
-- [ ] 3.1 Nowy test przechodzi lokalnie i w CI
-- [ ] 3.2 Wszystkie testy e2e przechodzą — 8 istniejących plus nowy
-- [ ] 3.3 Celowe cofnięcie polityki SELECT zapala nowy test, a pozostałe zostają zielone
+- [x] 3.1 Nowy test przechodzi lokalnie i w CI
+- [x] 3.2 Wszystkie testy e2e przechodzą — 8 istniejących plus nowy
+- [x] 3.3 Celowe cofnięcie polityki SELECT zapala nowy test, a pozostałe zostają zielone
 
 #### Manual
 
-- [ ] 3.4 §6 planu testów opisuje cichą odmowę RLS
+- [x] 3.4 §6 planu testów opisuje cichą odmowę RLS

@@ -180,6 +180,12 @@ na dwa projekty dałoby trzeci runner bez nowego sygnału.
 3. **Kontrola dryfu schematu jest konieczna przy zdalnej bazie testowej.** Zapomniana migracja dawałaby testy zielone przeciw schematowi, którego produkcja nie ma — gorsze niż brak testów.
 4. **Weryfikacja przez celowe uszkodzenie jest tańsza w worktree i w bazie testowej niż na gałęzi jednorazowej.** Dla warunku żyjącego w SQL uszkodzenie w kodzie aplikacji niczego nie dowodzi — trzeba podmienić funkcję w bazie i przywrócić ją z pliku migracji.
 
+**Etap F-02 (2026-12-22)** — jedna pułapka warta zapamiętania przy każdej zmianie polityk:
+
+**`update()` bez `.select()` nie odróżnia odmowy RLS od sukcesu.** PostgREST odfiltrowuje wiersz odrzucony przez politykę **po cichu**: zwraca powodzenie i zero zmienionych wierszy, nie błąd. Endpoint, który sprawdza wyłącznie `error`, zaraportuje sukces, nie robiąc nic. Każda zmiana zawężająca politykę UPDATE musi więc iść w parze z przeglądem kodu, który przez nią pisze — inaczej użytkownik dostaje potwierdzenie operacji, która się nie wydarzyła.
+
+Drugie, mniejsze: Supabase odrzuca klucz serwisowy, gdy żądanie wygląda na wysłane z przeglądarki (`401 Forbidden use of secret API key in browser`). Kontekst żądań Playwrighta wpada w tę kontrolę; zwykły `fetch` z Node nie. Stąd `tests/e2e/supabase-admin.ts`.
+
 **Niedokończone:** gałęzie negatywne ryzyka #2 utrwalają **brak** ograniczenia prób zgadywania kodu. Sześć cyfr, kod jawnym tekstem, RPC nadana `anon`, zero licznika i blokady; jedyną granicą jest 30-minutowy TTL. Kandydat do `--refresh` mapy ryzyk.
 
 ## 7. What We Deliberately Don't Test
