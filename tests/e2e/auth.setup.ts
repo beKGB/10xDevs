@@ -1,5 +1,6 @@
 import { expect, test as setup } from "@playwright/test";
 import { E2E_ACCOUNT_PASSWORD, STORAGE_STATE, uniqueEmail } from "./fixtures";
+import { fillHydrated } from "./helpers";
 import { resolveTestEnv } from "./guards";
 
 /**
@@ -39,8 +40,10 @@ setup("zaloz konto i zapisz sesje", async ({ page, request }) => {
   expect(created.ok(), `nie udalo sie zalozyc konta testowego: ${created.status()}`).toBeTruthy();
 
   await page.goto("/auth/signin");
-  await page.getByLabel("Email", { exact: true }).fill(email);
-  await page.getByLabel("Password", { exact: true }).fill(E2E_ACCOUNT_PASSWORD);
+  // fillHydrated, nie fill: formularz logowania to wyspa React i wartosc wpisana
+  // przed hydratacja przepada. Zob. komentarz w helpers.ts.
+  await fillHydrated(page.getByLabel("Email", { exact: true }), email);
+  await fillHydrated(page.getByLabel("Password", { exact: true }), E2E_ACCOUNT_PASSWORD);
   await page.getByRole("button", { name: /sign in/i }).click();
 
   // Czekamy na stan, nie na czas — waitForTimeout jest zakazane konwencja projektu.
