@@ -6,7 +6,7 @@
 >
 > Refresh: re-run `/10x-test-plan --refresh` when stale (see §8).
 >
-> Last updated: 2026-12-21
+> Last updated: 2026-12-22
 
 ## 1. Strategy
 
@@ -76,7 +76,7 @@ na dysku.
 
 | # | Phase name | Goal (one line) | Risks covered | Test types | Status | Change folder |
 |---|---|---|---|---|---|---|
-| 1 | Critical-path coverage | Udowodnić, że parafianin może wysłać i potwierdzić zgłoszenie — dla obu ról | #1, #2 | e2e + integration | researched    | `context/changes/testing-critical-path-coverage/` |
+| 1 | Critical-path coverage | Udowodnić, że parafianin może wysłać i potwierdzić zgłoszenie — dla obu ról | #1, #2 | e2e + integration | complete      | `context/changes/testing-critical-path-coverage/` |
 | 2 | Access and privacy boundary | Udowodnić, że dane zgłoszeń są nieosiągalne poza księdzem i właścicielem tokenu | #3, #4 | e2e + integration | not started | — |
 | 3 | Domain rules on the database | Udowodnić, że limit dobowy, throttle „pilne" i filtr treści działają w prawdziwej ścieżce | #5, #6 | integration | not started | — |
 | 4 | Quality-gates wiring | Utrwalić poziom bazowy — e2e jako bramka w CI | cross-cutting | gates | not started | — |
@@ -121,9 +121,8 @@ wylądowaniu tego etapu wdrożenia; wcześniej ma status `planned`.
 | `npm audit --audit-level=high` | CI | required (już podłączona) | podatności w zależnościach |
 | build | CI | required (już podłączona) | kod, który się nie kompiluje |
 | smoke ścieżki auth | CI (preview + lokalny Supabase) | required (już podłączona) | zerwana ścieżka logowania na zbudowanym artefakcie |
-| unit | lokalnie | **dziś nie jest bramką CI** — żaden job nie uruchamia `npm run test` (korekta z badania 2026-12-21) | regresje czystych funkcji |
-| unit + integration | lokalnie + CI | required after §3 Phase 1 | regresje logiki; Faza 1 dokłada krok uruchamiający testy w CI |
-| e2e ścieżek krytycznych | CI na PR | required after §3 Phase 4 | zerwane krytyczne ścieżki użytkownika |
+| unit | lokalnie + CI | required (podłączone 2026-12-22) | regresje czystych funkcji |
+| e2e ścieżek krytycznych | CI, job `smoke` | required (podłączone 2026-12-22) | zerwane krytyczne ścieżki użytkownika — 8 testów |
 | hook po edycji | lokalnie (pętla agenta) | optional | regresje w momencie edycji; `/10x-configure-hook` (M3L3) |
 | diff wizualny | CI na PR | wykluczona | zob. §7 |
 
@@ -142,15 +141,31 @@ wylądowaniu odpowiedniego etapu wdrożenia; wcześniej czyta się jako
 
 ### 6.2 Dodanie testu integracyjnego
 
-- TBD — see §3 Phase 1 (wzorzec wysyłki i potwierdzenia zgłoszenia dla obu ról, na lokalnym Supabase).
+Warstwa integracyjna nie powstała jako osobny runner — jej rolę pełnią testy e2e
+na poziomie żądania (zob. §6.3). Powód: konfiguracja Vitest stubuje `astro:env/server`
+wartościami `undefined`, więc `createClient()` zwraca tam `null`. Rozszczepianie jej
+na dwa projekty dałoby trzeci runner bez nowego sygnału.
+
+- **Lokalizacja**: `tests/e2e/`, plik `*.spec.ts`.
+- **Wzorzec**: `tests/e2e/submission-request.spec.ts` — `request.post` z `maxRedirects: 0`, asercja na nagłówku `location`.
+- **Kiedy ta warstwa zamiast przeglądarki**: gdy przypadku nie da się wyrazić klikaniem. Pole **pominięte** w ładunku jest takim przypadkiem — puste pole tekstowe wysyła pusty ciąg, nie brak klucza (L-02).
 
 ### 6.3 Dodanie testu e2e
 
-- TBD — see §3 Phase 1 (wzorzec ścieżki parafianina od formularza do tokenu statusu).
+- **Lokalizacja**: `tests/e2e/<obszar>.spec.ts`, jeden obszar na plik.
+- **Wzorzec**: `tests/e2e/submission-anonymous.spec.ts` — lokatory `getByLabel`/`getByRole`, oczekiwanie na stan przez `waitForURL`, nagłówek pochodzenia z identyfikatorem ryzyka.
+- **Uruchomienie**: `npm run test:e2e`; jeden plik — `npx playwright test tests/e2e/<nazwa>.spec.ts`.
+- **Sesja**: projekt `e2e` domyślnie ładuje `storageState` z `auth.setup.ts`. Test ścieżki anonimowej **musi ją jawnie odrzucić** przez `test.use({ storageState: { cookies: [], origins: [] } })` — inaczej biegnie jako rola `authenticated` i sprawdza co innego, niż deklaruje.
+- **Formularze auth**: `fillHydrated` z `tests/e2e/helpers.ts`, nie gołe `fill`. To wyspy React; wartość wpisana przed hydratacją przepada, a objaw jest niedeterministyczny.
+- **Dane**: `tests/e2e/fixtures.ts` — unikalny adres na przebieg (limit dobowy liczy po adresie), prefiks `[TEST E2E]` w treści (L-03), kategoria z `src/lib/categories.ts`.
+- **Dostęp do bazy**, gdy HTTP nie wystarcza: `tests/e2e/db-client.ts`. Rola serwisowa **nie ma** uprawnień do `submissions` — idzie przez `pg` na `DB_URL`.
 
 ### 6.4 Dodanie testu dla nowego endpointu API
 
-- TBD — see §3 Phase 1 (wzorzec: żądanie → odpowiedź **oraz** skutek uboczny w bazie, z granicą e-mail odciętą).
+- **Typ**: e2e na poziomie żądania (§6.2), chyba że przepływ wymaga sesji w przeglądarce.
+- **Wzorzec**: żądanie → **cel przekierowania**, a nie sam kod statusu. Strona błędu też zwraca 200, więc kod statusu niczego nie rozstrzyga.
+- **Skutek uboczny**: czytaj przez publiczną stronę statusu (`submission_status`), nie przez tabelę. Funkcja jest `security definer`, nadana roli `anon`, i zwraca status **bez treści wiadomości** — test nie obchodzi bariery prywatności z PRD.
+- **Granica e-mail**: w testach Brevo jest wyłączone, `send()` zwraca `not_configured`. Asertuj ścieżkę zapisu, nie dostarczenie wiadomości.
 
 ### 6.5 Dodanie testu dla reguły domenowej na bazie
 
@@ -158,7 +173,14 @@ wylądowaniu odpowiedniego etapu wdrożenia; wcześniej czyta się jako
 
 ### 6.6 Notatki po etapach wdrożenia
 
-(Uzupełniane przez `/10x-implement` po każdym etapie.)
+**Etap 1 (2026-12-22)** — cztery rzeczy, których plan nie przewidział, a które kosztowały najwięcej:
+
+1. **Środowiska są dwa i CI nie korzysta z bazy testowej.** Job `smoke` podnosi własny efemeryczny stos i go niszczy; lokalnie testy biją w osobny projekt Supabase. Jedna zdalna baza dla obu kolidowałaby przy równoległych przebiegach — limit dobowy liczy po adresie, a testy potwierdzania mutują status tych samych wierszy.
+2. **Bezpiecznik zastępuje tu migrację sprzątającą z L-03.** Domyślny `.env` wskazuje na produkcję, więc samo `npx playwright test` bez konfiguracji celowałoby w bazę z prawdziwymi zgłoszeniami. Lista **dozwolonych** celów, nie zakazanych. Sprzątania nie udajemy: tabela nie ma polityki DELETE dla żadnej roli, co jest decyzją produktową.
+3. **Kontrola dryfu schematu jest konieczna przy zdalnej bazie testowej.** Zapomniana migracja dawałaby testy zielone przeciw schematowi, którego produkcja nie ma — gorsze niż brak testów.
+4. **Weryfikacja przez celowe uszkodzenie jest tańsza w worktree i w bazie testowej niż na gałęzi jednorazowej.** Dla warunku żyjącego w SQL uszkodzenie w kodzie aplikacji niczego nie dowodzi — trzeba podmienić funkcję w bazie i przywrócić ją z pliku migracji.
+
+**Niedokończone:** gałęzie negatywne ryzyka #2 utrwalają **brak** ograniczenia prób zgadywania kodu. Sześć cyfr, kod jawnym tekstem, RPC nadana `anon`, zero licznika i blokady; jedyną granicą jest 30-minutowy TTL. Kandydat do `--refresh` mapy ryzyk.
 
 ## 7. What We Deliberately Don't Test
 
@@ -172,7 +194,7 @@ podstaw założenie.
 
 ## 8. Freshness Ledger
 
-- Strategy (§1–§5) last reviewed: 2026-12-21
+- Strategy (§1–§5) last reviewed: 2026-12-22
 - Stack versions last verified: 2026-12-21
 - AI-native tool references last verified: 2026-12-21
 
