@@ -473,12 +473,12 @@ użytkownika zamiast w ścieżkę infrastruktury.
 ### Phase 4: Osiem gałęzi, które porzucały obiekt błędu
 
 #### Automated
-- [ ] 4.1 `npx astro check`, `npm run lint`, `npm run build` czysto
-- [ ] 4.2 `npm run test:e2e` — 18 testów przechodzi
-- [ ] 4.3 Przeszukanie: zero gałęzi błędu Supabase bez wywołania helpera
+- [x] 4.1 `npx astro check`, `npm run lint`, `npm run build` czysto
+- [x] 4.2 `npm run test:e2e` — 18 testów przechodzi
+- [x] 4.3 Przeszukanie: zero gałęzi błędu Supabase bez wywołania helpera
 
 #### Manual
-- [ ] 4.4 Odebranie `grant execute` na `is_parish_admin` zostawia wpis i nie renderuje „brak uprawnień"
+- [x] 4.4 Odebranie `grant execute` na `is_parish_admin` zostawia wpis i nie renderuje „brak uprawnień"
 
 ### Phase 5: Puls i dwie rzeczy spoza obserwowalności
 

@@ -1,5 +1,6 @@
 import type { APIRoute } from "astro";
 import { createClient } from "@/lib/supabase";
+import { errorFields, logFailure } from "@/lib/logging";
 
 export const POST: APIRoute = async (context) => {
   const form = await context.request.formData();
@@ -13,7 +14,9 @@ export const POST: APIRoute = async (context) => {
   const { error } = await supabase.auth.signUp({ email, password });
 
   if (error) {
-    // Jak przy logowaniu — jeden kod zamiast komunikatu backendu.
+    // Jak przy logowaniu — jeden kod w adresie zamiast komunikatu backendu,
+    // pelna diagnostyka w logu.
+    logFailure("auth", "signup_failed", errorFields(error));
     return context.redirect("/auth/signup?error=signup_failed");
   }
 

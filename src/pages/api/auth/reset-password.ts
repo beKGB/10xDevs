@@ -1,6 +1,7 @@
 import type { APIRoute } from "astro";
 import { z } from "zod";
 import { createClient } from "@/lib/supabase";
+import { errorFields, logFailure } from "@/lib/logging";
 
 export const prerender = false;
 
@@ -30,7 +31,15 @@ export const POST: APIRoute = async (context) => {
   const { error } = await supabase.auth.updateUser({ password: parsed.data.password });
 
   if (error) {
-    // Surowy komunikat Supabase (np. o polityce haseł) zostaje w logach, nie w adresie.
+    // Surowy komunikat Supabase (np. o polityce hasel) zostaje w logach, nie
+    // w adresie.
+    //
+    // To zdanie stalo tu juz wczesniej i bylo NIEPRAWDZIWE: w tej sciezce nie
+    // bylo zadnego logowania, wiec komunikat ginal bezpowrotnie. Audyt
+    // obserwowalnosci (2026-12-22) wytknal je jako komentarz opisujacy
+    // nieistniejacy mechanizm — gorszy niz brak komentarza, bo nastepny
+    // czytelnik uznaje temat za zamkniety. Teraz jest prawdziwe.
+    logFailure("auth", "reset_password_failed", errorFields(error));
     return context.redirect("/auth/reset-password?error=reset_password_failed");
   }
 

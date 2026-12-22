@@ -70,6 +70,15 @@ const FORM_ERROR_MESSAGES = {
   signup_failed: "Nie udało się założyć konta. Sprawdź adres e-mail i hasło, a potem spróbuj ponownie.",
   forgot_email_invalid: "To nie wygląda na poprawny adres e-mail",
   reset_password_too_short: "Hasło musi mieć co najmniej 8 znaków",
+  /**
+   * Wymiana kodu z e-maila na sesje nie powiodla sie.
+   *
+   * Osobny kod od `reset_link_expired`, bo to dwie rozne rzeczy: link zuzyty
+   * przez czlowieka kontra awaria wymiany. Dotad oba konczyly sie tym samym
+   * zdaniem i nie dalo sie ich rozroznic ani na ekranie, ani w logu.
+   */
+  reset_link_invalid:
+    "Nie udało się otworzyć linku z e-maila. Jeśli klikałeś go już wcześniej, poproś o nowy; jeśli nie — spróbuj ponownie za chwilę.",
   reset_password_failed: "Nie udało się zapisać nowego hasła. Spróbuj ponownie.",
 } as const;
 
