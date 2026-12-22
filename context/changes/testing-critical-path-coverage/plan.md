@@ -451,7 +451,7 @@ Brak trwałych migracji bazy danych. Plan nie zmienia schematu, polityk ani upra
 #### Automated
 
 - [ ] 3.1 Job `smoke` zielony — wszystkie gałęzie potwierdzenia przechodzą w CI
-- [x] 3.2 Brak `DB_URL` daje czytelny błąd przy gałęziach wymagających bazy, nie ciche pominięcie testów
+- [x] 3.2 Brak `DB_URL` daje czytelny błąd przy gałęziach wymagających bazy, nie ciche pominięcie testów — d47746b
 
 #### Manual
 
