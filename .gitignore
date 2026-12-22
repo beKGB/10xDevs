@@ -34,3 +34,7 @@ pnpm-debug.log*
 /blob-report/
 /playwright/.cache/
 tests/e2e/.auth/
+playwright/.auth/
+/.playwright/
+# Playwright CLI output (may contain credentials)
+.playwright-cli/

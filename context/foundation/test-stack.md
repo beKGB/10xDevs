@@ -29,16 +29,25 @@ Konfiguracja stubuje `astro:env/server`, eksportując `undefined` dla każdego s
 
 ## E2E
 
-| Pozycja | Wartość |
-| --- | --- |
-| Narzędzie | Playwright (`@playwright/test`) |
-| Lokalizacja | `tests/e2e/` |
-| Przeglądarka | Chromium |
-| Uruchomienie | `npm run test:e2e` |
-| Bramka | job `smoke`, krok „Run e2e tests" |
-| Serwer | `npm run build && npm run preview` — zbudowany artefakt produkcyjny, nie serwer deweloperski |
-| Sesja | `tests/e2e/auth.setup.ts` → `tests/e2e/.auth/user.json` (poza repozytorium) |
-| Ślady | `trace: retain-on-failure`, zrzuty przy niepowodzeniu; w CI wrzucane jako artefakt `playwright-report` |
+<!-- Written by /10x-e2e-setup. Re-run it to change this section; other skills only read it. -->
+
+- runner: Playwright Test, @playwright/test 1.66.1
+- config: playwright.config.ts
+- single-spec command: npx playwright test tests/e2e/<name>.spec.ts
+- full-suite command: npm run test:e2e
+- base URL: http://localhost:4321
+- port: 4321 (detected from `--port 4321` in .github/workflows/ci.yml; override with E2E_PORT)
+- web server command: npm run build && npm run preview -- --port 4321; reuseExistingServer **also in CI** (see the notes section below — the smoke job raises the server itself)
+- auth setup project: setup (tests/e2e/auth.setup.ts); konto zakładane przez API administracyjne Supabase kluczem SUPABASE_SERVICE_ROLE_KEY z .env.test, logowanie przez formularz
+- storageState: tests/e2e/.auth/user.json (gitignored)
+- seed: tests/e2e/submission-anonymous.spec.ts — protects ryzyko #1 (anonimowa połowa: zgłoszenie parafianina bez konta dociera do strony z tokenem)
+- browser CLI: playwright-cli 0.1.27, command skill at .claude/skills/playwright-cli/SKILL.md
+- updated: 2026-12-22
+
+## E2E — uwagi projektowe
+
+Ta sekcja NIE jest własnością `/10x-e2e-setup`. Trzyma ustalenia, które powstały
+przy planowaniu i badaniu, żeby ponowne uruchomienie skilla ich nie nadpisało.
 
 ### Dwa środowiska
 
