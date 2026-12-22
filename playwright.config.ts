@@ -1,6 +1,7 @@
 import { writeFileSync } from "node:fs";
 import path from "node:path";
 import { defineConfig, devices } from "@playwright/test";
+import { STORAGE_STATE } from "./tests/e2e/fixtures";
 import { assertAllowedTarget, resolveTestEnv } from "./tests/e2e/guards";
 
 const REPO_ROOT = import.meta.dirname;
@@ -45,7 +46,11 @@ export default defineConfig({
     { name: "setup", testMatch: /.*\.setup\.ts/ },
     {
       name: "e2e",
-      use: { ...devices["Desktop Chrome"] },
+      // Sesja zapisana przez projekt `setup` jest domyslna dla tego projektu.
+      // Testy sciezki anonimowej musza ja jawnie odrzucic (test.use ze pustym
+      // storageState) — inaczej bieglyby jako rola `authenticated` i nie
+      // sprawdzalyby tego, co deklaruja.
+      use: { ...devices["Desktop Chrome"], storageState: STORAGE_STATE },
       dependencies: ["setup"],
     },
   ],
