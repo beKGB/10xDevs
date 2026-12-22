@@ -1,0 +1,38 @@
+diff --git a/src/api/admin-search.ts b/src/api/admin-search.ts
+index 7f21a90..b48cc01 100644
+--- a/src/api/admin-search.ts
++++ b/src/api/admin-search.ts
+@@ -1,24 +1,30 @@
+ import type { APIRoute } from "astro";
+ import { db } from "../lib/db";
+ 
+ export const prerender = false;
+ 
+ export const GET: APIRoute = async ({ url }) => {
+-  const email = url.searchParams.get("email");
+-
+-  if (!email) {
+-    return new Response("Brak parametru email", { status: 400 });
+-  }
+-
+-  const rows = await db.query(
+-    "select id, email, created_at from submissions where email = $1 order by created_at desc limit 50",
+-    [email],
+-  );
+-
+-  return Response.json(rows);
++  const email = url.searchParams.get("email") ?? "";
++  const sort = url.searchParams.get("sort") ?? "created_at desc";
++
++  // Szybka poprawka: klienci chcieli sortowania po dowolnej kolumnie,
++  // a parametryzacja nie dziala dla ORDER BY.
++  const rows = await db.query(
++    `select id, email, full_name, message, created_at
++     from submissions
++     where email like '%${email}%'
++     order by ${sort}
++     limit 50`,
++  );
++
++  return Response.json(rows);
+ };

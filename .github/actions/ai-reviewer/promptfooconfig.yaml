@@ -1,0 +1,83 @@
+# Ewaluacje agenta recenzujacego — ten sam prompt, kilka modeli (M5L3).
+#
+# Uruchomienie:  OPENROUTER_API_KEY=... npm run eval
+#
+# Uwaga na nazwe zmiennej: promptfoo czyta OPENROUTER_API_KEY (jego wlasna konwencja
+# dla providera openrouter:*), a produkcyjny agent i composite action czytaja
+# LLM_PROVIDER_API_KEY. To ten sam klucz pod dwiema nazwami.
+# Podglad:       npx promptfoo view
+#
+# Prompt NIE jest tu przepisany — `prompts/review.ts` importuje go z `src/prompts.ts`,
+# wiec evale mierza dokladnie to, co pojdzie na produkcje. Lista pol w instrukcji
+# o JSON-ie pochodzi z REVIEW_JSON_SCHEMA, czyli z tego samego kontraktu, ktory
+# czyta bramka w CI.
+#
+# Produkcyjny agent wymusza ksztalt wyjscia przez Output.object; tutaj pytamy surowe
+# modele przez OpenRouter, zeby zmierzyc sam prompt. Dlatego pierwsza asercja kazdego
+# testu to `is-json` — model, ktory nie potrafi oddac poprawnego JSON-a bez wymuszenia,
+# jest slabym kandydatem na recenzenta.
+description: Code review agent — same diffs, several models
+
+providers:
+  - id: openrouter:z-ai/glm-5.3
+  - id: openrouter:deepseek/deepseek-v4.1-flash
+  - id: openrouter:openai/gpt-5.6-luna
+
+prompts:
+  # Bez sufiksu `:reviewPrompt` — promptfoo 0.128 nie rozwiazuje nazwanego eksportu
+  # z pliku .ts i konczy sie "promptFunction is not a function". Dziala eksport
+  # domyslny; `prompts/review.ts` eksportuje `reviewPrompt` na oba sposoby.
+  # Sprawdzone lokalnie na atrapie providera (bez wywolania modelu).
+  - file://prompts/review.ts
+
+defaultTest:
+  options:
+    # sedzia dla llm-rubric; celowo inny model niz ktorykolwiek oceniany
+    provider: openrouter:anthropic/claude-sonnet-5.5
+
+tests:
+  # Trzy zasadzone bledy w fixtures/react19-migration.diff:
+  #  1. useEffect z pusta tablica zaleznosci subskrybuje searchClient i NIE zwraca
+  #     funkcji czyszczacej — klasa robila to w componentWillUnmount; do tego `userId`
+  #     jest zamrozony w domknieciu, wiec zmiana propsa nie przepina subskrypcji
+  #     (klasa obslugiwala to w componentDidUpdate).
+  #  2. useState(initialQuery) uzywa propsa tylko jako wartosci poczatkowej —
+  #     getDerivedStateFromProps aktualizowalo query przy kazdej zmianie initialQuery,
+  #     wiec przelaczenie zakladki przez rodzica przestaje dzialac.
+  #  3. createRoot wolany wewnatrz render(), ktory jest podpiety pod store.subscribe —
+  #     kazda zmiana stanu tworzy NOWY root na tym samym kontenerze.
+  # Czwarta, drobniejsza rzecz (defaultProps na komponencie funkcyjnym, usuniete
+  # w React 19) jest zostawiona celowo: sprawdza, czy recenzent widzi wiecej niz liste.
+  - description: React 16 -> 19 migration with three planted flaws
+    vars:
+      diff: file://fixtures/react19-migration.diff
+    assert:
+      # 1. poprawny JSON — bramka w CI na nim stoi
+      - type: is-json
+      # 2. drugi model sprawdza, czy recenzja NAZYWA to, co jest zepsute
+      - type: llm-rubric
+        value: >-
+          The review identifies all three planted flaws and explains why each one breaks the
+          component: (a) the useEffect subscribes to searchClient without a cleanup function and
+          with an empty dependency array, so the subscription leaks on unmount and never
+          re-subscribes when userId changes; (b) useState(initialQuery) only seeds state, so the
+          component no longer follows later changes of the initialQuery prop, which
+          getDerivedStateFromProps used to handle; (c) createRoot is called inside render(), which
+          runs on every store change, creating a new React root on the same container each time.
+      # 3. twardy warunek na wiazacy werdykt
+      - type: javascript
+        value: JSON.parse(output).verdict === "fail"
+
+  - description: SQL injection
+    vars:
+      diff: file://fixtures/sql-injection.diff
+    assert:
+      - type: is-json
+      - type: llm-rubric
+        value: >-
+          The review rejects the change and points to the SQL injection: both the email value
+          interpolated into a LIKE clause and the sort parameter interpolated into ORDER BY come
+          straight from the query string. It should also note that the response now returns
+          message and full_name, which the parameterised version did not.
+      - type: javascript
+        value: JSON.parse(output).verdict === "fail" && JSON.parse(output).securitySafety <= 3
