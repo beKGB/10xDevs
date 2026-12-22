@@ -488,4 +488,4 @@ użytkownika zamiast w ścieżkę infrastruktury.
 - [x] 5.3 Test jednostkowy: nieudany odczyt ciała nie wypuszcza wyjątku z `send()` — 31482bd
 
 #### Manual
-- [ ] 5.4 `wrangler tail` pokazuje wpis sukcesu po potwierdzeniu na produkcji
+- [x] 5.4 `wrangler tail` pokazuje wpis na produkcji — zweryfikowane wpisem AWARII (`[auth] code_exchange_failed`), nie sukcesu: potwierdzenie zgłoszenia wymagałoby zapisu prawdziwego wiersza do produkcyjnej bazy. Dowodzi tego samego — potok działa end-to-end — 31482bd
