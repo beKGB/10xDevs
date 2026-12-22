@@ -46,7 +46,7 @@ Ten kamień milowy nie dokłada nowego kanału — poprawia pracę po stronie ks
 | ID   | Change ID                     | Outcome (użytkownik może …)                                     | Prerequisites | PRD refs                                 | Status   |
 | ---- | ----------------------------- | ---------------------------------------------------------------- | ------------- | ---------------------------------------- | -------- |
 | F-01 | email-failure-visibility      | (foundation) nieudana wysyłka e-maila przestaje być niewidoczna   | —             | FR-010, §Business Logic                  | done        |
-| F-02 | unconfirmed-stays-private     | (parafianin) mieć pewność, że jego treść nie trafi do księdza przed potwierdzeniem | —             | FR-004, §US-01 AC, §Guardrails           | ready       |
+| F-02 | unconfirmed-stays-private     | (parafianin) mieć pewność, że jego treść nie trafi do księdza przed potwierdzeniem | —             | FR-004, §US-01 AC, §Guardrails           | in-progress |
 | S-01 | priest-sorts-and-filters      | (ksiądz) sortować i filtrować listę zgłoszeń                     | —             | FR-011, FR-008                           | done        |
 | S-02 | priest-adds-handling-note     | (ksiądz) dopisać notatkę przy oznaczaniu sprawy jako obsłużonej  | —             | FR-012, FR-009                           | in-progress |
 | S-03 | urgent-notification-throttled | (ksiądz) dostać e-mail o sprawie pilnej, najwyżej raz dziennie    | F-01          | FR-010, §Business Logic                  | ready    |
@@ -157,7 +157,7 @@ Fundamenty poniżej zakładają, że to istnieje, i NIE budują tego ponownie.
   - Czy niepotwierdzone zgłoszenia mają zniknąć z panelu całkowicie, czy pojawiać się w osobnej, zwiniętej sekcji bez treści? — Owner: user. Block: no.
   - Czy wiersze, których kod wygasł, mają być usuwane, i po jakim czasie? Dziś żyją bezterminowo z pełną treścią i zajmują limit dobowy. — Owner: user. Block: no.
 - **Risk:** Wycinek wykryty przez badanie `testing-critical-path-coverage` (2026-12-21), nie przez użytkownika. Wiersz powstaje przed potwierdzeniem, a domyślny widok panelu nie filtruje po statusie — więc dowolna osoba może wpisać cudzy adres i cudze nazwisko, a treść ląduje u księdza podpisana tą osobą, zanim właściciel skrzynki cokolwiek potwierdzi. To przewraca sens kroku potwierdzania i narusza barierę prywatności z PRD. Osobno: ścieżka oznaczania jako obsłużone nie sprawdza stanu wyjściowego, więc sprawę nigdy niepotwierdzoną da się zamknąć.
-- **Status:** ready
+- **Status:** in-progress
 
 ## Backlog Handoff
 
