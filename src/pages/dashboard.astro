@@ -1,4 +1,6 @@
 ---
+import { Church } from "lucide-react";
+
 import Layout from "@/layouts/Layout.astro";
 import { createClient } from "@/lib/supabase";
 import { CATEGORY_GROUPS, findCategoryLabel } from "@/lib/categories";
@@ -106,14 +108,25 @@ const statusOptions = FILTERABLE_STATUSES.map((value) => [value, statusLabels[va
           <h1 class="text-3xl font-bold text-white">Panel księdza</h1>
           <p class="mt-1 text-sm text-blue-100/60">{user?.email}</p>
         </div>
-        <form method="POST" action="/api/auth/signout">
-          <button
-            type="submit"
-            class="rounded-lg border border-white/20 bg-white/10 px-4 py-2 text-sm text-white transition-colors hover:bg-white/20"
+        <div class="flex items-center gap-2">
+          {/* Zwykły link, nie formularz: wyjście na stronę główną nie rusza sesji.
+              Ikona jest dekoracją — nazwę dostępną niesie tekst obok. */}
+          <a
+            href="/"
+            class="inline-flex items-center gap-2 rounded-lg border border-white/20 bg-white/10 px-4 py-2 text-sm text-white transition-colors hover:bg-white/20"
           >
-            Wyloguj
-          </button>
-        </form>
+            <Church className="h-4 w-4" aria-hidden="true" />
+            Strona główna
+          </a>
+          <form method="POST" action="/api/auth/signout">
+            <button
+              type="submit"
+              class="rounded-lg border border-white/20 bg-white/10 px-4 py-2 text-sm text-white transition-colors hover:bg-white/20"
+            >
+              Wyloguj
+            </button>
+          </form>
+        </div>
       </div>
 
       {actionError && (
