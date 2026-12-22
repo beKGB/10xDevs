@@ -1,7 +1,7 @@
 ---
 change_id: urgent-notification-throttled
 title: Powiadomienie o sprawie pilnej, najwyżej raz dziennie
-status: preparing
+status: blocked
 created: 2026-12-22
 updated: 2026-12-22
 archived_at: null
@@ -25,3 +25,25 @@ Zbadaj:
 7. Istniejące pokrycie testowe tej ścieżki — 17 testów e2e w tests/e2e/, cookbook w context/foundation/test-plan.md §6.
 
 Ograniczenia: lessons.md L-01, L-02, L-03. Ryzyko zapisane w roadmapie: dostarczalność stoi na adresie Gmail bez SPF i DKIM.
+
+---
+
+## Wycofane 2026-12-22 — nie realizujemy
+
+Decyzja użytkownika: „nie chcę powiadomień raz dziennie w sprawie pilnej, ksiądz nie lubi
+śmietnika w e-mailach".
+
+Throttle „najwyżej raz dziennie" zmniejszał liczbę wiadomości, ale nie rozwiązywał
+problemu odbiorcy — zero wiadomości to mniej śmietnika niż jedna dziennie. Rozważona
+i odrzucona alternatywa: e-mail wyłącznie wtedy, gdy ksiądz od kilku dni nie zaglądał do
+panelu; wymagałaby zapamiętywania ostatniego logowania, czyli więcej pracy niż pierwotny
+wycinek.
+
+**Skutek.** Flaga `is_urgent` zostaje wyłącznie wizualna: plakietka „Pilne" w panelu
+i wiersz na stronie statusu parafianina. FR-010 z PRD pozostaje niezrealizowane
+świadomie — `nice-to-have` odrzucone przez odbiorcę, nie pominięte przez przeoczenie.
+
+**Co zostaje jako wartość.** `research.md` opisuje stan modułu e-mail po `F-01`
+(warianty `EmailResult`, guard na konfigurację, wszystkie miejsca wywołania `send()`),
+mechanizm okna czasowego w triggerze limitu dobowego i konwencje migracji. Te fakty są
+prawdziwe niezależnie od losu wycinka.

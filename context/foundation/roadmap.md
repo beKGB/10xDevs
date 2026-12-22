@@ -50,7 +50,7 @@ Ten kamień milowy nie dokłada nowego kanału — poprawia pracę po stronie ks
 | F-03 | unconfirmed-stays-out         | (parafianin) mieć pewność, że jego treść nie trafia do tabeli zgłoszeń, dopóki nie potwierdzi kodem | —             | FR-004, §US-01 AC, §Guardrails           | dropped     |
 | S-01 | priest-sorts-and-filters      | (ksiądz) sortować i filtrować listę zgłoszeń                     | —             | FR-011, FR-008                           | done        |
 | S-02 | priest-adds-handling-note     | (ksiądz) dopisać notatkę przy oznaczaniu sprawy jako obsłużonej  | —             | FR-012, FR-009                           | done        |
-| S-03 | urgent-notification-throttled | (ksiądz) dostać e-mail o sprawie pilnej, najwyżej raz dziennie    | F-01          | FR-010, §Business Logic                  | ready    |
+| S-03 | urgent-notification-throttled | (ksiądz) dostać e-mail o sprawie pilnej, najwyżej raz dziennie    | F-01          | FR-010, §Business Logic                  | dropped  |
 | S-04 | polished-mobile-experience    | (parafianin) wygodnie wysłać zgłoszenie z telefonu                | —             | §Success Criteria (drugorzędne, bariery) | ready    |
 
 ## Streams
@@ -60,7 +60,7 @@ Pomoc nawigacyjna — grupuje elementy dzielące łańcuch warunków wstępnych.
 | Stream | Theme                   | Chain           | Note                                                                                                        |
 | ------ | ----------------------- | --------------- | ----------------------------------------------------------------------------------------------------------- |
 | A      | Panel księdza           | `S-01` → `S-02` | Oba wycinki są od siebie **niezależne** — można je prowadzić równolegle. Zawiera gwiazdę przewodnią `S-01`.   |
-| B      | Powiadomienia o pilnych | `F-01` → `S-03` | Jedyny łańcuch z realną zależnością w tym kamieniu milowym.                                                  |
+| B      | ~~Powiadomienia o pilnych~~ | `F-01` (zrobione) | Strumień zamknięty 2026-12-22 — `S-03` wycofane. `F-01` dostarczone i zarchiwizowane, jego wartość (widoczność nieudanej wysyłki) zostaje przy e-mailu z kodem. |
 | C      | Wygląd i telefon        | `S-04`          | Samodzielny. Dotyka tych samych widoków co strumień A — warto robić po nim, żeby nie poprawiać wyglądu dwa razy. |
 
 ## Baseline
@@ -84,7 +84,7 @@ Fundamenty poniżej zakładają, że to istnieje, i NIE budują tego ponownie.
 - **Outcome:** (foundation) nieudana wysyłka przestaje ginąć — jest odróżnialna od „nie było nic do wysłania" i da się ją zobaczyć po fakcie, bez zgadywania.
 - **Change ID:** email-failure-visibility
 - **PRD refs:** FR-010, §Business Logic (powiadomienie o sprawie pilnej)
-- **Unlocks:** S-03 — powiadomienie, które po cichu nie dojdzie, jest gorsze niż jego brak: ksiądz nabiera fałszywego przekonania, że pilnych spraw nie ma. Bez tego fundamentu `S-03` nie da się zweryfikować inaczej niż pytaniem „a przyszło?".
+- **Unlocks:** pierwotnie `S-03` (wycofane 2026-12-22). Wartość fundamentu została — chroni dziś jedyną pozostałą ścieżkę wysyłki, czyli e-mail z kodem potwierdzającym: wysyłka, która po cichu nie dojdzie, zostawia parafianina z kodem, którego nigdy nie zobaczy.
 - **Prerequisites:** —
 - **Parallel with:** S-01, S-02, S-04
 - **Blockers:** —
@@ -128,10 +128,11 @@ Fundamenty poniżej zakładają, że to istnieje, i NIE budują tego ponownie.
 - **Prerequisites:** F-01
 - **Parallel with:** S-01, S-02, S-04
 - **Blockers:** —
-- **Unknowns:**
-  - Czy powiadomienie ma zawierać treść sprawy, czy tylko sygnał „jest coś pilnego, zajrzyj do panelu"? Pierwsze jest wygodniejsze, drugie zgodniejsze z barierą prywatności — treść wędrowałaby wtedy przez kolejną skrzynkę. — Owner: user. Block: no.
-- **Risk:** Jedyny wycinek w tym kamieniu milowym dokładający automatyczną wysyłkę — a dostarczalność stoi dziś na adresie Gmail bez dopasowania SPF i DKIM. Powiadomienie w spamie jest gorsze niż jego brak, bo ksiądz nie wie, że czegoś nie dostał. Druga połowa reguły domenowej z PRD (limit jednego dziennie) wraca razem z tym wycinkiem — w M-1 została odstawiona wraz z FR-010.
-- **Status:** ready
+- **Unknowns:** — (bezprzedmiotowe po wycofaniu)
+- **Risk:** Jedyny wycinek w tym kamieniu milowym dokładający automatyczną wysyłkę — a dostarczalność stoi dziś na adresie Gmail bez dopasowania SPF i DKIM. Powiadomienie w spamie jest gorsze niż jego brak, bo ksiądz nie wie, że czegoś nie dostał.
+- **Status:** dropped
+- **Dlaczego wycofane (2026-12-22):** decyzja użytkownika — ksiądz nie chce powiadomień e-mail o sprawach pilnych, bo nie chce śmietnika w skrzynce. Zero wiadomości to najmniej śmietnika, więc throttle „raz dziennie" nie rozwiązuje jego problemu, tylko go zmniejsza. Rozważona i odrzucona alternatywa: e-mail wyłącznie wtedy, gdy ksiądz od kilku dni nie otworzył panelu — wymagałaby zapamiętywania ostatniego logowania, czyli więcej pracy niż samo S-03.
+- **Skutek:** flaga `is_urgent` zostaje wyłącznie wizualna — plakietka „Pilne" w panelu i wiersz na stronie statusu parafianina. Pilna sprawa jest zauważona wtedy, gdy ksiądz zajrzy do panelu. FR-010 z PRD pozostaje niezrealizowane świadomie, jako `nice-to-have` odrzucone przez odbiorcę.
 
 ### S-04: Parafianin wygodnie wysyła zgłoszenie z telefonu
 
@@ -177,17 +178,17 @@ Fundamenty poniżej zakładają, że to istnieje, i NIE budują tego ponownie.
 
 | Roadmap ID | Change ID                     | Suggested issue title                          | Ready for `/10x-plan` | Notes |
 | ---------- | ----------------------------- | ---------------------------------------------- | --------------------- | ----- |
-| F-01       | email-failure-visibility      | Widoczność nieudanej wysyłki e-maila           | yes                   | Odblokowuje S-03 |
+| F-01       | email-failure-visibility      | Widoczność nieudanej wysyłki e-maila           | done                  | Chroni e-mail z kodem potwierdzającym |
 | F-02       | unconfirmed-stays-private     | Niepotwierdzone zgłoszenie nie dociera do księdza | yes                   | Wykryte przez badanie Fazy 1 testów |
 | F-03       | unconfirmed-stays-out         | Niepotwierdzone nie wchodzi do tabeli zgłoszeń | no                    | Wycofane 2026-12-22 — wymagało zapisu w bazie, czyli tego, czego miało uniknąć |
 | S-01       | priest-sorts-and-filters      | Sortowanie i filtrowanie listy zgłoszeń        | yes                   | Gwiazda przewodnia |
 | S-02       | priest-adds-handling-note     | Notatka księdza przy zamykaniu sprawy          | yes                   | Niezależny od S-01 |
-| S-03       | urgent-notification-throttled | Powiadomienie o sprawie pilnej, raz dziennie   | yes                   | F-01 dostarczone, gotowy do planu |
+| S-03       | urgent-notification-throttled | Powiadomienie o sprawie pilnej, raz dziennie   | no                    | Wycofane 2026-12-22 — ksiądz nie chce powiadomień e-mail |
 | S-04       | polished-mobile-experience    | Dopracowanie wyglądu i obsługi na telefonie    | yes                   | Najlepiej po S-01 i S-02 |
 
 ## Open Roadmap Questions
 
-1. **Czy wiadomości mają wychodzić z własnej domeny parafii, zamiast z adresu Gmail?** Dziś wysyłka nie ma dopasowania SPF ani DKIM — pierwsza wiadomość trafiła do skrzynki odbiorczej, ale `S-03` dokłada drugą ścieżkę wysyłki i podnosi stawkę. — Owner: user. Block: `roadmap-wide` (nieblokujące — obecna konfiguracja działa).
+1. **Czy wiadomości mają wychodzić z własnej domeny parafii, zamiast z adresu Gmail?** Dziś wysyłka nie ma dopasowania SPF ani DKIM. Stawka spadła po wycofaniu `S-03` — została jedna ścieżka wysyłki zamiast dwóch — ale nie zniknęła: kod potwierdzający w spamie blokuje zgłoszenie parafianina. — Owner: user. Block: `roadmap-wide` (nieblokujące — obecna konfiguracja działa).
 2. **Luka w numeracji PRD: `## Business Logic`, `## Non-Functional Requirements` i `## Success Criteria` nie mają identyfikatorów.** Wymagania funkcjonalne mają `FR-NNN`, historia użytkownika `US-01`, ale reguła domenowa i kryteria sukcesu są wyłącznie punktami listy. Dlatego `S-04` odwołuje się do nazwy sekcji zamiast do identyfikatora, co osłabia śledzenie wstecz. Przeniesione z M-1, nadal otwarte. — Owner: user. Block: `roadmap-wide` (nieblokujące).
 
 ## Parked
