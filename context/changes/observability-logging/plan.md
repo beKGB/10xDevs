@@ -441,14 +441,14 @@ użytkownika zamiast w ścieżkę infrastruktury.
 ### Phase 1: Wspólny helper logujący i głos dla `createClient`
 
 #### Automated
-- [x] 1.1 `npx astro check` bez błędów
-- [x] 1.2 `npm run lint` czysto
-- [x] 1.3 `npm run test` — testy jednostkowe przechodzą
-- [x] 1.4 `npm run build` przechodzi
-- [x] 1.5 Test jednostkowy kształtu wpisu i reguły prywatności
+- [x] 1.1 `npx astro check` bez błędów — c961ed2
+- [x] 1.2 `npm run lint` czysto — c961ed2
+- [x] 1.3 `npm run test` — testy jednostkowe przechodzą — c961ed2
+- [x] 1.4 `npm run build` przechodzi — c961ed2
+- [x] 1.5 Test jednostkowy kształtu wpisu i reguły prywatności — c961ed2
 
 #### Manual
-- [x] 1.6 Wpis `[config]` widoczny po usunięciu sekretu w środowisku lokalnym
+- [x] 1.6 Wpis `[config]` widoczny po usunięciu sekretu w środowisku lokalnym — c961ed2
 
 ### Phase 2: Cztery miejsca, gdzie `error` nie jest destrukturyzowany
 
