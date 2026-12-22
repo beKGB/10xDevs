@@ -1,10 +1,10 @@
 ---
 change_id: testing-critical-path-coverage
 title: Pokrycie ścieżki krytycznej parafianina testami e2e i integracyjnymi
-status: implemented
+status: archived
 created: 2026-12-21
 updated: 2026-12-22
-archived_at: null
+archived_at: 2026-12-22T10:37:56Z
 ---
 
 ## Notes
