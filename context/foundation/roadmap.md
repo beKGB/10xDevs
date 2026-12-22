@@ -48,7 +48,7 @@ Ten kamień milowy nie dokłada nowego kanału — poprawia pracę po stronie ks
 | F-01 | email-failure-visibility      | (foundation) nieudana wysyłka e-maila przestaje być niewidoczna   | —             | FR-010, §Business Logic                  | done        |
 | F-02 | unconfirmed-stays-private     | (parafianin) mieć pewność, że jego treść nie trafi do księdza przed potwierdzeniem | —             | FR-004, §US-01 AC, §Guardrails           | done        |
 | S-01 | priest-sorts-and-filters      | (ksiądz) sortować i filtrować listę zgłoszeń                     | —             | FR-011, FR-008                           | done        |
-| S-02 | priest-adds-handling-note     | (ksiądz) dopisać notatkę przy oznaczaniu sprawy jako obsłużonej  | —             | FR-012, FR-009                           | in-progress |
+| S-02 | priest-adds-handling-note     | (ksiądz) dopisać notatkę przy oznaczaniu sprawy jako obsłużonej  | —             | FR-012, FR-009                           | done        |
 | S-03 | urgent-notification-throttled | (ksiądz) dostać e-mail o sprawie pilnej, najwyżej raz dziennie    | F-01          | FR-010, §Business Logic                  | ready    |
 | S-04 | polished-mobile-experience    | (parafianin) wygodnie wysłać zgłoszenie z telefonu                | —             | §Success Criteria (drugorzędne, bariery) | ready    |
 
@@ -117,7 +117,7 @@ Fundamenty poniżej zakładają, że to istnieje, i NIE budują tego ponownie.
 - **Unknowns:**
   - Czy notatka ma być widoczna dla parafianina pod linkiem statusu? Bariera prywatności z PRD mówi o treści **zgłoszenia**, nie o notatce księdza — to nowa decyzja, nierozstrzygnięta wcześniej. — Owner: user. Block: no.
 - **Risk:** PRD odnotował przy FR-009, że samo oznaczenie nie zostawia śladu, co ksiądz zrobił ze sprawą — ten wycinek domyka tamto zastrzeżenie. Uwaga na zakres: notatka to pole tekstowe przy zamykaniu, nie historia zmian ani wątek korespondencji.
-- **Status:** in-progress
+- **Status:** done
 
 ### S-03: Ksiądz dostaje e-mail o sprawie pilnej, najwyżej raz dziennie
 
@@ -187,6 +187,7 @@ Fundamenty poniżej zakładają, że to istnieje, i NIE budują tego ponownie.
 
 ## Done
 
+- **S-02: ksiądz może zostawić krótką notatkę, co zrobił ze sprawą, i zobaczyć ją później przy obsłużonym zgłoszeniu.** — Archived 2026-12-22 → `context/archive/2026-12-21-priest-adds-handling-note/`. Lesson: —.
 - **F-01: (foundation) nieudana wysyłka przestaje ginąć — jest odróżnialna od „nie było nic do wysłania" i da się ją zobaczyć po fakcie, bez zgadywania.** — Archived 2026-12-22 → `context/archive/2026-12-21-email-failure-visibility/`. Lesson: —.
 - **F-02: treść zgłoszenia staje się widoczna dla księdza dopiero po potwierdzeniu kodem; sprawy niepotwierdzonej nie da się też zamknąć jako obsłużonej.** — Archived 2026-12-22 → `context/archive/2026-12-22-unconfirmed-stays-private/`. Lesson: —.
 - **S-01: ksiądz może zawęzić listę do spraw pilnych albo nieobsłużonych i zmienić kolejność, zamiast przewijać wszystko od najnowszego.** — Archived 2026-12-21 → `context/archive/2026-12-17-priest-sorts-and-filters/`. Lesson: —.
