@@ -9,9 +9,15 @@ archived_at: null
 
 ## Notes
 
-Wycinek S-04 z `context/foundation/roadmap.md`. Outcome: „parafianin przechodzi całą
-ścieżkę na telefonie bez zoomowania i poziomego przewijania, a strona wygląda spójnie
-na każdym ekranie".
+Wycinek S-04 z `context/foundation/roadmap.md`. Outcome w brzmieniu z PRD: „strona
+działa poprawnie na telefonie" (§Guardrails) oraz „estetyczny, dopracowany wizualnie
+wygląd strony" (§Success Criteria/Secondary).
+
+**Uwaga do czytającego w przyszłości.** Pracę prowadzono wobec innego, ostrzejszego
+Outcome: „bez zoomowania i poziomego przewijania". To zdanie usunięto z roadmapy
+2026-12-22, już po wdrożeniu — nie było go w PRD ani w materiałach kursu, dopisał je
+agent, zamieniając miękką barierę na dwa warunki łatwe do zmierzenia skryptem. Pomiary
+opisane niżej są prawdziwe, ale odpowiadają na węższe pytanie niż to, które stawia PRD.
 
 Zrealizowany bez etapu badania i planu — zakres ustaliły pomiary, nie analiza. Poniżej
 zapis tego, co zmierzono, co zmieniono i co świadomie zostało.
@@ -20,7 +26,8 @@ zapis tego, co zmierzono, co zmieniono i co świadomie zostało.
 
 Roadmapa zapisywała przy S-04 ryzyko: *„bariera «strona działa poprawnie na telefonie»
 nie została nigdy zweryfikowana: cała dotychczasowa weryfikacja szła przez `curl`, który
-nie mówi nic o tym, czy formularz da się wypełnić kciukiem"*.
+nie mówi nic o tym, czy formularz da się wypełnić kciukiem"*. Pomiar poniżej zamyka
+część tego ryzyka — tę, którą da się policzyć.
 
 Pomiar Playwrightem na profilu iPhone 13 (390 px), na produkcji, 8 stron:
 
@@ -67,3 +74,20 @@ Pomiar powtórzony po zmianach, te same 8 stron plus panel księdza:
 Pełny zestaw 18 testów e2e zielony. Testy nie asertują kolorów — i nie powinny; kolor
 jest rzeczą, którą człowiek ocenia wzrokiem, a test pikselowy byłby tu kosztem bez pokrycia
 ryzyka. Chronią za to ścieżkę, która musiała przeżyć przelot po 20 plikach.
+
+
+## Co zostaje otwarte
+
+**Odstępy w nagłówku na telefonie.** Użytkownik pokazał zrzut z ekranu 400×721: po
+przewinięciu kawałka strony krzyż i tytuł znikają nad krawędzią, a pod przyciskiem
+zostaje duża pustka. Przyczyna jest w kodzie — sekcja powitalna ma `py-24` (96 px góry
+i dołu) plus `mb-8` pod krzyżem i `mb-10` pod akapitem. Wartości dobrano, patrząc na
+ekran 1280 px; na telefonie zjadają połowę widoku.
+
+Przygotowano poprawkę (odstępy ścięte na telefonie, pełne od `sm` w górę) i **wycofano
+ją na polecenie użytkownika** — nie została wdrożona. Kod produkcyjny ma odstępy
+sprzed poprawki.
+
+To jest dokładnie ten rodzaj wady, którego usunięte kryterium nie wykrywało: strona
+przechodziła pomiar „nic nie wystaje w bok", będąc jednocześnie niewygodną. Zapisane
+tutaj, żeby nie zginęło przy archiwizacji.
