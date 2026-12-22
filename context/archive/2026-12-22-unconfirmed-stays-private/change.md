@@ -1,10 +1,10 @@
 ---
 change_id: unconfirmed-stays-private
 title: Niepotwierdzone zgłoszenie nie dociera do księdza
-status: implemented
+status: archived
 created: 2026-12-22
 updated: 2026-12-22
-archived_at: null
+archived_at: 2026-12-22T10:38:34Z
 ---
 
 ## Notes
