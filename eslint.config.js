@@ -80,6 +80,18 @@ const scriptsConfig = defineConfig({
   rules: { "no-console": "off" },
 });
 
+// Moduł logujący jest jedynym miejscem, które wolno pisać na wszystkie trzy kanały
+// konsoli. Reguła `no-console` ma powstrzymywać zabłąkane `console.log` z debugowania
+// i dalej to robi — wyjątek jest jednoplikowy, a nie globalny.
+//
+// Trzy poziomy nie są kosmetyką: audyt obserwowalności (2026-12-22) wykazał, że
+// `not_configured` logowane jako błąd sprawiało, iż alert na liczbę błędów nie
+// odróżniał wyłączonego kanału od dostawcy zwracającego 401 od godziny.
+const loggingModuleConfig = defineConfig({
+  files: ["src/lib/logging.ts"],
+  rules: { "no-console": "off" },
+});
+
 // Skille 10x CLI są wendorowane, nie pisane w tym repo, i leżą poza tsconfig.json —
 // reguły typowane wywracają się na nich z "not found by the project service".
 // Lintowanie cudzego narzędzia nic nie wnosi, a psułoby CI przy każdym `10x-cli sync`.
@@ -94,5 +106,6 @@ export default defineConfig(
   eslintPluginAstro.configs["flat/jsx-a11y-recommended"],
   astroConfig,
   scriptsConfig,
+  loggingModuleConfig,
   eslintPluginPrettier,
 );

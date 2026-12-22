@@ -1,0 +1,158 @@
+/**
+ * Jedyne miejsce, które wie, jak wygląda wpis diagnostyczny w tej aplikacji.
+ *
+ * **Dlaczego ten moduł istnieje.** Audyt obserwowalności z 2026-12-22 wykazał,
+ * że w całym `src/` były dwa wywołania `console.*`, oba w `email.ts`, a dwanaście
+ * miejsc odczytywało obiekt błędu z Supabase wyłącznie po to, żeby wybrać kod
+ * przekierowania, i porzucało go. Wzorzec, który tu uogólniamy, pochodzi wprost
+ * z `email.ts:33-48` — to on był jedyną ścieżką zostawiającą ślad.
+ *
+ * **Potok to Cloudflare Workers Logs**, włączone w `wrangler.jsonc`. Łapie
+ * nieobsłużone wyjątki i wywołania `console.*`. Nie ma trackera błędów i ten
+ * moduł go nie zastępuje — wybór trackera to decyzja z `/10x-infra-research`.
+ *
+ * **Reguła prywatności żyje tutaj, nie w dyscyplinie wywołujących.** Bariera
+ * z PRD („treść nie jest widoczna dla nikogo poza księdzem na żadnym etapie")
+ * obejmuje także log, bo log jest etapem. Dlatego `LogContext` przyjmuje
+ * wyłącznie wartości proste, a `sanitizeContext()` wycina klucze, które z nazwy
+ * niosą dane osobowe albo treść. Dwanaście miejsc wywołania nie musi o tym
+ * pamiętać — wystarczy, że pamięta jedno.
+ */
+
+/** Obszar aplikacji, z którego pochodzi wpis. Staje się prefiksem wyszukiwalnym w `wrangler tail`. */
+export type LogArea = "config" | "email" | "submission" | "confirm" | "status" | "dashboard" | "handle" | "auth";
+
+/**
+ * Kontekst wpisu: wyłącznie wartości proste.
+ *
+ * Typ świadomie nie dopuszcza obiektów ani tablic — zagnieżdżona struktura
+ * przemyciłaby treść zgłoszenia obok pola, które wygląda niewinnie.
+ */
+export type LogContext = Record<string, string | number | boolean | null | undefined>;
+
+/**
+ * Klucze, które nigdy nie trafiają do logu, nawet przekazane przez pomyłkę.
+ *
+ * Lista celuje w **nazwy**, nie w wartości — wartości nie da się sprawdzić, a
+ * nazwy pól w tym projekcie są stałe. `access_token` i `submission_id` NIE są
+ * tu wymienione: identyfikują wiersz, nie człowieka, i bez nich log nie
+ * odpowiada na pierwsze pytanie operacyjne — którego zgłoszenia dotyczy awaria.
+ */
+const ZAKAZANE_KLUCZE = [
+  "message",
+  "tresc",
+  "treść",
+  "body",
+  "text",
+  "email",
+  "adres",
+  "full_name",
+  "name",
+  "nazwisko",
+  "handling_note",
+  "notatka",
+  "note",
+  "password",
+  "haslo",
+  "hasło",
+  "token",
+  "code",
+  "kod",
+  "secret",
+  "key",
+  "authorization",
+  "cookie",
+];
+
+/** `access_token` jest dozwolony mimo członu `token` — identyfikuje wiersz, nie osobę. */
+const DOZWOLONE_MIMO_WSZYSTKO = ["access_token", "submission_id", "user_id", "error_code", "status_code"];
+
+function keyIsForbidden(key: string): boolean {
+  const lower = key.toLowerCase();
+  if (DOZWOLONE_MIMO_WSZYSTKO.includes(lower)) return false;
+  return ZAKAZANE_KLUCZE.some((forbidden) => lower === forbidden || lower.includes(forbidden));
+}
+
+/**
+ * Wycina klucze niosące dane osobowe lub treść i pomija puste wartości.
+ *
+ * Zakazany klucz nie jest po cichu usuwany — zostaje zastąpiony znacznikiem
+ * `<pominieto>`. Cicha utrata pola wyglądałaby w logu jak pole, którego nigdy
+ * nie przekazano, a to dwie różne informacje przy diagnozowaniu.
+ */
+function sanitizeContext(context: LogContext): string {
+  return Object.entries(context)
+    .filter(([, value]) => value !== undefined && value !== null && value !== "")
+    .map(([key, value]) => `${key}=${keyIsForbidden(key) ? "<pominieto>" : String(value)}`)
+    .join(" ");
+}
+
+function compose(area: LogArea, event: string, context: LogContext): string {
+  const tail = sanitizeContext(context);
+  return tail ? `[${area}] ${event} ${tail}` : `[${area}] ${event}`;
+}
+
+/**
+ * Awaria. Ląduje w Workers Logs jako błąd, więc nadaje się pod alert.
+ *
+ * `event` to krótki kod zdarzenia w konwencji `rzecz_co_sie_stalo`
+ * (`insert_failed`, `rpc_failed`, `session_check_failed`) — stabilny, bo po nim
+ * filtruje się logi. Nie jest to zdanie dla człowieka.
+ */
+export function logFailure(area: LogArea, event: string, context: LogContext = {}): void {
+  console.error(compose(area, event, context));
+}
+
+/**
+ * Stan nienormalny, który nie jest jeszcze awarią — kanał wyłączony konfiguracją,
+ * odrzucone żądanie bota.
+ *
+ * Osobny poziom ma konkretny powód: `email.ts` logował `not_configured` jako
+ * `console.error`, przez co każdy alert na liczbę błędów nie odróżniał
+ * „kanał celowo wyłączony" od „dostawca zwraca 401 od godziny".
+ */
+export function logWarning(area: LogArea, event: string, context: LogContext = {}): void {
+  console.warn(compose(area, event, context));
+}
+
+/**
+ * Zdarzenie udane. Linia bazowa, względem której cisza cokolwiek znaczy.
+ *
+ * Bez wpisów sukcesu spadek do zera jest nieodróżnialny od normalnego dnia bez
+ * ruchu — to jest ślepota, którą audyt nazwał brakiem pulsu. Używać oszczędnie:
+ * dwa zdarzenia na zgłoszenie, nie więcej.
+ */
+export function logSuccess(area: LogArea, event: string, context: LogContext = {}): void {
+  console.log(compose(area, event, context));
+}
+
+/**
+ * Sprowadza nieznany obiekt błędu do pól nadających się do logu.
+ *
+ * Supabase zwraca różne kształty zależnie od warstwy: PostgREST daje
+ * `{ code, message, details, hint }`, GoTrue `{ status, name, message }`,
+ * a wyjątek runtime'u zwykły `Error`. Wywołujący nie powinien tego rozstrzygać
+ * — stąd `unknown` na wejściu.
+ *
+ * `details` i `hint` celowo nie są przepisywane: przy naruszeniu ograniczenia
+ * Postgres potrafi wstawić tam fragment wiersza, czyli treść zgłoszenia.
+ */
+export function errorFields(error: unknown): LogContext {
+  if (error === null || error === undefined) {
+    return { error_code: "brak" };
+  }
+  if (typeof error === "object") {
+    const e = error as Record<string, unknown>;
+    return {
+      error_code: typeof e.code === "string" || typeof e.code === "number" ? e.code : undefined,
+      status_code: typeof e.status === "number" ? e.status : undefined,
+      error_name: typeof e.name === "string" ? e.name : undefined,
+      error_message: typeof e.message === "string" ? e.message.slice(0, 300) : undefined,
+    };
+  }
+  // Tu `error` nie jest już obiektem ani `null` — zostaje wartość prosta.
+  // Jawne zawężenie, bo `String(unknown)` na obiekcie dałoby „[object Object]”,
+  // czyli wpis gorszy niż jego brak: wygląda jak diagnostyka, a nią nie jest.
+  const prymityw = error as string | number | boolean | symbol | bigint;
+  return { error_message: String(prymityw).slice(0, 300) };
+}

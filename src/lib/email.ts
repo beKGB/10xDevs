@@ -1,4 +1,5 @@
 import { BREVO_API_KEY, BREVO_SENDER_EMAIL, BREVO_SENDER_NAME } from "astro:env/server";
+import { logFailure as sharedLogFailure, logWarning } from "@/lib/logging";
 
 /**
  * F-02: kanał e-mail transakcyjnego.
@@ -29,22 +30,26 @@ type EmailFailure = Extract<EmailResult, { ok: false }>;
 export type EmailFailureReason = EmailFailure["reason"];
 
 /**
- * Stały, wyszukiwalny prefiks wpisu w Workers Logs — po nim filtruje się
- * `npx wrangler tail` i panel Cloudflare.
- */
-const LOG_PREFIX = "[email] wysylka nieudana";
-
-/**
  * Jedyne miejsce, w którym awaria kanału zostawia ślad.
  *
  * Do logu trafia **wyłącznie** kod przyczyny i szczegół techniczny od dostawcy
  * (status HTTP, fragment odpowiedzi, komunikat wyjątku). Temat ani treść
  * wiadomości nie trafiają tu nigdy — bariera prywatności z PRD obejmuje każdy
  * etap procesu, a log jest etapem.
+ *
+ * Składanie wpisu przeniesione do `@/lib/logging` (2026-12-22): ten wzorzec był
+ * jedyną ścieżką w aplikacji zostawiającą ślad, więc został uogólniony dla
+ * pozostałych obszarów. Pola `reason` i `detail` zachowane co do nazwy, żeby
+ * wcześniejsze wpisy w Workers Logs pozostały porównywalne z nowymi.
+ *
+ * `not_configured` schodzi na poziom ostrzeżenia: to stan wyłączony świadomie
+ * konfiguracją, a nie incydent. Dopóki logował się jako błąd, alert na liczbę
+ * błędów nie odróżniał wyłączonego kanału od dostawcy zwracającego 401.
  */
 function logFailure(failure: EmailFailure): EmailFailure {
   const detail = "detail" in failure ? failure.detail : "brak szczegółu";
-  console.error(`${LOG_PREFIX} reason=${failure.reason} detail=${detail}`);
+  const zapisz = failure.reason === "not_configured" ? logWarning : sharedLogFailure;
+  zapisz("email", "wysylka_nieudana", { reason: failure.reason, detail });
   return failure;
 }
 
