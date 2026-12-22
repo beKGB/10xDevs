@@ -20,6 +20,7 @@ jobs:
       - run: npx astro sync
       - run: npm run lint
       - run: npx astro check
+      - run: npm run test
       - run: npm run build
         env:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
@@ -41,7 +42,7 @@ jobs:
       - name: Start local Supabase
         run: |
           npx supabase start -x studio,imgproxy,mailpit,edge-runtime,logflare,vector,realtime,storage-api,postgres-meta,supavisor
-          npx supabase status -o env | grep -E '^(API_URL|ANON_KEY)=' > supabase.env
+          npx supabase status -o env | grep -E '^(API_URL|ANON_KEY|SERVICE_ROLE_KEY|DB_URL)=' > supabase.env
       - name: Configure secrets for build and preview
         run: |
           source supabase.env
@@ -53,6 +54,26 @@ jobs:
           npm run preview -- --port 4321 &
           for i in $(seq 1 60); do curl -sf -o /dev/null http://localhost:4321/ && break; sleep 1; done
           BASE_URL=http://localhost:4321 npm run smoke
+      # Przegladarka pobierana dopiero tutaj: job `ci` jej nie potrzebuje, a to
+      # jedyne miejsce, gdzie stoi baza i podglad.
+      - name: Install Playwright browser
+        run: npx playwright install --with-deps chromium
+      # Playwright ponownie uzywa podgladu podniesionego wyzej (reuseExistingServer
+      # w playwright.config.ts) — port 4321 jest juz zajety, wiec drugi serwer by sie
+      # wywrocil. DB_URL wskazuje lokalny stos i jest potrzebny galeziom Fazy 3.
+      - name: Run e2e tests
+        run: |
+          source supabase.env
+          SUPABASE_SERVICE_ROLE_KEY="$SERVICE_ROLE_KEY" DB_URL="$DB_URL" npm run test:e2e
+      - name: Upload Playwright report
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-report
+          path: |
+            playwright-report/
+            test-results/
+          retention-days: 7
       - if: always()
         run: npx supabase stop --no-backup
 
