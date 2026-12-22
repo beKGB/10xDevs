@@ -228,11 +228,11 @@ Wycofanie: `alter table public.submissions drop column handling_note;` skasował
 
 #### Manual
 
-- [ ] 1.7 Zamknięcie sprawy z notatką zapisuje ją, a notatka jest widoczna przy tym zgłoszeniu
-- [ ] 1.8 „Zapisz notatkę" przy sprawie nieobsłużonej zapisuje treść i zostawia sprawę otwartą — etap się nie zmienia
-- [ ] 1.9 Zamknięcie sprawy bez notatki działa jak przed zmianą i nie zostawia pustego bloku na liście
-- [ ] 1.10 Notatkę przy sprawie już obsłużonej da się poprawić, a przycisk mówi wtedy „Zapisz notatkę"
-- [ ] 1.11 Pole nie przyjmuje więcej niż 500 znaków, a etykieta podaje ten limit przed wpisywaniem
-- [ ] 1.12 Wyczyszczenie pola i zapis usuwa notatkę przy sprawie obsłużonej
-- [ ] 1.13 Zapis notatki przy aktywnych filtrach wraca na tę samą zawężoną listę (kryterium odziedziczone z S-01)
-- [ ] 1.14 Strona statusu parafianina nadal nie pokazuje notatki ani żadnej nowej informacji
+- [x] 1.7 Zamknięcie sprawy z notatką zapisuje ją, a notatka jest widoczna przy tym zgłoszeniu
+- [x] 1.8 „Zapisz notatkę" przy sprawie nieobsłużonej zapisuje treść i zostawia sprawę otwartą — etap się nie zmienia
+- [x] 1.9 Zamknięcie sprawy bez notatki działa jak przed zmianą i nie zostawia pustego bloku na liście
+- [x] 1.10 Notatkę przy sprawie już obsłużonej da się poprawić, a przycisk mówi wtedy „Zapisz notatkę"
+- [x] 1.11 Pole nie przyjmuje więcej niż 500 znaków, a etykieta podaje ten limit przed wpisywaniem
+- [x] 1.12 Wyczyszczenie pola i zapis usuwa notatkę przy sprawie obsłużonej
+- [x] 1.13 Zapis notatki przy aktywnych filtrach wraca na tę samą zawężoną listę (kryterium odziedziczone z S-01)
+- [x] 1.14 Strona statusu parafianina nadal nie pokazuje notatki ani żadnej nowej informacji
