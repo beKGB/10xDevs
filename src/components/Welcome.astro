@@ -57,47 +57,97 @@ const kroki = [
   <div class="relative z-10 p-4 sm:p-8">
     <Topbar />
 
-    <!-- Sekcja powitalna -->
-    <div class="mx-auto flex max-w-4xl flex-col items-center justify-center px-4 py-24 text-center sm:py-32 lg:py-40">
-      <h1 class="mb-6 bg-gradient-to-r from-blue-200 via-purple-200 to-pink-200 bg-clip-text text-5xl leading-tight font-bold text-transparent sm:text-6xl lg:text-7xl">
-        Strona Parafii
-      </h1>
-      <p class="mb-4 max-w-2xl text-lg text-blue-100/80 sm:text-xl">
-        Masz sprawę do księdza? Nie musisz czekać w kolejce w godzinach przyjęć ani jechać do parafii.
-      </p>
-      <p class="mb-10 max-w-2xl text-base text-blue-100/60">
-        Napisz wiadomość przez formularz — ksiądz przeczyta ją i zajmie się sprawą. Treść Twojej wiadomości jest
-        prywatna i nie zobaczy jej nikt poza nim.
-      </p>
+    <!--
+      Sekcja powitalna. Pas wychodzi poza padding kontenera (`-mx-4 sm:-mx-8`),
+      żeby sięgnąć krawędzi ekranu — reszta strony zostaje w swojej siatce.
+      Całe tło jest CSS-em i jednym inline SVG: żadnego pliku graficznego do
+      pobrania, więc pas nie dokłada ani jednego żądania.
+    -->
+    <section class="relative -mx-4 overflow-hidden sm:-mx-8">
+      <!--
+        Ciepły mrok nawy. Gradient kończy się kolorem `bg-cosmic` (#0a0e1a),
+        więc pas zlewa się z sekcjami niżej zamiast urywać ostrą krawędzią.
+      -->
+      <div
+        class="pointer-events-none absolute inset-0"
+        style="background-image: radial-gradient(ellipse 90% 70% at 50% 0%, #1c160a 0%, #120f10 40%, #0a0e1a 100%);"
+      ></div>
 
-      <!-- FR-001: wyraźny link tekstowy do formularza, nie tylko ikona -->
-      <div class="flex flex-col items-center gap-3">
-        <a
-          href="/zgloszenie"
-          class="inline-flex items-center justify-center gap-2 rounded-lg bg-purple-600 px-6 py-3 text-base font-medium text-white transition-colors hover:bg-purple-500"
+      <!-- Arkady ostrołukowe. Dekoracja, nie treść — stąd aria-hidden. -->
+      <svg
+        class="pointer-events-none absolute inset-0 h-full w-full"
+        viewBox="0 0 1200 600"
+        preserveAspectRatio="xMidYMax slice"
+        fill="none"
+        stroke="#c9a227"
+        stroke-width="1"
+        aria-hidden="true"
+      >
+        <g opacity="0.13">
+          <path d="M500 600 L500 320 Q500 175 600 148 Q700 175 700 320 L700 600"></path>
+          <path d="M540 600 L540 360 Q540 255 600 236 Q660 255 660 360 L660 600" opacity="0.6"></path>
+          <path d="M300 600 L300 380 Q300 262 380 232 Q460 262 460 380 L460 600"></path>
+          <path d="M740 600 L740 380 Q740 262 820 232 Q900 262 900 380 L900 600"></path>
+          <path d="M120 600 L120 432 Q120 334 190 306 Q260 334 260 432 L260 600"></path>
+          <path d="M940 600 L940 432 Q940 334 1010 306 Q1080 334 1080 432 L1080 600"></path>
+        </g>
+      </svg>
+
+      <!-- Światło padające z góry, jak przez okno nad ołtarzem. -->
+      <div class="pointer-events-none absolute top-0 left-1/2 h-[420px] w-[520px] -translate-x-1/2 rounded-full bg-amber-200/12 blur-[130px]"></div>
+
+      <div class="relative mx-auto flex max-w-4xl flex-col items-center justify-center px-4 py-24 text-center sm:py-32">
+        <!-- Krzyż łaciński. Rysowany tutaj, bo zestaw ikon ma wyłącznie grecki (równoramienny). -->
+        <svg
+          class="mb-8 h-14 w-11 drop-shadow-[0_0_16px_rgba(201,162,39,0.45)]"
+          viewBox="0 0 48 64"
+          fill="#e2c069"
+          aria-hidden="true"
         >
-          <svg
-            xmlns="http://www.w3.org/2000/svg"
-            width="20"
-            height="20"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            stroke-width="2"
-            stroke-linecap="round"
-            stroke-linejoin="round"
-            aria-hidden="true"
+          <rect x="21" y="2" width="6" height="60" rx="1.5"></rect>
+          <rect x="9" y="15" width="30" height="6" rx="1.5"></rect>
+        </svg>
+
+        <h1 class="mb-6 bg-gradient-to-b from-[#f2dda2] via-[#e2c069] to-[#c49a3a] bg-clip-text font-serif text-5xl leading-tight font-bold text-transparent drop-shadow-[0_0_24px_rgba(201,162,39,0.2)] sm:text-6xl lg:text-7xl">
+          Strona Parafii
+        </h1>
+        <p class="mb-4 max-w-2xl text-lg text-amber-50/85 sm:text-xl">
+          Masz sprawę do księdza? Nie musisz czekać w kolejce w godzinach przyjęć ani jechać do parafii.
+        </p>
+        <p class="mb-10 max-w-2xl text-base text-amber-50/55">
+          Napisz wiadomość przez formularz — ksiądz przeczyta ją i zajmie się sprawą. Treść Twojej wiadomości jest
+          prywatna i nie zobaczy jej nikt poza nim.
+        </p>
+
+        <!-- FR-001: wyraźny link tekstowy do formularza, nie tylko ikona -->
+        <div class="flex flex-col items-center gap-3">
+          <a
+            href="/zgloszenie"
+            class="inline-flex items-center justify-center gap-2 rounded-lg bg-[#e2c069] px-6 py-3 text-base font-semibold text-[#2a1f05] shadow-[0_0_24px_rgba(201,162,39,0.25)] transition-colors hover:bg-[#f2dda2]"
           >
-            <rect width="20" height="16" x="2" y="4" rx="2"></rect>
-            <path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"></path>
-          </svg>
-          Napisz wiadomość do księdza
-        </a>
-        <a href="/zgloszenie" class="text-sm text-purple-300 underline hover:text-purple-100">
-          Przejdź do formularza zgłoszenia
-        </a>
+            <svg
+              xmlns="http://www.w3.org/2000/svg"
+              width="20"
+              height="20"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <rect width="20" height="16" x="2" y="4" rx="2"></rect>
+              <path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"></path>
+            </svg>
+            Napisz wiadomość do księdza
+          </a>
+          <a href="/zgloszenie" class="text-sm text-amber-200/80 underline hover:text-amber-100">
+            Przejdź do formularza zgłoszenia
+          </a>
+        </div>
       </div>
-    </div>
+    </section>
 
     <!-- W jakich sprawach można napisać -->
     <div class="mx-auto max-w-4xl px-4 pb-16">
