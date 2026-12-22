@@ -440,7 +440,7 @@ Brak trwałych migracji bazy danych. Plan nie zmienia schematu, polityk ani upra
 #### Automated
 
 - [ ] 2.1 Job `smoke` zielony — wszystkie cztery scenariusze zapisu przechodzą w CI
-- [x] 2.2 `npm run lint` przechodzi
+- [x] 2.2 `npm run lint` przechodzi — 411e044
 
 #### Manual
 
