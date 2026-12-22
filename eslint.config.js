@@ -110,10 +110,18 @@ const reviewerPackageIgnores = defineConfig({
   ignores: [".github/actions/ai-reviewer/**", ".github/actions/ai-reviewer/dist/**"],
 });
 
+// Pakiet `@bekgb/ai-toolkit` z tego samego powodu: osobny pakiet, poza tsconfig.json
+// aplikacji, do tego świadomie CommonJS (instalator musi działać jako `postinstall`
+// u konsumenta, który może nie mieć `"type": "module"`). Reguły typowane i `no-undef`
+// dla globali Node'a wywracają się na nim komplet. Własna bramka: job `validate`
+// w publish-ai-toolkit.yml uruchamia jego `npm test`.
+const toolkitPackageIgnores = defineConfig({ ignores: ["packages/ai-toolkit/**"] });
+
 export default defineConfig(
   includeIgnoreFile(gitignorePath),
   vendoredIgnores,
   reviewerPackageIgnores,
+  toolkitPackageIgnores,
   baseConfig,
   reactConfig,
   eslintPluginAstro.configs["flat/recommended"],

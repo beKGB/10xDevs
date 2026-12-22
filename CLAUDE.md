@@ -104,3 +104,13 @@ It lives under `.github/actions/` because GitHub requires a local action to; mov
 - **Secret:** `LLM_PROVIDER_API_KEY` (OpenRouter). `.github/workflows/review.yml` reviews every PR to `main` and fails the check on a `fail` verdict.
 - **Every model is a `:free` variant** — deliberate (2026-12-22), so the reviewer costs nothing and is subject to OpenRouter's daily request limits instead. `DEFAULT_MODEL` in `src/agent.ts` and the `model` input default in `action.yml` must stay equal; `test/model-config.test.ts` enforces that. Never write an OpenRouter model id from memory — fetch `https://openrouter.ai/api/v1/models` and check `pricing` and `supported_parameters`.
 - Working inside that package: `cd .github/actions/ai-reviewer` first — it has its own `npm test` (node:test + tsx, no network) and `npm run review` for a local run against a diff file.
+
+#### Third package: `packages/ai-toolkit/`
+
+`@bekgb/ai-toolkit` — the team's AI artifacts (the `code-review` skill and shared rules) published to GitHub Packages. Also a separate package, also outside the root `tsconfig.json`, also ESLint-ignored; its gate is the `validate` job in `.github/workflows/publish-ai-toolkit.yml`, which runs `npm test` and `npm pack --dry-run`.
+
+- **Deliberately CommonJS.** `install.js` runs as a consumer's `postinstall`, and the consumer may not have `"type": "module"`.
+- **The package has no dependencies and no lockfile** — `npm ci` has nothing to do there; use `npm test` and `npm pack --dry-run`.
+- **To release:** change `skills/` or `rules/`, bump `version` in `package.json`, push to `main`. Publishing with an unchanged version is skipped, not an error.
+- **Never hand-edit the managed block in a consumer's `CLAUDE.md`** (between `<!-- BEGIN @bekgb/ai-toolkit -->` markers) — change `rules/CLAUDE.md` here and publish instead.
+- Scope `@bekgb` must equal the GitHub owner; GitHub Packages rejects any other scope.

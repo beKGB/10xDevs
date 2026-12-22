@@ -1,0 +1,103 @@
+# Walidacja i publikacja pakietu z artefaktami AI zespolu (M5L4).
+#
+# Pakiet nie lezy w katalogu glownym — korzen repozytorium to aplikacja Astro —
+# wiec kazdy krok npm biegnie w packages/ai-toolkit. Pakiet nie ma zaleznosci
+# ani lockfile'a, wiec nie ma tu `npm ci`.
+#
+# Zakres @bekgb musi sie zgadzac z wlascicielem repozytorium: GitHub Packages
+# przyjmuje pakiet npm tylko pod zakresem rownym nazwie konta/organizacji.
+name: Publish AI Toolkit
+
+on:
+  push:
+    branches: [main, master]
+    paths:
+      - "packages/ai-toolkit/**"
+      - ".github/workflows/publish-ai-toolkit.yml"
+  pull_request:
+    branches: [main, master]
+    paths:
+      - "packages/ai-toolkit/**"
+      - ".github/workflows/publish-ai-toolkit.yml"
+
+# Domyslnie tylko odczyt; `packages: write` dostaje wylacznie job publikujacy.
+permissions:
+  contents: read
+
+defaults:
+  run:
+    working-directory: packages/ai-toolkit
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+
+      - name: package.json ma name, version i rejestr publikacji
+        run: |
+          node --eval '
+            const pkg = require("./package.json");
+            for (const pole of ["name", "version"]) {
+              if (!pkg[pole]) { console.error("package.json: brak pola " + pole); process.exit(1); }
+            }
+            if (pkg.publishConfig?.registry !== "https://npm.pkg.github.com") {
+              console.error("package.json: publishConfig.registry musi wskazywac GitHub Packages");
+              process.exit(1);
+            }
+            console.log(pkg.name + "@" + pkg.version + " -> " + pkg.publishConfig.registry);
+          '
+
+      - name: skill code-review istnieje
+        run: test -f skills/code-review/SKILL.md
+
+      # Frontmatter (name, description) i zgodnosc `name` z nazwa katalogu sprawdza
+      # ostatni test w test/install.test.js — razem z zachowaniem instalatora.
+      - name: testy instalatora i frontmatteru skilli
+        run: npm test
+
+      - name: zawartosc opublikowanego pakietu
+        run: npm pack --dry-run
+
+  publish:
+    needs: validate
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+          registry-url: "https://npm.pkg.github.com"
+          scope: "@bekgb"
+
+      # Push bez podbicia wersji jest normalna sytuacja (poprawka w workflow,
+      # zmiana w README). `npm publish` odpowiedzialby wtedy 409 i job spadlby
+      # na czerwono bez zadnego powodu — wiec najpierw pytamy rejestr.
+      - name: sprawdz, czy ta wersja jest juz opublikowana
+        id: opublikowana
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          nazwa=$(node --print "require('./package.json').name")
+          wersja=$(node --print "require('./package.json').version")
+          if npm view "${nazwa}@${wersja}" version >/dev/null 2>&1; then
+            echo "pomin=true" >> "$GITHUB_OUTPUT"
+            echo "::notice::${nazwa}@${wersja} jest juz w rejestrze — publikacja pominieta"
+          else
+            echo "pomin=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      # --ignore-scripts: `postinstall` tego pakietu instaluje skille u konsumenta
+      # i nie ma nic do roboty na runnerze publikujacym.
+      - name: publikuj
+        if: steps.opublikowana.outputs.pomin == 'false'
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: npm publish --ignore-scripts

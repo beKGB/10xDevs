@@ -1,0 +1,26 @@
+{
+  "name": "@bekgb/ai-toolkit",
+  "version": "0.1.0",
+  "description": "Artefakty AI zespolu (skille i reguly) dystrybuowane przez GitHub Packages",
+  "license": "UNLICENSED",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/beKGB/10xDevs.git",
+    "directory": "packages/ai-toolkit"
+  },
+  "publishConfig": {
+    "registry": "https://npm.pkg.github.com"
+  },
+  "files": ["skills/", "rules/", "install.js", "uninstall.js", "README.md"],
+  "scripts": {
+    "postinstall": "node install.js",
+    "test": "node --test test/*.test.js"
+  },
+  "bin": {
+    "ai-toolkit": "./install.js",
+    "ai-toolkit-uninstall": "./uninstall.js"
+  },
+  "engines": {
+    "node": ">=22"
+  }
+}
