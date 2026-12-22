@@ -432,8 +432,8 @@ Brak trwałych migracji bazy danych. Plan nie zmienia schematu, polityk ani upra
 
 - [ ] 1.7 Ponowne uruchomienie `/10x-e2e-setup` nie zmienia żadnego pliku
 - [ ] 1.8 Po celowo zepsutym teście artefakt ze śladami jest do pobrania z nieudanego przebiegu
-- [ ] 1.9 Po bramce ręcznej: `npm run test:e2e` przechodzi lokalnie przeciw projektowi testowemu
-- [ ] 1.10 `.env.test` nie jest śledzony przez git, a `.env.example` opisuje jego trzy zmienne bez wartości
+- [x] 1.9 Po bramce ręcznej: `npm run test:e2e` przechodzi lokalnie przeciw projektowi testowemu — a2e01ac
+- [x] 1.10 `.env.test` nie jest śledzony przez git, a `.env.example` opisuje jego trzy zmienne bez wartości — a2e01ac
 
 ### Phase 2: Ryzyko #1 domknięte — druga rola i pominięte pole
 
