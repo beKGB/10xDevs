@@ -136,7 +136,8 @@ Fundamenty poniżej zakładają, że to istnieje, i NIE budują tego ponownie.
 
 ### S-04: Parafianin wygodnie wysyła zgłoszenie z telefonu
 
-- **Outcome:** parafianin przechodzi całą ścieżkę na telefonie bez zoomowania i poziomego przewijania, a strona wygląda spójnie na każdym ekranie.
+- **Outcome:** strona działa poprawnie na telefonie i wygląda estetycznie — oba sformułowania wprost z PRD (§Guardrails, §Success Criteria/Secondary). Ocena należy do użytkownika; nie ma tu kryterium liczbowego do odhaczenia.
+- **Usunięte kryterium (2026-12-22):** pierwotny Outcome brzmiał „bez zoomowania i poziomego przewijania". Tego zdania nie ma w PRD ani w materiałach kursu — dopisał je agent przy `/10x-roadmap` (commit `b8981a0`, 2026-12-17), zamieniając miękką barierę na dwa warunki łatwe do zmierzenia skryptem. Zamiennik okazał się fałszywy: strona przechodziła oba pomiary, będąc jednocześnie niewygodną na telefonie, bo nagłówek zajmował cały ekran i trzeba było przewijać, żeby zobaczyć krzyż, tytuł i przycisk naraz. Mierzone było to, co łatwo zmierzyć, zamiast tego, o co chodziło. Decyzja użytkownika: kryterium znika, zostaje zdanie z PRD.
 - **Change ID:** polished-mobile-experience
 - **PRD refs:** §Success Criteria — kryterium drugorzędne („estetyczny, dopracowany wizualnie wygląd strony") oraz bariera ochronna („strona działa poprawnie na telefonie")
 - **Prerequisites:** —
@@ -144,7 +145,7 @@ Fundamenty poniżej zakładają, że to istnieje, i NIE budują tego ponownie.
 - **Blockers:** —
 - **Unknowns:**
   - Czy kosmiczna szata graficzna ze startera zostaje? Pole gwiazd i fioletowe poświaty to estetyka landingu technologicznego, niekoniecznie strony parafialnej. — Owner: user. Block: no.
-- **Risk:** Jedyne niezrealizowane kryterium sukcesu z PRD, a zarazem jedyny wycinek bez identyfikatora `FR` — patrz otwarte pytanie nr 2. Bariera „strona działa poprawnie na telefonie" nie została nigdy zweryfikowana: cała dotychczasowa weryfikacja szła przez `curl`, który nie mówi nic o tym, czy formularz da się wypełnić kciukiem.
+- **Risk:** Jedyne niezrealizowane kryterium sukcesu z PRD, a zarazem jedyny wycinek bez identyfikatora `FR` — patrz otwarte pytanie nr 2. Bariera „strona działa poprawnie na telefonie" nie poddaje się automatowi: pomiar odpowiada na pytanie, czy coś wystaje poza ekran, a nie na pytanie, czy da się z tego wygodnie korzystać. Weryfikacja należy do człowieka patrzącego na telefon.
 - **Status:** ready
 
 ### F-02: Niepotwierdzone zgłoszenie nie dociera do księdza
