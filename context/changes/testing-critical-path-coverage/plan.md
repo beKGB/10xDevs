@@ -430,7 +430,7 @@ Brak trwałych migracji bazy danych. Plan nie zmienia schematu, polityk ani upra
 
 #### Manual
 
-- [x] 1.7 Ponowne uruchomienie `/10x-e2e-setup` nie zmienia żadnego pliku
+- [x] 1.7 Ponowne uruchomienie `/10x-e2e-setup` nie zmienia żadnego pliku — 7176f0a
 - [ ] 1.8 Po celowo zepsutym teście artefakt ze śladami jest do pobrania z nieudanego przebiegu
 - [x] 1.9 Po bramce ręcznej: `npm run test:e2e` przechodzi lokalnie przeciw projektowi testowemu — a2e01ac
 - [x] 1.10 `.env.test` nie jest śledzony przez git, a `.env.example` opisuje jego trzy zmienne bez wartości — a2e01ac
