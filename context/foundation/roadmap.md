@@ -47,7 +47,7 @@ Ten kamień milowy nie dokłada nowego kanału — poprawia pracę po stronie ks
 | ---- | ----------------------------- | ---------------------------------------------------------------- | ------------- | ---------------------------------------- | -------- |
 | F-01 | email-failure-visibility      | (foundation) nieudana wysyłka e-maila przestaje być niewidoczna   | —             | FR-010, §Business Logic                  | done        |
 | F-02 | unconfirmed-stays-private     | (parafianin) mieć pewność, że jego treść nie trafi do księdza przed potwierdzeniem | —             | FR-004, §US-01 AC, §Guardrails           | done        |
-| F-03 | unconfirmed-stays-out         | (parafianin) mieć pewność, że jego treść nie trafia do tabeli zgłoszeń, dopóki nie potwierdzi kodem | —             | FR-004, §US-01 AC, §Guardrails           | ready       |
+| F-03 | unconfirmed-stays-out         | (parafianin) mieć pewność, że jego treść nie trafia do tabeli zgłoszeń, dopóki nie potwierdzi kodem | —             | FR-004, §US-01 AC, §Guardrails           | dropped     |
 | S-01 | priest-sorts-and-filters      | (ksiądz) sortować i filtrować listę zgłoszeń                     | —             | FR-011, FR-008                           | done        |
 | S-02 | priest-adds-handling-note     | (ksiądz) dopisać notatkę przy oznaczaniu sprawy jako obsłużonej  | —             | FR-012, FR-009                           | done        |
 | S-03 | urgent-notification-throttled | (ksiądz) dostać e-mail o sprawie pilnej, najwyżej raz dziennie    | F-01          | FR-010, §Business Logic                  | ready    |
@@ -168,11 +168,10 @@ Fundamenty poniżej zakładają, że to istnieje, i NIE budują tego ponownie.
 - **Prerequisites:** —
 - **Parallel with:** —
 - **Blockers:** —
-- **Unknowns:**
-  - Czy limit 3/dobę liczy zgłoszenia oczekujące, potwierdzone, czy jedne i drugie? Dziś liczy wszystko, co jest w tabeli; po rozdzieleniu to staje się wyborem. — Owner: user. Block: tak.
-  - Co zrobić z wierszami `pending_confirmation`, które są dziś na produkcji? Przenieść, zostawić, usunąć. — Owner: user. Block: tak.
+- **Unknowns:** — (rozstrzygnięte przez wycofanie wycinka)
 - **Risk:** Wycinek ujawniony przy planowaniu `S-03` (2026-12-22), nie przez użytkownika. Dotyka ścieżki, na której stoi cały produkt: zapis zgłoszenia, potwierdzanie kodem, limit dobowy i strona statusu — wszystko naraz. Częściowo unieważnia `F-02`, wdrożone dzień wcześniej: polityka ukrywająca niepotwierdzone przestaje mieć co ukrywać. W zamian rozwiązuje problem świadomie odłożony przy `F-02` — wygasłe zgłoszenia przestają leżeć bezterminowo z pełną treścią, bo w osobnej tabeli da się je kasować bez ryzyka dla prawdziwych spraw.
-- **Status:** ready
+- **Status:** dropped
+- **Dlaczego wycofane (2026-12-22):** przy planowaniu okazało się, że każdy wariant tej przebudowy wymaga albo drugiej tabeli, albo licznika prób w bazie — czyli dokładnie tego zapisu, którego wycinek miał uniknąć. Treść musi gdzieś przeczekać między wysłaniem formularza a wpisaniem kodu, a na Cloudflare Workers nie ma trwałej pamięci serwera. Decyzja użytkownika: zostajemy przy działającym wariancie. Problem, który wycinek miał rozwiązać, jest od `F-02` ograniczony polityką RLS — ksiądz nie widzi wierszy niepotwierdzonych. Badanie zostaje w `context/changes/unconfirmed-stays-out/research.md` jako opis faktyczny ścieżki zapisu, triggera limitu, grantów i precedensów migracyjnych.
 
 ## Backlog Handoff
 
@@ -180,7 +179,7 @@ Fundamenty poniżej zakładają, że to istnieje, i NIE budują tego ponownie.
 | ---------- | ----------------------------- | ---------------------------------------------- | --------------------- | ----- |
 | F-01       | email-failure-visibility      | Widoczność nieudanej wysyłki e-maila           | yes                   | Odblokowuje S-03 |
 | F-02       | unconfirmed-stays-private     | Niepotwierdzone zgłoszenie nie dociera do księdza | yes                   | Wykryte przez badanie Fazy 1 testów |
-| F-03       | unconfirmed-stays-out         | Niepotwierdzone nie wchodzi do tabeli zgłoszeń | yes                   | Ujawnione przy planowaniu S-03 |
+| F-03       | unconfirmed-stays-out         | Niepotwierdzone nie wchodzi do tabeli zgłoszeń | no                    | Wycofane 2026-12-22 — wymagało zapisu w bazie, czyli tego, czego miało uniknąć |
 | S-01       | priest-sorts-and-filters      | Sortowanie i filtrowanie listy zgłoszeń        | yes                   | Gwiazda przewodnia |
 | S-02       | priest-adds-handling-note     | Notatka księdza przy zamykaniu sprawy          | yes                   | Niezależny od S-01 |
 | S-03       | urgent-notification-throttled | Powiadomienie o sprawie pilnej, raz dziennie   | yes                   | F-01 dostarczone, gotowy do planu |

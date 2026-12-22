@@ -1,7 +1,7 @@
 ---
 change_id: unconfirmed-stays-out
 title: Niepotwierdzone zgłoszenie w ogóle nie wchodzi do tabeli zgłoszeń
-status: preparing
+status: blocked
 created: 2026-12-22
 updated: 2026-12-22
 archived_at: null
@@ -27,3 +27,31 @@ Zbadaj, czego ta przebudowa dotknie — interesuje mnie pełna lista miejsc i ko
 8. Co z 17 testami e2e — które z nich dotykają ścieżki zapisu i potwierdzania, i które przestaną przechodzić po tej zmianie.
 
 Ograniczenia: rola anon może dziś na submissions wyłącznie INSERT; każda reguła wymagająca odczytu cudzych wierszy musi być funkcją security definer. lessons.md L-01, L-02, L-03. Konwencje migracji opisane w context/changes/urgent-notification-throttled/research.md.
+
+---
+
+## Wycofane 2026-12-22 — nie realizujemy
+
+Decyzja użytkownika po etapie planowania: „skoro znów trafiamy do bazy, to nie ma sensu nic
+zmieniać, wracamy do działającego wariantu".
+
+**Dlaczego to nie wyszło.** Treść zgłoszenia musi gdzieś przeczekać między wysłaniem
+formularza a wpisaniem kodu z e-maila. Każda droga prowadziła z powrotem do zapisu:
+
+- druga tabela — odrzucona, użytkownik chce jednej tabeli;
+- ukryte pola formularza z podpisem HMAC — działa, ale wtedy znika hamulec na wysyłkę
+  kodów (dziś hamuje go trigger limitu, bo każda próba zapisuje wiersz), a przywrócenie
+  limitu wymaga licznika w bazie;
+- licznik w pamięci serwera — nie działa na Cloudflare Workers; izolaty są wygaszane
+  i każde żądanie może trafić gdzie indziej, więc licznik czasem liczy, a czasem nie;
+- Cloudflare KV — działa, ale to nowa infrastruktura, a użytkownik wybrał tabelę
+  w bazie, co zamyka koło: wycinek miał usunąć zapis przed potwierdzeniem, a kończył
+  na dodaniu innego.
+
+**Co zostaje w mocy.** `F-02` (wdrożone 2026-12-22) ogranicza pierwotny problem polityką
+RLS — ksiądz nie widzi ani nie może tknąć wierszy `pending_confirmation`. Treść przed
+potwierdzeniem jest w bazie, ale poza zasięgiem kogokolwiek poza samym parafianinem.
+
+**Co zostaje jako wartość.** `research.md` opisuje faktycznie działającą ścieżkę zapisu
+i potwierdzania, zachowanie triggera limitu dobowego, pełny stan grantów i precedensy
+migracyjne. Te fakty są prawdziwe niezależnie od losu wycinka i przydadzą się przy S-03.
