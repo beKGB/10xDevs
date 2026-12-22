@@ -1,5 +1,9 @@
 # Ewaluacje agenta recenzujacego — ten sam prompt, kilka modeli (M5L3).
 #
+# Wszystkie modele sa w wariancie `:free` — zero kosztu, w zamian dzienne limity
+# zapytan po stronie OpenRoutera i zwykle zgoda na wykorzystanie promptow przez
+# dostawce (prompt niesie caly diff). Przejscie na platne to usuniecie sufiksow `:free`.
+#
 # Uruchomienie:  OPENROUTER_API_KEY=... npm run eval
 #
 # Uwaga na nazwe zmiennej: promptfoo czyta OPENROUTER_API_KEY (jego wlasna konwencja
@@ -18,10 +22,18 @@
 # jest slabym kandydatem na recenzenta.
 description: Code review agent — same diffs, several models
 
+# Trzy darmowe modele od trzech roznych dostawcow (decyzja uzytkownika, 2026-12-22).
+# Lista darmowych wariantow pobrana z https://openrouter.ai/api/v1/models i sprawdzona
+# pod katem `pricing.prompt == 0` oraz obslugiwanych parametrow — nie z pamieci.
+#
+# Gemma celowo NIE deklaruje `structured_outputs`, tylko `response_format`. To nie
+# przeoczenie: ewaluacja mierzy, czy sam prompt wystarcza do oddania poprawnego JSON-a
+# bez wymuszania schematem. Model, ktory tego nie potrafi, jest slabym kandydatem
+# na recenzenta — i asercja `is-json` ma to pokazac, a nie ukryc.
 providers:
-  - id: openrouter:z-ai/glm-5.3
-  - id: openrouter:deepseek/deepseek-v4.1-flash
-  - id: openrouter:openai/gpt-5.6-luna
+  - id: openrouter:z-ai/glm-5.3:free # ten sam model co produkcyjny DEFAULT_MODEL
+  - id: openrouter:nvidia/nemotron-3.5-super-vl:free
+  - id: openrouter:google/gemma-4-31b-it:free
 
 prompts:
   # Bez sufiksu `:reviewPrompt` — promptfoo 0.128 nie rozwiazuje nazwanego eksportu
@@ -32,8 +44,12 @@ prompts:
 
 defaultTest:
   options:
-    # sedzia dla llm-rubric; celowo inny model niz ktorykolwiek oceniany
-    provider: openrouter:anthropic/claude-sonnet-5.5
+    # Sedzia dla llm-rubric; celowo inny dostawca niz ktorykolwiek oceniany.
+    #
+    # OGRANICZENIE, ktore trzeba miec z tylu glowy: darmowy sedzia to slabszy sedzia.
+    # Wyniki `llm-rubric` z tej konfiguracji sa wskazowka, nie pomiarem — `is-json`
+    # i asercje `javascript` sa deterministyczne i tym mozna ufac bez zastrzezen.
+    provider: openrouter:prime-intellect/intellect-4:free
 
 tests:
   # Trzy zasadzone bledy w fixtures/react19-migration.diff:

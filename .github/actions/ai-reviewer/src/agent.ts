@@ -8,8 +8,15 @@ import { REVIEW_SCHEMA, type Review } from "./review-schema";
 import { SYSTEM_PROMPT, buildReviewPrompt, type ReviewInput } from "./prompts";
 
 /** Domyślny model recenzenta. Ewaluacje promptfoo porównują go z innymi — to jest
- *  wartość domyślna, nie założenie wbudowane w agenta. */
-export const DEFAULT_MODEL = "z-ai/glm-5.3";
+ *  wartość domyślna, nie założenie wbudowane w agenta.
+ *
+ *  Wariant `:free` wybrany świadomie (decyzja użytkownika, 2026-12-22): to ten sam
+ *  model co płatny `z-ai/glm-5.3` i jedyny z darmowych, który deklaruje
+ *  `structured_outputs` — a tego wymaga `Output.object` poniżej. Cena: darmowe
+ *  endpointy OpenRoutera mają dzienne limity zapytań i zwykle wiążą się ze zgodą
+ *  na wykorzystanie promptów przez dostawcę; prompt niesie cały diff repozytorium.
+ *  Wejście do płatnego wariantu to usunięcie sufiksu — kontrakt się nie zmienia. */
+export const DEFAULT_MODEL = "z-ai/glm-5.3:free";
 
 export interface ReviewerOptions {
   apiKey: string;

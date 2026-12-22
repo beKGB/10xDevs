@@ -72,6 +72,43 @@ odstępstwo, a nie dorabiam artefaktów po fakcie.
    zostaje nietknięty — to on jest kontraktem bramki, a cicha korekta oceny byłaby
    fałszowaniem wyniku.
 
+### Wybór modeli — wariant `:free` (decyzja użytkownika, 2026-12-22)
+
+Lekcja podaje modele płatne (`z-ai/glm-5.3`, `deepseek/deepseek-v4.1-flash`,
+`openai/gpt-5.6-luna`, sędzia `anthropic/claude-sonnet-5.5`). Użytkownik wybrał
+darmowe. Lista darmowych wariantów **pobrana z `https://openrouter.ai/api/v1/models`
+i przefiltrowana po `pricing.prompt == 0`** — nie z pamięci modelu; identyfikatory
+modeli zmieniają się zbyt często.
+
+| rola | model | dlaczego |
+|---|---|---|
+| produkcja (`DEFAULT_MODEL`, `action.yml`) | `z-ai/glm-5.3:free` | ten sam model co w lekcji, a jedyny darmowy z rodziny deklarujący `structured_outputs` — tego wymaga `Output.object` |
+| ewaluacja 1 | `z-ai/glm-5.3:free` | ewaluacja, która nie mierzy modelu produkcyjnego, mierzy cudzy problem |
+| ewaluacja 2 | `nvidia/nemotron-3.5-super-vl:free` | inny dostawca, `structured_outputs`, 1 mln kontekstu |
+| ewaluacja 3 | `google/gemma-4-31b-it:free` | **celowo bez `structured_outputs`** — ewaluacja mierzy, czy sam prompt wystarcza do oddania poprawnego JSON-a; asercja `is-json` ma to pokazać, a nie ukryć |
+| sędzia `llm-rubric` | `prime-intellect/intellect-4:free` | czwarty dostawca, żaden z ocenianych |
+
+**Co ten wybór kosztuje.** Darmowe endpointy OpenRoutera mają dzienne limity zapytań
+i zwykle wiążą się ze zgodą na wykorzystanie promptów przez dostawcę — a prompt niesie
+cały diff repozytorium. Dla publicznego kodu parafii to prawdopodobnie bez znaczenia,
+ale decyzja jest świadoma, nie domyślna. **Darmowy sędzia to też słabszy sędzia**:
+wyniki `llm-rubric` z tej konfiguracji są wskazówką, nie pomiarem. Asercje `is-json`
+i `javascript` są deterministyczne i tym można ufać bez zastrzeżeń.
+
+Przejście na płatne to usunięcie sufiksów `:free` — kontrakt się nie zmienia. Dla skali
+tego projektu byłoby to rzędu ułamka centa za recenzję (`z-ai/glm-5.3` kosztuje
+$0,077/mln tokenów wejścia).
+
+**Dwie wartości, które muszą zostać zgodne** — `DEFAULT_MODEL` w `src/agent.ts`
+i `default:` wejścia `model` w `action.yml`. Rozjazd dawałby inny model w CI niż
+lokalnie i nikt by tego nie zauważył, bo oba by działały. Pilnuje tego test
+`model-config.test.ts` (zweryfikowany celowym zepsuciem).
+
+Sprawdzone w źródle promptfoo, nie założone: `createOpenRouterProvider` robi
+`providerPath.split(":").slice(1).join(":")`, więc `openrouter:z-ai/glm-5.3:free`
+rozwija się na model `z-ai/glm-5.3:free` — dodatkowy dwukropek w identyfikatorze
+nie psuje parsowania.
+
 ### Ewaluacje (promptfoo, `m5l3-promptfoo`)
 
 7. **Ewaluacja nie testuje kopii promptu.** Szablon lekcji zakłada `prompts/review.txt`
@@ -100,7 +137,9 @@ odstępstwo, a nie dorabiam artefaktów po fakcie.
 ### Weryfikacja
 
 - `npm run typecheck` — czysto
-- `npm test` — 17/17
+- `npm test` — 20/20
+- **celowe zepsucie**: `default:` w `action.yml` przestawione na płatny wariant →
+  test zgodności modeli na czerwono, po przywróceniu 20/20
 - `npm audit --audit-level=high` w pakiecie recenzenta — 0 podatności
 - **celowe zepsucie**: `truncate` przestał zgłaszać ucięcie → 3 testy na czerwono,
   po przywróceniu 12/12. Testy ucinania faktycznie czegoś pilnują.
@@ -126,7 +165,11 @@ odstępstwo, a nie dorabiam artefaktów po fakcie.
 **Żadnego wywołania modelu.** Potrzebny jest klucz OpenRouter — nie ma go ani
 lokalnie, ani w sekretach repozytorium. Do zrobienia po stronie użytkownika:
 
-- [ ] konto na `openrouter.ai` i klucz API
+- [ ] konto na `openrouter.ai` i klucz API (konto darmowe, modele też — patrz wyżej)
+- [ ] **ustawienia prywatności konta**: darmowe endpointy zwykle wymagają zgody na
+      wykorzystanie promptów przez dostawcę. Bez tej zgody część modeli `:free`
+      odmówi odpowiedzi. Prompt niesie cały diff repozytorium — to jest moment,
+      w którym tę zgodę się świadomie włącza albo nie
 - [ ] sekret `LLM_PROVIDER_API_KEY` w Settings → Secrets and variables → Actions
 - [ ] próbny PR do `main` i sprawdzenie komentarza, etykiety i checku
 - [ ] (opcjonalnie) ustawienie checku `AI Code Review` jako wymaganego w branch protection
@@ -136,9 +179,10 @@ lokalnie, ani w sekretach repozytorium. Do zrobienia po stronie użytkownika:
 Dopóki sekretu nie ma, job `review` padnie na braku klucza — agent zgłosi to
 komunikatem, nie ciszą.
 
-**Czego ewaluacje jeszcze nie powiedziały.** Modele z konfiguracji
-(`z-ai/glm-5.3`, `deepseek/deepseek-v4.1-flash`, `openai/gpt-5.6-luna`) i sędzia
-(`anthropic/claude-sonnet-5.5`) pochodzą z lekcji — nie sprawdziłem, czy wszystkie
-cztery są dziś dostępne w OpenRouterze ani czy obsługują potrzebne parametry.
-Pierwsze uruchomienie evali to zweryfikuje; model, którego nie ma, zgłosi się
-błędem providera, a nie cichym pominięciem.
+**Czego ewaluacje jeszcze nie powiedziały.** Cztery wybrane modele mają potwierdzone
+`pricing == 0` i deklarowane parametry (odczytane z API OpenRoutera 2026-12-22), ale
+**żaden nie został wywołany**. Nie wiem więc, czy dzienne limity wystarczą na pełny
+przebieg evali (2 przypadki × 3 modele + wywołania sędziego ≈ 8 zapytań), ani jak
+dobrze darmowe warianty radzą sobie z oddaniem czystego JSON-a. Pierwsze uruchomienie
+to pokaże — model, którego nie ma albo który odmówi, zgłosi się błędem providera,
+nie cichym pominięciem.

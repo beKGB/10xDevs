@@ -49603,7 +49603,7 @@ ${trimmedDiff.text}
 }
 
 // src/agent.ts
-var DEFAULT_MODEL = "z-ai/glm-5.3";
+var DEFAULT_MODEL = "z-ai/glm-5.3:free";
 function createReviewAgent({ apiKey, model = DEFAULT_MODEL }) {
   const openrouter2 = createOpenRouter({ apiKey });
   return new ModelAwareToolLoopAgent({

@@ -27,7 +27,9 @@ inputs:
   model:
     description: Model id passed to the reviewer
     required: false
-    default: z-ai/glm-5.3
+    # Wariant :free — zero kosztu, w zamian dzienne limity zapytan. Musi zostac
+    # zgodny z DEFAULT_MODEL w src/agent.ts. Przejscie na platny: usun sufiks.
+    default: z-ai/glm-5.3:free
 
 outputs:
   verdict:
