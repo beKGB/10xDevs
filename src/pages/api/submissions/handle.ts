@@ -88,9 +88,18 @@ export const POST: APIRoute = async (context) => {
     ? { status: "handled" as const, handling_note: parsed.data.handling_note }
     : { handling_note: parsed.data.handling_note };
 
-  const { error } = await supabase.from("submissions").update(changes).eq("id", parsed.data.id);
+  // `.select("id")` nie jest ozdobnikiem. Od F-02 polityka UPDATE nie pokazuje
+  // ksiedzu wierszy `pending_confirmation` jako celu zmiany — a PostgREST
+  // odfiltrowuje je PO CICHU: zwraca powodzenie i zero zmienionych wierszy,
+  // nie blad. Bez odczytania tego, co faktycznie zmieniono, endpoint
+  // raportowalby sukces, nie robiac nic.
+  const { data, error } = await supabase.from("submissions").update(changes).eq("id", parsed.data.id).select("id");
 
-  if (error) {
+  // Pusty wynik to odmowa RLS albo nieistniejacy wiersz. Z punktu widzenia
+  // ksiedza jedno i drugie znaczy to samo: ta sprawa nie dala sie zmienic.
+  const changedNothing = !error && (!Array.isArray(data) || data.length === 0);
+
+  if (error || changedNothing) {
     // Podział zachowany: zamknięcie sprawy i sam zapis notatki zawodzą inaczej,
     // więc ksiądz ma wiedzieć, która z dwóch rzeczy się nie udała.
     return context.redirect(dashboardUrl(filterQuery, closing ? "handle_status_failed" : "handle_note_save_failed"));

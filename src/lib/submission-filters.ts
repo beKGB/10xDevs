@@ -19,7 +19,7 @@ export type SubmissionSort = "newest" | "oldest" | "urgent";
 
 /** Zwalidowany stan filtrów. `null` w polu filtru znaczy „brak zawężenia". */
 export interface SubmissionFilters {
-  status: SubmissionStatus | null;
+  status: FilterableSubmissionStatus | null;
   /** Trójstanowo: `true` tylko pilne, `false` tylko niepilne, `null` dowolne. */
   urgent: boolean | null;
   category: string | null;
@@ -35,15 +35,25 @@ const SORT_PARAM = "sort";
 const DEFAULT_SORT: SubmissionSort = "newest";
 
 /**
- * Unia `SubmissionStatus` nie istnieje w czasie wykonania, więc dozwolone wartości
- * muszą być wypisane. `satisfies` sprawia, że dopisanie lub usunięcie statusu
- * w `src/types.ts` zepsuje kompilację tutaj — listy nie da się rozjechać po cichu.
+ * Statusy, po których ksiądz może filtrować — to NIE jest komplet `SubmissionStatus`.
+ *
+ * `pending_confirmation` celowo wypada: od F-02 polityka `admin_select_submissions`
+ * nie zwraca księdzu niepotwierdzonych zgłoszeń, więc filtr po tym statusie dałby
+ * pustą listę bez wyjaśnienia. Status nadal istnieje w bazie i w domenie; znika
+ * wyłącznie z tego, co da się wybrać.
+ *
+ * `satisfies` nadal pilnuje spójności: dopisanie statusu do `src/types.ts` bez
+ * decyzji, czy jest filtrowalny, zepsuje kompilację tutaj.
  */
+export type FilterableSubmissionStatus = Exclude<SubmissionStatus, "pending_confirmation">;
+
 const STATUS_VALUES = {
-  pending_confirmation: true,
   submitted: true,
   handled: true,
-} satisfies Record<SubmissionStatus, true>;
+} satisfies Record<FilterableSubmissionStatus, true>;
+
+/** Jedyne źródło prawdy o tym, co trafia do listy wyboru w panelu. */
+export const FILTERABLE_STATUSES = Object.keys(STATUS_VALUES) as FilterableSubmissionStatus[];
 
 const SORT_VALUES = {
   newest: true,
@@ -51,9 +61,11 @@ const SORT_VALUES = {
   urgent: true,
 } satisfies Record<SubmissionSort, true>;
 
-function parseStatus(raw: string | null): SubmissionStatus | null {
+function parseStatus(raw: string | null): FilterableSubmissionStatus | null {
   // Object.hasOwn, a nie operator `in` — `in` znalazłby też `toString` z prototypu.
-  return raw !== null && Object.hasOwn(STATUS_VALUES, raw) ? (raw as SubmissionStatus) : null;
+  // Wartość spoza listy (także ręcznie dopisany `pending_confirmation` w adresie)
+  // daje `null`, czyli widok domyślny — a nie pustą listę bez wyjaśnienia.
+  return raw !== null && Object.hasOwn(STATUS_VALUES, raw) ? (raw as FilterableSubmissionStatus) : null;
 }
 
 /**

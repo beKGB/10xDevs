@@ -38,6 +38,17 @@ describe("parseSubmissionFilters", () => {
     ).toBeNull();
   });
 
+  it("ignoruje status pending_confirmation, bo ksiądz nie może go zobaczyć", () => {
+    // F-02: polityka `admin_select_submissions` nie zwraca księdzu niepotwierdzonych
+    // zgłoszeń, więc filtr po tym statusie dałby pustą listę bez wyjaśnienia.
+    // Status nadal istnieje w `SubmissionStatus` i w bazie — znika wyłącznie
+    // z tego, co da się wybrać, także ręcznie w adresie.
+    expect(
+      parse("status=pending_confirmation").status,
+      "ręcznie dopisany status niepotwierdzony ma dać widok domyślny, nie pustkę",
+    ).toBeNull();
+  });
+
   it("ignoruje nieznaną kategorię zamiast wywracać parsowanie", () => {
     expect(
       parse("category=bzdura").category,

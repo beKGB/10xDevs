@@ -6,6 +6,7 @@ import { HANDLING_NOTE_MAX_LENGTH } from "@/lib/handling-note";
 import { formErrorMessage } from "@/lib/form-errors";
 import {
   buildSubmissionFilterQuery,
+  FILTERABLE_STATUSES,
   hasActiveSubmissionFilters,
   parseSubmissionFilters,
 } from "@/lib/submission-filters";
@@ -91,8 +92,10 @@ const statusLabels: Record<Submission["status"], string> = {
   handled: "Obsłużone",
 };
 
-// Pozycje filtru „etap sprawy" biorą się z tego samego mapowania co plakietki na liście.
-const statusOptions = Object.entries(statusLabels) as [Submission["status"], string][];
+// Plakietki pokrywają WSZYSTKIE statusy, bo wiersz może mieć dowolny z nich.
+// Filtr pokrywa tylko te, które ksiądz w ogóle może zobaczyć — od F-02 polityka
+// nie zwraca mu niepotwierdzonych, więc opcja po nich dawałaby pustą listę.
+const statusOptions = FILTERABLE_STATUSES.map((value) => [value, statusLabels[value]] as const);
 ---
 
 <Layout title="Panel księdza">

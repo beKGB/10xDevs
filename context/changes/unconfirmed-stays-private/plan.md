@@ -241,15 +241,15 @@ Migracja wyłącznie podmienia dwie polityki; nie rusza danych, schematu ani upr
 
 #### Automated
 
-- [ ] 2.1 `npx astro check` przechodzi — żadne miejsce nie zakłada `pending_confirmation` wśród statusów filtrowalnych
-- [ ] 2.2 `npm run lint` przechodzi
-- [ ] 2.3 `npm run test` przechodzi — testy jednostkowe odzwierciedlają zmienioną listę
-- [ ] 2.4 8 istniejących testów e2e nadal przechodzi
+- [x] 2.1 `npx astro check` przechodzi — żadne miejsce nie zakłada `pending_confirmation` wśród statusów filtrowalnych
+- [x] 2.2 `npm run lint` przechodzi
+- [x] 2.3 `npm run test` przechodzi — testy jednostkowe odzwierciedlają zmienioną listę
+- [x] 2.4 8 istniejących testów e2e nadal przechodzi
 
 #### Manual
 
 - [ ] 2.5 Lista filtra statusu nie zawiera już „Oczekuje na potwierdzenie"
-- [ ] 2.6 Adres z ręcznie dopisanym `?status=pending_confirmation` jest ignorowany
+- [x] 2.6 Adres z ręcznie dopisanym `?status=pending_confirmation` jest ignorowany
 
 ### Phase 3: Test chroniący poprawkę
 
