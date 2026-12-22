@@ -47,6 +47,7 @@ Ten kamień milowy nie dokłada nowego kanału — poprawia pracę po stronie ks
 | ---- | ----------------------------- | ---------------------------------------------------------------- | ------------- | ---------------------------------------- | -------- |
 | F-01 | email-failure-visibility      | (foundation) nieudana wysyłka e-maila przestaje być niewidoczna   | —             | FR-010, §Business Logic                  | done        |
 | F-02 | unconfirmed-stays-private     | (parafianin) mieć pewność, że jego treść nie trafi do księdza przed potwierdzeniem | —             | FR-004, §US-01 AC, §Guardrails           | done        |
+| F-03 | unconfirmed-stays-out         | (parafianin) mieć pewność, że jego treść nie trafia do tabeli zgłoszeń, dopóki nie potwierdzi kodem | —             | FR-004, §US-01 AC, §Guardrails           | ready       |
 | S-01 | priest-sorts-and-filters      | (ksiądz) sortować i filtrować listę zgłoszeń                     | —             | FR-011, FR-008                           | done        |
 | S-02 | priest-adds-handling-note     | (ksiądz) dopisać notatkę przy oznaczaniu sprawy jako obsłużonej  | —             | FR-012, FR-009                           | done        |
 | S-03 | urgent-notification-throttled | (ksiądz) dostać e-mail o sprawie pilnej, najwyżej raz dziennie    | F-01          | FR-010, §Business Logic                  | ready    |
@@ -159,12 +160,27 @@ Fundamenty poniżej zakładają, że to istnieje, i NIE budują tego ponownie.
 - **Risk:** Wycinek wykryty przez badanie `testing-critical-path-coverage` (2026-12-21), nie przez użytkownika. Wiersz powstaje przed potwierdzeniem, a domyślny widok panelu nie filtruje po statusie — więc dowolna osoba może wpisać cudzy adres i cudze nazwisko, a treść ląduje u księdza podpisana tą osobą, zanim właściciel skrzynki cokolwiek potwierdzi. To przewraca sens kroku potwierdzania i narusza barierę prywatności z PRD. Osobno: ścieżka oznaczania jako obsłużone nie sprawdza stanu wyjściowego, więc sprawę nigdy niepotwierdzoną da się zamknąć.
 - **Status:** done
 
+### F-03: Niepotwierdzone zgłoszenie w ogóle nie wchodzi do tabeli zgłoszeń
+
+- **Outcome:** treść parafianina czeka w osobnym miejscu do czasu potwierdzenia kodem; `public.submissions` zawiera wyłącznie sprawy potwierdzone — z konstrukcji, nie z polityki.
+- **Change ID:** unconfirmed-stays-out
+- **PRD refs:** FR-004, §US-01 Acceptance Criteria („zgłoszenie nie trafia do systemu bez poprawnie wpisanego kodu weryfikacyjnego"), §Guardrails
+- **Prerequisites:** —
+- **Parallel with:** —
+- **Blockers:** —
+- **Unknowns:**
+  - Czy limit 3/dobę liczy zgłoszenia oczekujące, potwierdzone, czy jedne i drugie? Dziś liczy wszystko, co jest w tabeli; po rozdzieleniu to staje się wyborem. — Owner: user. Block: tak.
+  - Co zrobić z wierszami `pending_confirmation`, które są dziś na produkcji? Przenieść, zostawić, usunąć. — Owner: user. Block: tak.
+- **Risk:** Wycinek ujawniony przy planowaniu `S-03` (2026-12-22), nie przez użytkownika. Dotyka ścieżki, na której stoi cały produkt: zapis zgłoszenia, potwierdzanie kodem, limit dobowy i strona statusu — wszystko naraz. Częściowo unieważnia `F-02`, wdrożone dzień wcześniej: polityka ukrywająca niepotwierdzone przestaje mieć co ukrywać. W zamian rozwiązuje problem świadomie odłożony przy `F-02` — wygasłe zgłoszenia przestają leżeć bezterminowo z pełną treścią, bo w osobnej tabeli da się je kasować bez ryzyka dla prawdziwych spraw.
+- **Status:** ready
+
 ## Backlog Handoff
 
 | Roadmap ID | Change ID                     | Suggested issue title                          | Ready for `/10x-plan` | Notes |
 | ---------- | ----------------------------- | ---------------------------------------------- | --------------------- | ----- |
 | F-01       | email-failure-visibility      | Widoczność nieudanej wysyłki e-maila           | yes                   | Odblokowuje S-03 |
 | F-02       | unconfirmed-stays-private     | Niepotwierdzone zgłoszenie nie dociera do księdza | yes                   | Wykryte przez badanie Fazy 1 testów |
+| F-03       | unconfirmed-stays-out         | Niepotwierdzone nie wchodzi do tabeli zgłoszeń | yes                   | Ujawnione przy planowaniu S-03 |
 | S-01       | priest-sorts-and-filters      | Sortowanie i filtrowanie listy zgłoszeń        | yes                   | Gwiazda przewodnia |
 | S-02       | priest-adds-handling-note     | Notatka księdza przy zamykaniu sprawy          | yes                   | Niezależny od S-01 |
 | S-03       | urgent-notification-throttled | Powiadomienie o sprawie pilnej, raz dziennie   | yes                   | F-01 dostarczone, gotowy do planu |
