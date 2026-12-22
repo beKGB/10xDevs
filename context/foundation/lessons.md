@@ -65,3 +65,43 @@ Złapał to dopiero `POST` na żywy endpoint z brakującym polem.
 - **Rule**: Dane testowe trafiające do bazy współdzielonej z prawdziwymi muszą nieść jawny znacznik w polu, które interfejs faktycznie renderuje (prefiks `[DANE TESTOWE]` w treści) — adres z domeny testowej nie wystarcza, bo bywa niewidoczny lub ucięty. Migracja zasiewająca zawsze idzie w parze z migracją sprzątającą, dopisaną w tym samym commicie. Polecenie `delete` w komentarzu nie jest mechanizmem.
 
 - **Applies to**: plan, implement, impl-review
+
+---
+
+## L-04: Maskowanie wobec użytkownika to nie to samo co niezapisywanie nigdzie
+
+- **Context**: Każda gałąź obsługi błędu w kodzie serwerowym — endpointy API, strony SSR,
+  middleware. Tym mocniej w projekcie bez trackera błędów, gdzie jedynym potokiem jest
+  log platformy, a jedynym alertem kod odpowiedzi HTTP.
+
+- **Problem**: Audyt obserwowalności (2026-12-22) wykazał, że w całym `src/` były **dwa**
+  wywołania `console.*`, oba w jednym pliku, a **dwanaście** miejsc odczytywało obiekt błędu
+  z Supabase wyłącznie po to, żeby wybrać kod przekierowania, i porzucało go razem z `code`,
+  `message` i `status`. Każda z tych decyzji była lokalnie rozsądna: komunikat dla
+  użytkownika ma być ogólny, żeby nie wyciekał szczegół techniczny. Dwie różne decyzje —
+  „nie pokazujmy tego użytkownikowi" i „nie zapisujmy tego nigdzie" — zostały pomylone,
+  bo w kodzie wyglądają identycznie: jedna gałąź `if (error) return redirect(...)`.
+
+  Skutek był gorszy niż niewidoczność. Padnięty RPC `is_parish_admin` renderował księdzu
+  „To konto nie ma uprawnień do zgłoszeń", padnięta funkcja statusu mówiła parafianinowi
+  „Ten link jest nieprawidłowy", a niedostępne Supabase Auth wyglądało jak pomylone hasło.
+  Przy zerowym logowaniu **jedynym kanałem diagnostycznym jest zgłoszenie od użytkownika**
+  — a ten mechanizm sprawiał, że niosło ono fałszywą przyczynę.
+
+- **Rule**: W gałęzi obsługi błędu rozdziel **odpowiedź dla użytkownika** od **sygnału dla
+  operatora**; jedno nie zastępuje drugiego. Ogólny komunikat zostaje, diagnostyka idzie do
+  logu. Nigdy nie renderuj awarii infrastruktury jako winy użytkownika — jeśli nie wiesz,
+  czy to awaria, czy błąd wejścia, to jest to pytanie do rozstrzygnięcia w kodzie, nie do
+  pominięcia. Awarii infrastruktury nadaj kod 5xx, bo licznik odpowiedzi platformy jest
+  jedynym alertem działającym bez dodatkowej pracy.
+
+  Trzy pułapki potwierdzone przy wdrożeniu tej reguły:
+  1. **Reguła prywatności należy do modułu logującego, nie do dyscypliny wywołujących.**
+     Dwanaście miejsc nie zapamięta, czego nie wolno logować; jedno zapamięta.
+  2. **Stan normalny zgłaszany jako błąd zalewa potok.** Supabase zwraca brak sesji jako
+     `AuthSessionMissingError`, więc logowanie każdego błędu z `getUser()` dawało wpis przy
+     każdym anonimowym wejściu — czyli przy większości ruchu.
+  3. **Filtr po nazwie klucza ma fałszywe trafienia.** `error_message` wpadało w zakaz dla
+     `message`, przez co log mówił wyłącznie, że coś padło.
+
+- **Applies to**: plan, implement, impl-review

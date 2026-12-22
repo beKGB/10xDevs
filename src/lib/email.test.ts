@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { emailFailureMessage, type EmailFailureReason } from "./email";
+import { emailFailureMessage, odczytajCialo, type EmailFailureReason } from "./email";
 
 /**
  * Kody wypisane ręcznie, a nie czytane ze słownika — słownik celowo nie jest
@@ -76,5 +76,39 @@ describe("emailFailureMessage", () => {
       emailFailureMessage("constructor"),
       "`constructor` to druga dziura po operatorze `in`; musi być tak samo nieznany jak każdy inny napis",
     ).toBe(emailFailureMessage("cokolwiek_wymyslonego"));
+  });
+});
+
+/**
+ * Usterka z audytu obserwowalności (2026-12-22): odczyt ciała odpowiedzi leżał
+ * poza blokiem `try`, który obejmował wyłącznie `fetch`. Zerwany strumień
+ * wypuszczał wyjątek z `send()`, a endpoint zgłoszenia nie ma żadnego `catch`
+ * — parafianin dostawał 500 i tracił token do własnej sprawy, mimo że
+ * zgłoszenie było już zapisane.
+ */
+describe("odczytajCialo", () => {
+  it("zwraca treść, gdy odczyt się powiedzie", async () => {
+    await expect(odczytajCialo({ text: () => Promise.resolve("szczegół od dostawcy") })).resolves.toBe(
+      "szczegół od dostawcy",
+    );
+  });
+
+  it("zerwany strumień NIE wypuszcza wyjątku — zgłoszenie jest już zapisane", async () => {
+    const zerwany = { text: () => Promise.reject(new Error("stream closed")) };
+
+    await expect(
+      odczytajCialo(zerwany),
+      "wyjątek stąd wychodził z send() i kończył się stroną 500 dla parafianina, który stracił access_token",
+    ).resolves.toContain("nie udalo sie odczytac");
+  });
+
+  it("wyjątek synchroniczny też jest przechwycony", async () => {
+    const psujacy = {
+      text: () => {
+        throw new Error("runtime padl");
+      },
+    };
+
+    await expect(odczytajCialo(psujacy)).resolves.toContain("nie udalo sie odczytac");
   });
 });

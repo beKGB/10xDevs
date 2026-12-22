@@ -53,6 +53,31 @@ function logFailure(failure: EmailFailure): EmailFailure {
   return failure;
 }
 
+/**
+ * Odczytuje ciało odpowiedzi dostawcy, nie pozwalając mu wywrócić żądania.
+ *
+ * **Dlaczego osobna funkcja.** `await response.text()` leżał POZA blokiem
+ * `try`, który obejmował wyłącznie `fetch`. Zerwany strumień przy odczycie
+ * wypuszczał wyjątek z `send()`, a w `src/pages/api/submissions.ts` nie ma
+ * żadnego `catch` — parafianin dostawał stronę 500 i tracił `access_token`
+ * do własnej sprawy.
+ *
+ * To jest dokładnie ten scenariusz, który komentarz przy `catch` powyżej
+ * opisuje jako naprawiony: tamta poprawka objęła jedną z dwóch dróg wyjścia
+ * z funkcji. Druga została otwarta aż do audytu z 2026-12-22.
+ *
+ * Nieudany odczyt degraduje `detail`, zamiast przerywać wysyłkę — zgłoszenie
+ * jest już zapisane, więc utrata szczegółu technicznego jest nieporównanie
+ * tańsza niż utrata dostępu do sprawy.
+ */
+export async function odczytajCialo(response: Pick<Response, "text">): Promise<string> {
+  try {
+    return await response.text();
+  } catch {
+    return "<nie udalo sie odczytac ciala odpowiedzi>";
+  }
+}
+
 interface SendArgs {
   to: string;
   subject: string;
@@ -92,7 +117,7 @@ export async function send({ to, subject, text }: SendArgs): Promise<EmailResult
   if (!response.ok) {
     // Treść odpowiedzi trafia wyłącznie do logu Workers (patrz `logFailure`),
     // nigdy do parafianina.
-    const detail = await response.text();
+    const detail = await odczytajCialo(response);
     return logFailure({ ok: false, reason: "send_failed", detail: `${response.status}: ${detail.slice(0, 300)}` });
   }
 
