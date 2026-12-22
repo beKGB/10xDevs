@@ -64,8 +64,32 @@ const ZAKAZANE_KLUCZE = [
   "cookie",
 ];
 
-/** `access_token` jest dozwolony mimo członu `token` — identyfikuje wiersz, nie osobę. */
-const DOZWOLONE_MIMO_WSZYSTKO = ["access_token", "submission_id", "user_id", "error_code", "status_code"];
+/**
+ * Klucze przepuszczane mimo trafienia w listę zakazaną.
+ *
+ * `access_token` zawiera człon `token`, `error_message` człon `message` — ale
+ * oba niosą diagnostykę, nie treść parafianina. Wyjątek nie jest wygodą: bez
+ * `error_message` wpis mówi wyłącznie „coś padło", a to mniej niż nic, bo
+ * wygląda na diagnostykę.
+ *
+ * Wykryte przy weryfikacji fazy 3: odebranie uprawnienia do `is_parish_admin`
+ * dawało wpis `admin_check_failed error_code=42501 error_message=<pominieto>`.
+ * Kod błędu był, przyczyna zniknęła.
+ *
+ * **Dlaczego `error_message` jest tu bezpieczny, a `details` nadal nie.**
+ * Postgres wstawia wartości wiersza do pola `detail` („Failing row contains…"),
+ * nie do `message` — w `message` stoi nazwa relacji i nazwa ograniczenia.
+ * Dlatego `errorFields()` przepisuje `message`, a `details` i `hint` pomija.
+ */
+const DOZWOLONE_MIMO_WSZYSTKO = [
+  "access_token",
+  "submission_id",
+  "user_id",
+  "error_code",
+  "error_name",
+  "error_message",
+  "status_code",
+];
 
 function keyIsForbidden(key: string): boolean {
   const lower = key.toLowerCase();

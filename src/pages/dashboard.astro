@@ -96,6 +96,14 @@ if (supabase) {
   loadError = "Baza danych nie jest skonfigurowana.";
 }
 
+if (loadError !== null) {
+  // Awaria infrastruktury dostaje kod odpowiedzi, nie tylko komunikat.
+  // Dotad panel przy padnietej bazie zwracal 200 OK, wiec w metrykach
+  // Cloudflare wygladal jak dzialajaca strona.
+  Astro.response.status = 503;
+  Astro.response.headers.set("Cache-Control", "no-store");
+}
+
 // Adres niesie kod błędu, nie treść — nieznany kod nie pokazuje nic (fail closed).
 const actionError = formErrorMessage(Astro.url.searchParams.get("error"));
 

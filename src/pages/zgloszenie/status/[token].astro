@@ -1,6 +1,7 @@
 ---
 import Layout from "@/layouts/Layout.astro";
 import { createClient } from "@/lib/supabase";
+import { errorFields, logFailure } from "@/lib/logging";
 import { findCategoryLabel } from "@/lib/categories";
 import type { SubmissionStatusView } from "@/types";
 
@@ -10,8 +11,26 @@ const supabase = createClient(Astro.request.headers, Astro.cookies);
 
 let view: SubmissionStatusView | null = null;
 let notFound = false;
+/** Awaria po naszej stronie, odroniona od "nie ma takiego zgloszenia". */
+let awaria = false;
 
-if (supabase && token) {
+// Token walidowany PRZED wywolaniem RPC. Endpoint potwierdzania robil to od
+// poczatku (`z.uuid()`), strona statusu wrzucala surowy parametr sciezki do
+// bazy — kazdy skan bota konczyl sie wyjatkiem Postgresa `22P02` ladujacym
+// w tej samej galezi co prawdziwa awaria RPC. Kanal bledu byl przez to
+// zaszumiony ruchem smieciowym i nie nadawal sie do alertowania.
+const tokenWyglada =
+  typeof token === "string" && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(token);
+
+if (!supabase) {
+  // Brak klienta to awaria infrastruktury. Dotad strona mowila parafianinowi
+  // "Ten link jest nieprawidlowy" — czyli klamala o przyczynie i zrzucala
+  // wine na niego.
+  awaria = true;
+} else if (!tokenWyglada) {
+  // Zly format = cichy brak. Bez logu: to normalny ruch botow.
+  notFound = true;
+} else {
   // Funkcja SECURITY DEFINER zwraca wyłącznie status, datę, kategorię i flagę
   // „pilne" — nigdy treści ani adresu. To bariera prywatności z PRD, nie
   // oszczędność: przechwycony link nie ujawnia sprawy.
@@ -22,13 +41,30 @@ if (supabase && token) {
     error: unknown;
   };
   const rows = result.data ?? [];
-  if (result.error || rows.length === 0) {
+  if (result.error) {
+    // Oddzielone od pustego wyniku: usunieta funkcja, odebrany `grant` albo
+    // timeout to awaria, a nie nieistniejace zgloszenie.
+    logFailure("status", "rpc_failed", { ...errorFields(result.error), access_token: token });
+    awaria = true;
+  } else if (rows.length === 0) {
     notFound = true;
   } else {
     view = rows[0];
   }
-} else {
-  notFound = true;
+}
+
+if (notFound) {
+  // Zgloszenia o tym tokenie nie ma — 404 jest tu uczciwsze niz 200. Nie zmienia
+  // tego, co widzi parafianin (ta sama strona), ale odroznia w metrykach ruch
+  // botow od poprawnych wejsc.
+  Astro.response.status = 404;
+}
+
+if (awaria) {
+  // Kod odpowiedzi, a nie tylko tresc: licznik Cloudflare widzi 503 bez
+  // czytania logow.
+  Astro.response.status = 503;
+  Astro.response.headers.set("Cache-Control", "no-store");
 }
 
 const statusCopy: Record<SubmissionStatusView["status"], { label: string; description: string; emoji: string }> = {
@@ -55,7 +91,22 @@ const dateFormatter = new Intl.DateTimeFormat("pl-PL", { dateStyle: "long", time
 <Layout title="Status zgłoszenia">
   <div class="bg-cosmic flex min-h-screen items-center justify-center p-4">
     <div class="w-full max-w-lg rounded-2xl border border-white/10 bg-white/10 p-8 text-white backdrop-blur-xl">
-      {notFound ? (
+      {awaria ? (
+        <div class="rounded-2xl border border-white/10 bg-white/5 p-8 text-center backdrop-blur-xl">
+          <p class="mb-4 text-4xl" aria-hidden="true">
+            ⚠️
+          </p>
+          <h1 class="mb-3 text-2xl font-bold text-white">Chwilowa przerwa</h1>
+          <p class="text-blue-100/70">
+            Nie udało się sprawdzić stanu Twojego zgłoszenia. Problem jest po naszej stronie — Twój link jest w
+            porządku. Spróbuj ponownie za kilka minut.
+          </p>
+          <a href="/" class="mt-4 inline-block py-3 text-sm text-parafia-300 hover:underline">
+            {" "}
+            Wróć na stronę główną{" "}
+          </a>
+        </div>
+      ) : notFound ? (
         <div class="text-center">
           <div class="mb-4 text-5xl">🔍</div>
           <h1 class="mb-3 text-2xl font-bold">Nie znaleziono zgłoszenia</h1>

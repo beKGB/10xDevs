@@ -97,6 +97,20 @@ describe("reguła prywatności", () => {
     );
   });
 
+  it("error_message przechodzi, mimo członu message w nazwie", () => {
+    const spy = przechwyc("error");
+
+    logFailure("dashboard", "admin_check_failed", {
+      error_code: "42501",
+      error_message: "permission denied for function is_parish_admin",
+    });
+
+    expect(
+      spy.mock.calls[0]?.[0],
+      "bez komunikatu błędu wpis mówi wyłącznie, że coś padło — mniej niż nic, bo wygląda na diagnostykę",
+    ).toContain("permission denied for function is_parish_admin");
+  });
+
   it("identyfikatory wiersza przechodzą — bez nich log nie odpowiada na pierwsze pytanie", () => {
     const spy = przechwyc("error");
 

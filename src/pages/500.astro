@@ -1,0 +1,43 @@
+---
+import Layout from "@/layouts/Layout.astro";
+
+/**
+ * Strona dla nieobsłużonego wyjątku w SSR.
+ *
+ * Projekt nie miał własnej strony błędu — adapter pokazywał surowy ekran
+ * Cloudflare. Audyt obserwowalności (2026-12-22) ustalił przy okazji, że
+ * nieobsłużony wyjątek JEST widoczny w Workers Logs: to jedyna ścieżka,
+ * której kod systematycznie unikał, zamieniając awarie na przekierowania.
+ *
+ * Ta strona niczego nie loguje — wyjątek trafił do potoku, zanim ona powstała.
+ * Jej zadaniem jest wyłącznie to, żeby parafianin nie zobaczył komunikatu
+ * platformy i nie uznał, że zrobił coś źle.
+ *
+ * Odpowiedź 503, nie 500: awaria tej aplikacji jest z reguły przejściowa
+ * (baza, dostawca auth), a 503 niesie `Retry-After` i mówi wyszukiwarkom,
+ * żeby nie usuwały strony z indeksu.
+ */
+Astro.response.headers.set("Cache-Control", "no-store");
+Astro.response.headers.set("Retry-After", "60");
+---
+
+<Layout title="Chwilowa przerwa">
+  <div class="bg-cosmic flex min-h-screen w-full items-center justify-center px-4 py-12">
+    <div class="w-full max-w-md rounded-2xl border border-white/10 bg-white/5 p-8 text-center backdrop-blur-xl">
+      <p class="mb-4 text-4xl" aria-hidden="true">
+        ⚠️
+      </p>
+      <h1 class="text-parafia-300 mb-3 font-serif text-2xl font-bold">Chwilowa przerwa</h1>
+      <p class="mb-2 text-blue-100/80">Coś po naszej stronie przestało działać. Nie zrobiłeś nic źle.</p>
+      <p class="mb-6 text-sm text-blue-100/60">
+        Jeśli wysyłałeś zgłoszenie, sprawdź skrzynkę — mogło zostać zapisane mimo tego ekranu.
+      </p>
+      <a
+        href="/"
+        class="bg-parafia-300 text-parafia-tekst hover:bg-parafia-200 inline-block rounded-lg px-6 py-3 text-base font-semibold transition-colors"
+      >
+        Wróć na stronę główną
+      </a>
+    </div>
+  </div>
+</Layout>

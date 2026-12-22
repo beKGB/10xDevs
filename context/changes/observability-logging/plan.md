@@ -462,13 +462,13 @@ użytkownika zamiast w ścieżkę infrastruktury.
 ### Phase 3: Awaria przestaje udawać winę użytkownika
 
 #### Automated
-- [ ] 3.1 `npx astro check`, `npm run lint`, `npm run build` czysto
-- [ ] 3.2 `npm run test:e2e` — 18 testów przechodzi **bez zmian w asercjach**
-- [ ] 3.3 `/zgloszenie/status/nie-jest-uuid` zwraca 404, nie 500
+- [x] 3.1 `npx astro check`, `npm run lint`, `npm run build` czysto
+- [x] 3.2 `npm run test:e2e` — 18 testów przechodzi **bez zmian w asercjach**
+- [x] 3.3 `/zgloszenie/status/nie-jest-uuid` zwraca 404, nie 500
 
 #### Manual
-- [ ] 3.4 Strona błędu spójna wizualnie na 1280 i 390 px
-- [ ] 3.5 Panel przy odciętej bazie mówi o awarii, nie o braku uprawnień
+- [x] 3.4 Strona błędu spójna wizualnie na 1280 i 390 px
+- [x] 3.5 Panel przy odciętej bazie mówi o awarii, nie o braku uprawnień
 
 ### Phase 4: Osiem gałęzi, które porzucały obiekt błędu
 

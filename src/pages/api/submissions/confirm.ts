@@ -1,6 +1,8 @@
 import type { APIRoute } from "astro";
 import { z } from "zod";
 import { createClient } from "@/lib/supabase";
+import { errorFields, logFailure, logSuccess } from "@/lib/logging";
+import { serviceUnavailable } from "@/lib/http-errors";
 import type { FormErrorCode } from "@/lib/form-errors";
 
 export const prerender = false;
@@ -41,7 +43,9 @@ export const POST: APIRoute = async (context) => {
 
   const supabase = createClient(context.request.headers, context.cookies);
   if (!supabase) {
-    return context.redirect(`${backTo}?error=config_missing`);
+    // Brak klienta wylacza cala bramke potwierdzania. To awaria, nie blad
+    // parafianina — stad 503 zamiast komunikatu w formularzu.
+    return serviceUnavailable();
   }
 
   const result = (await supabase.rpc("confirm_submission", {
@@ -49,14 +53,38 @@ export const POST: APIRoute = async (context) => {
     code: parsed.data.code,
   })) as { data: string | null; error: unknown };
 
-  if (result.error || !result.data) {
-    return context.redirect(`${backTo}?error=confirm_failed`);
+  // Dwa rozne zdarzenia, dotad sklejone w jeden warunek.
+  if (result.error) {
+    logFailure("confirm", "rpc_failed", { ...errorFields(result.error), access_token: parsed.data.token });
+    return serviceUnavailable();
+  }
+
+  if (!result.data) {
+    // `confirm_submission` nigdy nie zwraca NULL ani pustego napisu — kazde
+    // trafienie tutaj to naruszenie kontraktu funkcji SQL, czyli osobna
+    // przyczyna niz blad wykonania.
+    logFailure("confirm", "rpc_contract_broken", { access_token: parsed.data.token });
+    return serviceUnavailable();
   }
 
   if (result.data !== "ok") {
-    const code = RPC_ERROR_CODES.find((known) => known === result.data) ?? "confirm_failed";
-    return context.redirect(`${backTo}?error=${code}`);
+    const znany = RPC_ERROR_CODES.find((known) => known === result.data);
+    if (!znany) {
+      // Jedyne miejsce, w ktorym rozjazd kontraktu SQL - TS jest jeszcze
+      // widoczny. Dotad nieznany kod byl po cichu podmieniany na
+      // `confirm_failed`, a wartosc z bazy ginela bezpowrotnie — nie dalo sie
+      // jej odtworzyc nawet po fakcie, bo nigdzie jej nie zapisywano.
+      logFailure("confirm", "rpc_unknown_code", {
+        rpc_result: result.data.slice(0, 60),
+        access_token: parsed.data.token,
+      });
+    }
+    return context.redirect(`${backTo}?error=${znany ?? "confirm_failed"}`);
   }
+
+  // Puls przeplywu. Bez zdarzen sukcesu spadek do zera jest nieodrozninalny
+  // od normalnego dnia bez ruchu.
+  logSuccess("confirm", "confirmed", { access_token: parsed.data.token });
 
   return context.redirect(`/zgloszenie/status/${parsed.data.token}?potwierdzone=1`);
 };

@@ -1,6 +1,8 @@
 import type { APIRoute } from "astro";
 import { z } from "zod";
 import { createClient } from "@/lib/supabase";
+import { errorFields, logFailure } from "@/lib/logging";
+import { serviceUnavailable } from "@/lib/http-errors";
 import { CATEGORY_IDS, findCategoryLabel } from "@/lib/categories";
 import { containsProfanity } from "@/lib/profanity";
 import { confirmationEmail, rejectionEmail, send } from "@/lib/email";
@@ -79,7 +81,11 @@ export const POST: APIRoute = async (context) => {
 
   const supabase = createClient(context.request.headers, context.cookies);
   if (!supabase) {
-    return backToForm(context, "config_missing");
+    // Brak sekretu to awaria infrastruktury, nie blad parafianina. Dotad
+    // wracal komunikat "Sprobuj ponownie za chwile" — obietnica, ktora przy
+    // skasowanym sekrecie nigdy sie nie spelni. `createClient` juz zalogowal
+    // przyczyne; tu zostaje kod odpowiedzi, ktory widac w metrykach.
+    return serviceUnavailable();
   }
 
   const email = parsed.data.email.toLowerCase();
@@ -118,13 +124,29 @@ export const POST: APIRoute = async (context) => {
   });
 
   if (error) {
-    // FR-005: wyzwalacz submissions_daily_limit zgłasza ten komunikat.
-    if (error.message.includes("daily_submission_limit_reached")) {
+    // Obiekt bledu byl dotad odczytywany wylacznie po to, by wybrac kod
+    // przekierowania, i porzucany — razem z `code`, `message` i `details`,
+    // czyli z tym, co odroznia naruszenie polityki od naruszenia ograniczenia.
+    logFailure("submission", "insert_failed", {
+      ...errorFields(error),
+      category_id: parsed.data.category_id,
+      access_token: accessToken,
+    });
+
+    // FR-005: wyzwalacz submissions_daily_limit zglasza blad z kodem P0001.
+    // Rozpoznanie po kodzie, nie po dopasowaniu podlancucha w komunikacie:
+    // zmiana formatu po stronie PostgREST przenosilaby wszystkie trafienia
+    // limitu do galezi "nie udalo sie zapisac" — niewidocznie, bo zadna
+    // z galezi nie logowala.
+    const toLimitDobowy =
+      (error as { code?: string }).code === "P0001" && error.message.includes("daily_submission_limit_reached");
+    if (toLimitDobowy) {
       return backToForm(context, "submission_daily_limit");
     }
-    return backToForm(context, "submission_save_failed");
-  }
 
+    // Awaria zapisu to infrastruktura — 503, zeby licznik Cloudflare ja widzial.
+    return serviceUnavailable();
+  }
   // FR-003: e-mail z treścią zgłoszenia i kodem.
   //
   // Nieudana wysyłka NIE wycofuje zapisu. Zgłoszenie zostaje w stanie
