@@ -228,9 +228,9 @@ Migracja wyłącznie podmienia dwie polityki; nie rusza danych, schematu ani upr
 
 #### Automated
 
-- [x] 1.1 Migracja stosuje się czysto do bazy testowej
-- [x] 1.2 Istniejące 8 testów e2e nadal przechodzi
-- [x] 1.3 `npm run lint` i `npx astro check` przechodzą
+- [x] 1.1 Migracja stosuje się czysto do bazy testowej — 7a8b1e1
+- [x] 1.2 Istniejące 8 testów e2e nadal przechodzi — 7a8b1e1
+- [x] 1.3 `npm run lint` i `npx astro check` przechodzą — 7a8b1e1
 
 #### Manual
 
