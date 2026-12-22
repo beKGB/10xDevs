@@ -187,5 +187,6 @@ Fundamenty poniżej zakładają, że to istnieje, i NIE budują tego ponownie.
 
 ## Done
 
+- **F-01: (foundation) nieudana wysyłka przestaje ginąć — jest odróżnialna od „nie było nic do wysłania" i da się ją zobaczyć po fakcie, bez zgadywania.** — Archived 2026-12-22 → `context/archive/2026-12-21-email-failure-visibility/`. Lesson: —.
 - **F-02: treść zgłoszenia staje się widoczna dla księdza dopiero po potwierdzeniu kodem; sprawy niepotwierdzonej nie da się też zamknąć jako obsłużonej.** — Archived 2026-12-22 → `context/archive/2026-12-22-unconfirmed-stays-private/`. Lesson: —.
 - **S-01: ksiądz może zawęzić listę do spraw pilnych albo nieobsłużonych i zmienić kolejność, zamiast przewijać wszystko od najnowszego.** — Archived 2026-12-21 → `context/archive/2026-12-17-priest-sorts-and-filters/`. Lesson: —.
