@@ -34,7 +34,7 @@ async function submitAndGetToken(page: Page, scenario: string): Promise<string> 
   await page.goto("/zgloszenie");
   await page.getByLabel(/adres e-mail/i).fill(email);
   await page.getByLabel(/rodzaj sprawy/i).selectOption(TEST_CATEGORY_ID);
-  await page.getByLabel(/tre[sś][cć] wiadomo[sś]ci/i).fill(testMessage(scenario));
+  await page.getByLabel(/tre[sś][cć] zg[lł]oszenia/i).fill(testMessage(scenario));
   await page.getByRole("button", { name: /wy[sś]lij zg[lł]oszenie/i }).click();
 
   await page.waitForURL(/\/zgloszenie\/wyslane/, { timeout: 20_000 });

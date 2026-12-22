@@ -14,7 +14,7 @@ const mailSent = emailFailureMessage(Astro.url.searchParams.get("mail")) === nul
       <div class="mb-4 text-5xl">🚫</div>
       <h1 class="mb-3 text-2xl font-bold">Zgłoszenie nie zostało wysłane</h1>
       <p class="mb-4 text-blue-100/80">
-        System uznał treść wiadomości za obraźliwą, więc nie przekazał jej księdzu.
+        System uznał treść zgłoszenia za obraźliwą, więc nie przekazał jej księdzu.
         {mailSent && <>Wysłaliśmy Ci o tym informację e-mailem.</>}
       </p>
       <p class="mb-6 text-sm text-blue-100/50">

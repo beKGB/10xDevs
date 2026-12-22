@@ -38,7 +38,7 @@ test("zgloszenie z aktywna sesja dociera do strony z tokenem", async ({ page, co
 
   await page.getByLabel(/adres e-mail/i).fill(email);
   await page.getByLabel(/rodzaj sprawy/i).selectOption(TEST_CATEGORY_ID);
-  await page.getByLabel(/tre[sś][cć] wiadomo[sś]ci/i).fill(testMessage("zgloszenie z aktywna sesja"));
+  await page.getByLabel(/tre[sś][cć] zg[lł]oszenia/i).fill(testMessage("zgloszenie z aktywna sesja"));
 
   await page.getByRole("button", { name: /wy[sś]lij zg[lł]oszenie/i }).click();
 

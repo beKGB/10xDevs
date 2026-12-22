@@ -15,8 +15,8 @@ const error = formErrorMessage(Astro.url.searchParams.get("error"));
 
       <h1 class="mb-3 text-3xl font-bold text-white sm:text-4xl">Napisz zgłoszenie do księdza</h1>
       <p class="mb-8 text-blue-100/70">
-        Treść Twojej wiadomości jest prywatna — nie zobaczy jej nikt poza księdzem. Po wysłaniu formularza otrzymasz
-        e-mail z kodem, którym potwierdzisz zgłoszenie.
+        Treść Twojego zgłoszenia jest prywatna — nie zobaczy jej nikt poza księdzem. Po wysłaniu formularza otrzymasz
+        e-mail z kodem, którym je potwierdzisz.
       </p>
 
       {error && (
@@ -92,7 +92,7 @@ const error = formErrorMessage(Astro.url.searchParams.get("error"));
 
         <div>
           <label for="message" class="mb-2 block text-sm font-medium text-white">
-            Treść wiadomości{" "}
+            Treść zgłoszenia{" "}
             <span class="text-red-300" aria-hidden="true">
               *
             </span>

@@ -27,7 +27,7 @@ test("anonimowe zgloszenie dociera do strony z tokenem", async ({ page }) => {
 
   await page.getByLabel(/adres e-mail/i).fill(uniqueEmail("anon"));
   await page.getByLabel(/rodzaj sprawy/i).selectOption(TEST_CATEGORY_ID);
-  await page.getByLabel(/tre[sś][cć] wiadomo[sś]ci/i).fill(testMessage("anonimowe zgloszenie"));
+  await page.getByLabel(/tre[sś][cć] zg[lł]oszenia/i).fill(testMessage("anonimowe zgloszenie"));
 
   await page.getByRole("button", { name: /wy[sś]lij zg[lł]oszenie/i }).click();
 
