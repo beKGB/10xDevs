@@ -421,8 +421,8 @@ Brak trwałych migracji bazy danych. Plan nie zmienia schematu, polityk ani upra
 
 #### Automated
 
-- [ ] 1.1 Job `smoke` zielony na pushu, z krokiem Playwright wykonanym po `npm run smoke`
-- [ ] 1.2 Test zalążkowy przechodzi w CI — anonimowe zgłoszenie dociera do strony z tokenem
+- [x] 1.1 Job `smoke` zielony na pushu, z krokiem Playwright wykonanym po `npm run smoke` — 788fe32
+- [x] 1.2 Test zalążkowy przechodzi w CI — anonimowe zgłoszenie dociera do strony z tokenem — 788fe32
 - [x] 1.3 `npm run lint` i `npx astro check` przechodzą — ed3c8a0
 - [x] 1.4 `npm run test` nadal przechodzi — konfiguracja Vitest nie zbiera plików z `tests/e2e/` — ed3c8a0
 - [x] 1.5 Bezpiecznik przerywa przebieg, gdy cel nie jest na liście dozwolonych — w szczególności przy adresie produkcyjnym — ed3c8a0
