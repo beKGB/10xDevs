@@ -1,10 +1,10 @@
 ---
 change_id: urgent-notification-throttled
 title: Powiadomienie o sprawie pilnej, najwyżej raz dziennie
-status: blocked
+status: archived
 created: 2026-12-22
 updated: 2026-12-22
-archived_at: null
+archived_at: 2026-12-22T15:41:03Z
 ---
 
 ## Notes
