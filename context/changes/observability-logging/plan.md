@@ -453,11 +453,11 @@ użytkownika zamiast w ścieżkę infrastruktury.
 ### Phase 2: Cztery miejsca, gdzie `error` nie jest destrukturyzowany
 
 #### Automated
-- [ ] 2.1 `npx astro check`, `npm run lint`, `npm run build` czysto
-- [ ] 2.2 `npm run test:e2e` — 18 testów przechodzi
+- [x] 2.1 `npx astro check`, `npm run lint`, `npm run build` czysto
+- [x] 2.2 `npm run test:e2e` — 18 testów przechodzi
 
 #### Manual
-- [ ] 2.3 Wylogowanie kasuje ciasteczko także przy odciętej bazie
+- [x] 2.3 Wylogowanie kasuje ciasteczko także przy odciętej bazie
 
 ### Phase 3: Awaria przestaje udawać winę użytkownika
 

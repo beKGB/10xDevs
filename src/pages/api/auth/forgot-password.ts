@@ -1,6 +1,7 @@
 import type { APIRoute } from "astro";
 import { z } from "zod";
 import { createClient } from "@/lib/supabase";
+import { errorFields, logFailure } from "@/lib/logging";
 
 export const prerender = false;
 
@@ -27,11 +28,24 @@ export const POST: APIRoute = async (context) => {
     return context.redirect("/auth/forgot-password?error=config_missing");
   }
 
-  await supabase.auth.resetPasswordForEmail(parsed.data.email, {
+  const { error } = await supabase.auth.resetPasswordForEmail(parsed.data.email, {
     redirectTo: new URL("/auth/reset-password", context.url.origin).toString(),
   });
 
-  // Zawsze ten sam wynik, niezależnie od tego, czy konto istnieje — inaczej
-  // formularz stałby się narzędziem do sprawdzania, kto ma konto w systemie.
+  if (error) {
+    // Wynik tego wywolania nie byl dotad w ogole odczytywany. Wylaczony mailer
+    // Supabase, przekroczony limit wysylek albo `redirectTo` spoza listy
+    // dozwolonych adresow projektu dawaly ekran "link jest juz w drodze"
+    // i cisze. To jedyna sciezka odzyskania jedynego konta administratora.
+    //
+    // Adres e-mail do logu nie trafia — modul logujacy i tak by go wyciał,
+    // ale nie przekazujemy go nawet do wyciecia.
+    logFailure("auth", "reset_email_failed", errorFields(error));
+  }
+
+  // Zawsze ten sam wynik, niezaleznie od tego, czy konto istnieje ORAZ czy
+  // wysylka sie powiodla — inaczej formularz stalby sie narzedziem do
+  // sprawdzania, kto ma konto w systemie. Odpowiedz dla uzytkownika i sygnal
+  // dla operatora sa tu swiadomie rozdzielone.
   return context.redirect("/auth/forgot-password?sent=1");
 };

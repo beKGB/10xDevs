@@ -3,6 +3,7 @@ import { Church } from "lucide-react";
 
 import Layout from "@/layouts/Layout.astro";
 import { createClient } from "@/lib/supabase";
+import { errorFields, logFailure } from "@/lib/logging";
 import { CATEGORY_GROUPS, findCategoryLabel } from "@/lib/categories";
 import { HANDLING_NOTE_MAX_LENGTH } from "@/lib/handling-note";
 import { formErrorMessage } from "@/lib/form-errors";
@@ -63,6 +64,17 @@ if (supabase) {
   // Zapytanie o listę nadal leci równolegle ze sprawdzeniem uprawnień.
   const [adminCheck, rows] = await Promise.all([supabase.rpc("is_parish_admin"), sorted]);
 
+  // `adminCheck.error` nie byl czytany NIGDZIE. Padniety RPC dawal
+  // `data === null` -> `isAdmin = false` -> ramka "To konto nie ma uprawnien
+  // do zgloszen". Awaria infrastruktury renderowala sie jako zarzut wobec
+  // konta ksiedza — a poniewaz nic nie trafialo do logu, jedynym kanalem
+  // diagnostycznym bylo jego zgloszenie, niosace falszywa przyczyne.
+  //
+  // Trzeci stan obok `true`/`false`: blad RPC to awaria, nie brak uprawnien.
+  if (adminCheck.error) {
+    logFailure("dashboard", "admin_check_failed", errorFields(adminCheck.error));
+    loadError = "Nie udało się połączyć z bazą danych.";
+  }
   isAdmin = adminCheck.data === true;
   if (rows.error) {
     // Surowy komunikat z PostgREST trafiał tu wprost na ekran — potrafi zawierać
@@ -70,9 +82,10 @@ if (supabase) {
     // table submissions"). Z awarii nie powinno dać się odczytać, na czym stoi
     // aplikacja, więc ksiądz dostaje zdanie, a szczegół zostaje po stronie serwera.
     //
-    // Szczegół obecnie nigdzie nie trafia: projekt nie ma jeszcze warstwy
-    // logowania, a wymyślanie jej tutaj wyprzedziłoby F-01 (`email-failure-visibility`),
-    // który ma tę konwencję ustalić. Do podjęcia razem z tamtym wycinkiem.
+    // Szczegół trafia do Workers Logs, nie na ekran — konwencja ustalona
+    // w `src/lib/logging.ts`. Maskowanie wobec księdza zostaje; rozdzielamy
+    // odpowiedź dla człowieka od sygnału dla operatora.
+    logFailure("dashboard", "list_query_failed", errorFields(rows.error));
     loadError = "Nie udało się połączyć z bazą danych.";
   } else {
     // Typ bierze się z deklaracji `submissions` wyżej, nie z wnioskowania —
