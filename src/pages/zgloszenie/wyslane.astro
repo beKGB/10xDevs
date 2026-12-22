@@ -35,7 +35,7 @@ const statusUrl = token ? new URL(`/zgloszenie/status/${token}`, Astro.url.origi
           {token && (
             <a
               href={`/zgloszenie/potwierdz/${token}`}
-              class="mb-6 inline-block rounded-lg bg-purple-600 px-6 py-3 text-base font-medium text-white transition-colors hover:bg-purple-500"
+              class="mb-6 inline-block rounded-lg bg-parafia-300 px-6 py-3 text-base font-medium text-parafia-tekst transition-colors hover:bg-parafia-200"
             >
               Wpisz kod z e-maila
             </a>
@@ -51,14 +51,14 @@ const statusUrl = token ? new URL(`/zgloszenie/status/${token}`, Astro.url.origi
           </p>
           <a
             href={`/zgloszenie/status/${token}`}
-            class="block rounded-lg bg-black/30 px-3 py-2 font-mono text-xs break-all text-purple-200 hover:text-purple-100"
+            class="block rounded-lg bg-black/30 px-3 py-2 font-mono text-xs break-all text-parafia-200 hover:text-parafia-100"
           >
             {statusUrl}
           </a>
         </div>
       )}
 
-      <a href="/" class="text-sm text-purple-300 hover:underline">
+      <a href="/" class="inline-block py-3 text-sm text-parafia-300 hover:underline">
         Wróć na stronę główną
       </a>
     </div>

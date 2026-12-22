@@ -122,6 +122,26 @@
   --color-sidebar-ring: var(--sidebar-ring);
 }
 
+/*
+ * Paleta akcentu. Do 2026-12-22 cała aplikacja używała fioletu ze startera;
+ * strona główna dostała wtedy sakralne złoto i powstał rozjazd — parafianin
+ * klikał złoty przycisk i lądował na fioletowym formularzu.
+ *
+ * Kolory żyją tutaj, a nie jako `bg-[#e2c069]` rozsiane po dwudziestu plikach,
+ * bo następna zmiana odcienia ma być jedną linijką, a nie kolejnym przelotem
+ * po repozytorium. Skala naśladuje skalę Tailwinda: niższy numer = jaśniejszy.
+ */
+@theme {
+  --color-parafia-100: #f7ecc9;
+  --color-parafia-200: #f2dda2;
+  --color-parafia-300: #e2c069;
+  --color-parafia-400: #d4af37;
+  --color-parafia-500: #c9a227;
+  --color-parafia-600: #b8901f;
+  /* Tekst na złotym tle — brąz, nie czerń, żeby przycisk nie wyglądał na wyłączony. */
+  --color-parafia-tekst: #2a1f05;
+}
+
 @utility bg-cosmic {
   background-image: linear-gradient(to bottom, #0a0e1a, #0f1529, #0a0e1a);
 }

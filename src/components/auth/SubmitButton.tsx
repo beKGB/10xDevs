@@ -15,7 +15,7 @@ export function SubmitButton({ pendingText, icon, children }: SubmitButtonProps)
     <Button
       type="submit"
       disabled={pending}
-      className="w-full rounded-lg bg-purple-600 px-4 py-2 font-medium text-white transition-colors hover:bg-purple-500"
+      className="bg-parafia-300 text-parafia-tekst hover:bg-parafia-200 w-full rounded-lg px-4 py-3 font-medium transition-colors"
     >
       {pending ? (
         <span className="flex items-center gap-2">

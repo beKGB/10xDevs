@@ -37,12 +37,12 @@ const error = formErrorMessage(Astro.url.searchParams.get("error"));
             maxlength="6"
             autocomplete="one-time-code"
             placeholder="000000"
-            class="w-full rounded-lg border border-white/15 bg-white/5 px-4 py-3 text-center font-mono text-2xl tracking-[0.4em] text-white placeholder:text-blue-100/30 focus:border-purple-400 focus:outline-none"
+            class="w-full rounded-lg border border-white/15 bg-white/5 px-4 py-3 text-center font-mono text-2xl tracking-[0.4em] text-white placeholder:text-blue-100/30 focus:border-parafia-300 focus:outline-none"
           />
         </div>
         <button
           type="submit"
-          class="w-full rounded-lg bg-purple-600 px-6 py-3 text-base font-medium text-white transition-colors hover:bg-purple-500"
+          class="w-full rounded-lg bg-parafia-300 px-6 py-3 text-base font-medium text-parafia-tekst transition-colors hover:bg-parafia-200"
         >
           Potwierdź
         </button>
@@ -51,7 +51,10 @@ const error = formErrorMessage(Astro.url.searchParams.get("error"));
       <p class="mt-6 text-center text-xs text-blue-100/50">
         Kod jest ważny 30 minut. Jeśli minął, wyślij zgłoszenie jeszcze raz.
       </p>
-      <a href={`/zgloszenie/status/${token}`} class="mt-4 block text-center text-sm text-purple-300 hover:underline">
+      <a
+        href={`/zgloszenie/status/${token}`}
+        class="mt-4 block py-3 text-center text-sm text-parafia-300 hover:underline"
+      >
         Sprawdź status sprawy
       </a>
     </div>

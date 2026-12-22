@@ -165,7 +165,7 @@ const statusOptions = FILTERABLE_STATUSES.map((value) => [value, statusLabels[va
               <select
                 id="filter-status"
                 name="status"
-                class="w-full rounded-lg border border-white/15 bg-white/5 px-3 py-2 text-sm text-white focus:border-purple-400 focus:outline-none"
+                class="w-full rounded-lg border border-white/15 bg-white/5 px-3 py-2 text-sm text-white focus:border-parafia-300 focus:outline-none"
               >
                 <option value="" selected={filters.status === null}>
                   Dowolny
@@ -185,7 +185,7 @@ const statusOptions = FILTERABLE_STATUSES.map((value) => [value, statusLabels[va
               <select
                 id="filter-urgent"
                 name="urgent"
-                class="w-full rounded-lg border border-white/15 bg-white/5 px-3 py-2 text-sm text-white focus:border-purple-400 focus:outline-none"
+                class="w-full rounded-lg border border-white/15 bg-white/5 px-3 py-2 text-sm text-white focus:border-parafia-300 focus:outline-none"
               >
                 <option value="" selected={filters.urgent === null}>
                   Dowolna
@@ -206,7 +206,7 @@ const statusOptions = FILTERABLE_STATUSES.map((value) => [value, statusLabels[va
               <select
                 id="filter-category"
                 name="category"
-                class="w-full rounded-lg border border-white/15 bg-white/5 px-3 py-2 text-sm text-white focus:border-purple-400 focus:outline-none"
+                class="w-full rounded-lg border border-white/15 bg-white/5 px-3 py-2 text-sm text-white focus:border-parafia-300 focus:outline-none"
               >
                 <option value="" selected={filters.category === null}>
                   Dowolny
@@ -230,7 +230,7 @@ const statusOptions = FILTERABLE_STATUSES.map((value) => [value, statusLabels[va
               <select
                 id="filter-sort"
                 name="sort"
-                class="w-full rounded-lg border border-white/15 bg-white/5 px-3 py-2 text-sm text-white focus:border-purple-400 focus:outline-none"
+                class="w-full rounded-lg border border-white/15 bg-white/5 px-3 py-2 text-sm text-white focus:border-parafia-300 focus:outline-none"
               >
                 <option value="newest" selected={filters.sort === "newest"}>
                   Najnowsze
@@ -251,7 +251,7 @@ const statusOptions = FILTERABLE_STATUSES.map((value) => [value, statusLabels[va
                 zapytanie do bazy zamiast trzech. */}
             <button
               type="submit"
-              class="rounded-lg border border-purple-400/30 bg-purple-500/20 px-4 py-2 text-sm font-medium text-purple-100 transition-colors hover:bg-purple-500/30"
+              class="rounded-lg border border-parafia-300/30 bg-parafia-300/15 px-4 py-2 text-sm font-medium text-parafia-100 transition-colors hover:bg-parafia-300/25"
             >
               Pokaż
             </button>
@@ -340,7 +340,7 @@ const statusOptions = FILTERABLE_STATUSES.map((value) => [value, statusLabels[va
                     name="handling_note"
                     rows="2"
                     maxlength={HANDLING_NOTE_MAX_LENGTH}
-                    class="w-full rounded-lg border border-white/15 bg-white/5 px-3 py-2 text-sm text-white placeholder:text-blue-100/40 focus:border-purple-400 focus:outline-none"
+                    class="w-full rounded-lg border border-white/15 bg-white/5 px-3 py-2 text-sm text-white placeholder:text-blue-100/40 focus:border-parafia-300 focus:outline-none"
                     placeholder="Co zrobiłeś ze sprawą? Można zostawić puste."
                   >{submission.handling_note ?? ""}</textarea>
                   {/* „Zapisz notatkę" stoi pierwszy, żeby domyślnym wyborem przeglądarki

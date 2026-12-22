@@ -9,7 +9,7 @@ const error = formErrorMessage(Astro.url.searchParams.get("error"));
 <Layout title="Napisz zgłoszenie do księdza">
   <div class="bg-cosmic min-h-screen w-full px-4 py-12 sm:py-16">
     <div class="mx-auto w-full max-w-2xl">
-      <a href="/" class="mb-8 inline-block text-sm text-purple-300 hover:underline">
+      <a href="/" class="mb-8 inline-block py-3 text-sm text-parafia-300 hover:underline">
         ← Wróć na stronę główną
       </a>
 
@@ -39,7 +39,7 @@ const error = formErrorMessage(Astro.url.searchParams.get("error"));
             name="email"
             required
             autocomplete="email"
-            class="w-full rounded-lg border border-white/15 bg-white/5 px-4 py-3 text-white placeholder:text-blue-100/40 focus:border-purple-400 focus:outline-none"
+            class="w-full rounded-lg border border-white/15 bg-white/5 px-4 py-3 text-white placeholder:text-blue-100/40 focus:border-parafia-300 focus:outline-none"
             placeholder="jan.kowalski@example.com"
           />
           <p class="mt-2 text-xs text-blue-100/50">
@@ -56,7 +56,7 @@ const error = formErrorMessage(Astro.url.searchParams.get("error"));
             id="full_name"
             name="full_name"
             autocomplete="name"
-            class="w-full rounded-lg border border-white/15 bg-white/5 px-4 py-3 text-white placeholder:text-blue-100/40 focus:border-purple-400 focus:outline-none"
+            class="w-full rounded-lg border border-white/15 bg-white/5 px-4 py-3 text-white placeholder:text-blue-100/40 focus:border-parafia-300 focus:outline-none"
             placeholder="Możesz napisać anonimowo"
           />
         </div>
@@ -72,7 +72,7 @@ const error = formErrorMessage(Astro.url.searchParams.get("error"));
             id="category_id"
             name="category_id"
             required
-            class="w-full rounded-lg border border-white/15 bg-white/5 px-4 py-3 text-white focus:border-purple-400 focus:outline-none"
+            class="w-full rounded-lg border border-white/15 bg-white/5 px-4 py-3 text-white focus:border-parafia-300 focus:outline-none"
           >
             <option value="" selected disabled>
               — wybierz z listy —
@@ -104,7 +104,7 @@ const error = formErrorMessage(Astro.url.searchParams.get("error"));
             rows="7"
             minlength="10"
             maxlength="5000"
-            class="w-full rounded-lg border border-white/15 bg-white/5 px-4 py-3 text-white placeholder:text-blue-100/40 focus:border-purple-400 focus:outline-none"
+            class="w-full rounded-lg border border-white/15 bg-white/5 px-4 py-3 text-white placeholder:text-blue-100/40 focus:border-parafia-300 focus:outline-none"
             placeholder="Opisz swoją sprawę własnymi słowami."
           ></textarea>
         </div>
@@ -114,7 +114,7 @@ const error = formErrorMessage(Astro.url.searchParams.get("error"));
             type="checkbox"
             id="is_urgent"
             name="is_urgent"
-            class="mt-1 h-4 w-4 shrink-0 rounded border-white/30 bg-white/10"
+            class="mt-0.5 h-6 w-6 shrink-0 rounded border-white/30 bg-white/10"
           />
           <label for="is_urgent" class="text-sm text-blue-100/80">
             <span class="font-medium text-white">Sprawa jest pilna</span>
@@ -126,7 +126,7 @@ const error = formErrorMessage(Astro.url.searchParams.get("error"));
 
         <button
           type="submit"
-          class="w-full rounded-lg bg-purple-600 px-6 py-3 text-base font-medium text-white transition-colors hover:bg-purple-500"
+          class="w-full rounded-lg bg-parafia-300 px-6 py-3 text-base font-medium text-parafia-tekst transition-colors hover:bg-parafia-200"
         >
           Wyślij zgłoszenie
         </button>
