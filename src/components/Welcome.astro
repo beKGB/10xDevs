@@ -89,7 +89,12 @@ const kroki = [
         prywatna i nie zobaczy jej nikt poza nim.
       </p>
 
-      <!-- FR-001: wyraźny link tekstowy do formularza, nie tylko ikona -->
+      <!--
+        FR-001 wymaga wyraźnego linku TEKSTOWEGO do formularza, nie samej ikony.
+        Spełnia go sam przycisk: niesie pełnowymiarowy tekst, a koperta jest przy
+        nim tylko ozdobą (`aria-hidden`). Drugi link pod spodem prowadził pod ten
+        sam adres i został wyłączony 2026-12-22 jako dubel.
+      -->
       <div class="flex flex-col items-center gap-3">
         <a
           href="/zgloszenie"
@@ -110,11 +115,18 @@ const kroki = [
             <rect width="20" height="16" x="2" y="4" rx="2"></rect>
             <path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"></path>
           </svg>
-          Napisz wiadomość do księdza
+          Napisz zgłoszenie do księdza
         </a>
-        <a href="/zgloszenie" class="text-sm text-amber-200/80 underline hover:text-amber-100">
-          Przejdź do formularza zgłoszenia
-        </a>
+        {/*
+            Wyłączony 2026-12-22 — prowadził pod `/zgloszenie`, czyli dokładnie
+            tam co przycisk wyżej. Komentarz w nawiasach klamrowych, a nie `<!-- -->`,
+            bo komentarz HTML w pliku `.astro` trafia do źródła strony — martwy
+            odnośnik nie ma po co jechać do przeglądarki.
+
+            <a href="/zgloszenie" class="text-sm text-amber-200/80 underline hover:text-amber-100">
+              Przejdź do formularza zgłoszenia
+            </a>
+          */}
       </div>
     </div>
   </div>
