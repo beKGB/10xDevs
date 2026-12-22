@@ -444,7 +444,7 @@ Brak trwałych migracji bazy danych. Plan nie zmienia schematu, polityk ani upra
 
 #### Manual
 
-- [x] 2.3 Na gałęzi jednorazowej: usunięcie polityki `authenticated_insert_submissions` zapala wyłącznie test z sesją, a test anonimowy zostaje zielony
+- [x] 2.3 Na gałęzi jednorazowej: usunięcie polityki `authenticated_insert_submissions` zapala wyłącznie test z sesją, a test anonimowy zostaje zielony — f0de50a
 
 ### Phase 3: Ryzyko #2 — kod błędny, wygasły i poprawny
 
@@ -455,15 +455,15 @@ Brak trwałych migracji bazy danych. Plan nie zmienia schematu, polityk ani upra
 
 #### Manual
 
-- [x] 3.3 Na gałęzi jednorazowej: usunięcie warunku wygaśnięcia z `confirm_submission` zapala test wygaśnięcia, a pozostałe zostają zielone
+- [x] 3.3 Na gałęzi jednorazowej: usunięcie warunku wygaśnięcia z `confirm_submission` zapala test wygaśnięcia, a pozostałe zostają zielone — f0de50a
 
 ### Phase 4: Domknięcie bramek i cookbook
 
 #### Automated
 
-- [x] 4.1 Job `ci` wykonuje `npm run test` i jest zielony
-- [x] 4.2 Wszystkie trzy joby CI zielone na pushu
+- [x] 4.1 Job `ci` wykonuje `npm run test` i jest zielony — f0de50a
+- [x] 4.2 Wszystkie trzy joby CI zielone na pushu — f0de50a
 
 #### Manual
 
-- [x] 4.3 §6 planu testów nie zawiera już `TBD` dla wzorców dostarczonych przez Fazy 1–3
+- [x] 4.3 §6 planu testów nie zawiera już `TBD` dla wzorców dostarczonych przez Fazy 1–3 — f0de50a
