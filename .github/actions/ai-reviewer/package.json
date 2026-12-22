@@ -1,0 +1,24 @@
+{
+  "name": "@parafia/ai-reviewer",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Agent recenzujący pull requesty — sześć ocen, wiążący werdykt, podsumowanie w Markdown.",
+  "scripts": {
+    "review": "tsx src/review.ts",
+    "build": "esbuild src/review.ts --bundle --platform=node --target=node24 --format=esm --outfile=dist/review.js --banner:js=\"import{createRequire}from'node:module';const require=createRequire(import.meta.url);\"",
+    "typecheck": "tsc --noEmit",
+    "test": "node --test --import tsx test/*.test.ts"
+  },
+  "dependencies": {
+    "@openrouter/ai-sdk-provider": "^3.1.0",
+    "ai": "^7.1.18",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@types/node": "^24.10.1",
+    "esbuild": "^0.28.2",
+    "tsx": "^4.23.16",
+    "typescript": "^6.0.3"
+  }
+}

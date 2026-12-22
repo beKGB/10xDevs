@@ -97,9 +97,23 @@ const loggingModuleConfig = defineConfig({
 // Lintowanie cudzego narzędzia nic nie wnosi, a psułoby CI przy każdym `10x-cli sync`.
 const vendoredIgnores = defineConfig({ ignores: [".claude/**"] });
 
+// Agent recenzujący to osobny pakiet (własny package.json, lockfile i tsconfig),
+// który tylko mieszka w tym repozytorium — GitHub wymaga, żeby lokalna akcja leżała
+// pod .github/actions/. Nie należy do tsconfig.json aplikacji, więc reguły typowane
+// wywracają się na nim tak samo jak na wendorowanych skillach. Ma własną bramkę:
+// job `reviewer` w ci.yml uruchamia jego `typecheck`, `test` i sprawdza, czy
+// zacommitowany bundle zgadza się ze źródłem.
+//
+// `dist/` jest tu wymieniony osobno, bo .gitignore go odignorowuje (bundle musi być
+// w repo) — bez tego `eslint .` próbowałby zlintować 1,8 MB wygenerowanego kodu.
+const reviewerPackageIgnores = defineConfig({
+  ignores: [".github/actions/ai-reviewer/**", ".github/actions/ai-reviewer/dist/**"],
+});
+
 export default defineConfig(
   includeIgnoreFile(gitignorePath),
   vendoredIgnores,
+  reviewerPackageIgnores,
   baseConfig,
   reactConfig,
   eslintPluginAstro.configs["flat/recommended"],

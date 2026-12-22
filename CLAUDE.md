@@ -92,3 +92,14 @@ These two sit in `dependencies` even though no source file imports them. They ar
 ### CI
 
 GitHub Actions workflow (`.github/workflows/ci.yml`) runs `npm audit` (high+), lint, type-check, and build on every push and PR to master, plus a separate smoke job against a local Supabase + production preview. Requires `SUPABASE_URL` and `SUPABASE_KEY` repository secrets for the build step.
+
+#### Second package in this repo: `.github/actions/ai-reviewer/`
+
+The AI code reviewer is a **separate npm package** with its own `package.json`, lockfile, `tsconfig.json` and tests. The root `npm ci`, `npm run lint` and `npx astro check` do not touch it — ESLint ignores the directory, and the `reviewer` job in `ci.yml` is its gate (`npm run typecheck`, `npm test`, plus a rebuild that fails if the committed bundle drifted from `src/`).
+
+It lives under `.github/actions/` because GitHub requires a local action to; moving it to a dedicated repository is a directory move, not a rewrite.
+
+- **`dist/review.js` is committed on purpose.** GitHub runs a local action straight from the tree — no install step, no build step before `runs.steps`. `.gitignore` carries an explicit exception for it. **After changing anything under `src/`, run `npm run build` in that directory and commit the result**, or CI fails and PRs keep reviewing with stale code.
+- **`src/review-schema.ts` is the only output contract.** The CI gate reads `verdict`, the PR comment reads `summary`, the promptfoo evals read the six scores. Change it and all three move together.
+- **Secret:** `LLM_PROVIDER_API_KEY` (OpenRouter). `.github/workflows/review.yml` reviews every PR to `main` and fails the check on a `fail` verdict.
+- Working inside that package: `cd .github/actions/ai-reviewer` first — it has its own `npm test` (node:test + tsx, no network) and `npm run review` for a local run against a diff file.

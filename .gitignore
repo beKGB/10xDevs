@@ -1,6 +1,13 @@
 # build output
 dist/
 
+# Wyjatek: bundle agenta recenzujacego JEST artefaktem repozytorium.
+# GitHub uruchamia lokalne akcje prosto z drzewa — nie ma kroku instalacji
+# ani budowania przed `runs.steps`, wiec dist/review.js musi byc zacommitowany.
+# Job `reviewer` w ci.yml pilnuje, zeby nie rozjechal sie ze zrodlem.
+!.github/actions/ai-reviewer/dist/
+!.github/actions/ai-reviewer/dist/**
+
 # generated types
 .astro/
 
