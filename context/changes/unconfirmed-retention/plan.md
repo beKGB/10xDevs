@@ -313,11 +313,17 @@ jest zapisane w `change.md` tej zmiany jako procedura operacyjna.
 - `npm run test:e2e` przechodzi w całości, bez zmiany asercji
 - `npm run lint`, `npx astro check` i `npm run build` czyste
 
+Dwa dalsze kryteria automatyczne, po zielonych powyższych: obie migracje zaaplikowane
+na **produkcję** i `select jobname, schedule, active from cron.job` potwierdzające tam jedno
+aktywne zadanie. Użytkownik upoważnił do tego agenta osobno 2026-12-23 (zapis w `change.md`);
+pierwotnie były to kroki ręczne. Przed migracją harmonogramu agent raportuje licznik wierszy,
+które znikną przy pierwszym przebiegu.
+
 #### Manual Verification
 
-- Obie migracje zaaplikowane na **produkcję** (wymaga hasła produkcyjnego — krok człowieka;
-  agent ma zgodę wyłącznie na `parish-test`)
-- `select jobname, schedule, active from cron.job` na produkcji pokazuje jedno aktywne zadanie
+Zostają dwa, i obie z przyczyny technicznej, nie uprawnieniowej — wymagają upływu pełnej
+godziny, a tyle przebieg nie trwa:
+
 - Po pełnej godzinie `select status, return_message, start_time from cron.job_run_details
   where jobname = 'purge-unconfirmed-submissions' order by start_time desc limit 3` pokazuje
   przebieg ze statusem `succeeded`
@@ -423,8 +429,8 @@ na planie darmowym nie ma przywracania do punktu w czasie.
 
 #### Automated
 
-- [x] 2.1 `npm run test:e2e` przechodzi w całości bez zmiany asercji
-- [x] 2.2 `npm run lint` i `npx astro check` czyste
+- [x] 2.1 `npm run test:e2e` przechodzi w całości bez zmiany asercji — 034decc
+- [x] 2.2 `npm run lint` i `npx astro check` czyste — 034decc
 
 #### Manual
 
@@ -435,14 +441,14 @@ na planie darmowym nie ma przywracania do punktu w czasie.
 
 #### Automated
 
-- [ ] 3.1 Migracja harmonogramu zaaplikowana na `parish-test` bez błędu
-- [ ] 3.2 Ponowne zastosowanie migracji nie tworzy drugiego zadania w `cron.job`
-- [ ] 3.3 `npm run test:e2e` przechodzi w całości bez zmiany asercji
-- [ ] 3.4 `npm run lint`, `npx astro check` i `npm run build` czyste
+- [x] 3.1 Migracja harmonogramu zaaplikowana na `parish-test` bez błędu
+- [x] 3.2 Ponowne zastosowanie migracji nie tworzy drugiego zadania w `cron.job`
+- [x] 3.3 `npm run test:e2e` przechodzi w całości bez zmiany asercji
+- [x] 3.4 `npm run lint`, `npx astro check` i `npm run build` czyste
+- [ ] 3.5 Obie migracje zaaplikowane na produkcję
+- [ ] 3.6 Zadanie aktywne na produkcji
 
 #### Manual
 
-- [ ] 3.5 Obie migracje zaaplikowane na produkcję (hasło produkcyjne — krok człowieka)
-- [ ] 3.6 Zadanie aktywne na produkcji
-- [ ] 3.7 `cron.job_run_details` pokazuje przebieg ze statusem `succeeded`
+- [ ] 3.7 `cron.job_run_details` na produkcji pokazuje przebieg ze statusem `succeeded`
 - [ ] 3.8 Zapytanie kontrolne zwraca `0` na produkcji
