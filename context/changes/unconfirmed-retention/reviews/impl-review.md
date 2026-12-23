@@ -5,8 +5,8 @@
 - **Scope**: Full plan
 - **Reviewed phases**: 1, 2, 3
 - **Date**: 2026-12-23
-- **Verdict**: APPROVED (wyjsciowo NEEDS ATTENTION; wszystkie 7 ustalen rozstrzygniete 2026-12-23)
-- **Findings**: 0 critical, 2 warnings, 5 observations
+- **Verdict**: APPROVED (wyjsciowo NEEDS ATTENTION; wszystkie 8 ustalen rozstrzygniete 2026-12-23)
+- **Findings**: 0 critical, 3 warnings, 5 observations (F8 zgloszone przez uzytkownika podczas triage)
 
 ## Verdicts
 
@@ -152,6 +152,31 @@ Progress zamknięte, przy czterech ręcznych zapisane, kto je sprawdził.
   po sobie zgłoszeń. Oba w konwencji sąsiadów, oba wołane wyłącznie z testów.
 - **Fix**: Bez zmian; dopisać do planu jako zakres dodany w trakcie.
 - **Decision**: FIXED — oba pomocniki dopisane do planu jako zakres dodany w trakcie
+
+### F8 — Limit dobowy nigdzie nie jest zapowiedziany, a komunikat po jego przekroczeniu kłamie
+
+- **Severity**: ⚠️ WARNING
+- **Impact**: 🔎 MEDIUM — real tradeoff; pause to reason through it
+- **Dimension**: Architecture
+- **Location**: src/lib/form-errors.ts:43, src/pages/zgloszenie.astro:45
+- **Detail**: Zgłoszone przez użytkownika podczas triage, po F4 — ten sam wzorzec, tylko
+  starszy. Dwie rzeczy naraz:
+  1. **Reguła nigdzie nie jest zapowiedziana.** `grep` po `zgloszenie.astro`
+     i `Welcome.astro` nie znajduje ani słowa o limicie; parafianin dowiaduje się o nim
+     dopiero wtedy, gdy zostanie zablokowany.
+  2. **Komunikat po przekroczeniu jest nieprawdziwy, z dwóch niezależnych powodów.**
+     Brzmiał „Kolejne będzie można wysłać **jutro**", a okno wyzwalacza jest przesuwne
+     i 24-godzinne (`created_at >= now() - interval '1 day'`, `20261217122000:22-25`), nie
+     kalendarzowe — kto wyczerpał limit o 23:50, odzyska miejsce następnego dnia o 23:50.
+     To rozbieżność **D-05** z `context/domain/domain-distillation.md`, wykryta dzień
+     wcześniej i nigdy nienaprawiona. Retencja z tej zmiany pogorszyła sprawę: dla zgłoszeń
+     niepotwierdzonych wiersz znika po 12 h, więc miejsce wraca wcześniej i „jutro" myli
+     teraz w obie strony naraz.
+- **Fix**: (a) jedno zdanie pod polem e-mail zapowiadające regułę; (b) komunikat bez słowa
+  „jutro" — „gdy od najstarszego z nich minie 24 godziny". Świadomie **nie** obiecujemy
+  krótszego terminu dla niepotwierdzonych, choć bywa 12 h: lepiej, żeby parafianin spróbował
+  przed czasem i mu się udało, niż żeby czekał na termin, którego nie umiemy dotrzymać.
+- **Decision**: FIXED — oba punkty; komentarz w `form-errors.ts` zakazuje wrócenia do „jutro"
 
 ## Uwaga o zakresie recenzji
 

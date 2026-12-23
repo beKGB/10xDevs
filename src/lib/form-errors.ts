@@ -39,8 +39,23 @@ const FORM_ERROR_MESSAGES = {
   submission_category_invalid: "Wybierz rodzaj sprawy z listy",
   submission_message_too_short: "Opisz sprawę w co najmniej 10 znakach",
   submission_message_too_long: "Wiadomość jest za długa — zmieść się w 5000 znakach",
-  /** FR-005: wyzwalacz submissions_daily_limit. */
-  submission_daily_limit: "Z tego adresu e-mail wysłano już dziś 3 zgłoszenia. Kolejne będzie można wysłać jutro.",
+  /**
+   * FR-005: wyzwalacz submissions_daily_limit.
+   *
+   * NIE pisz tu „jutro". Okno wyzwalacza jest **przesuwne, 24-godzinne**
+   * (`created_at >= now() - interval '1 day'`, 20261217122000:22-25), a nie
+   * kalendarzowe: kto wyczerpał limit o 23:50, odzyska miejsce następnego dnia
+   * o 23:50, nie o północy. Poprzednia treść obiecywała to drugie — rozbieżność
+   * D-05 z destylacji domeny.
+   *
+   * Nie obiecujemy też krótszego terminu dla zgłoszeń niepotwierdzonych, choć
+   * tym retencja kasuje wiersz już po 12 godzinach (20261223090000), więc miejsce
+   * wraca wcześniej. Lepiej, żeby parafianin spróbował przed czasem i mu się
+   * udało, niż żeby czekał na termin, którego nie umiemy dotrzymać.
+   */
+  submission_daily_limit:
+    "Z tego adresu e-mail wysłano już 3 zgłoszenia w ciągu ostatniej doby. " +
+    "Kolejne będzie można wysłać, gdy od najstarszego z nich minie 24 godziny.",
   submission_save_failed: "Nie udało się zapisać zgłoszenia. Spróbuj ponownie za chwilę.",
 
   // Potwierdzenie — src/pages/api/submissions/confirm.ts → /zgloszenie/potwierdz/<token>
