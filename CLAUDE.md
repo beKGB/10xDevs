@@ -80,6 +80,14 @@ These two sit in `dependencies` even though no source file imports them. They ar
 
 `optionalDependencies` does **not** work here — npm still platform-filters it and silently skips them. It has to be `dependencies`. Background and the failed alternatives: `context/foundation/lessons.md` L-01.
 
+#### Dependency overrides: `css-select`, `css-what`, `domutils`
+
+`package.json` forces these three transitive packages above the versions `svgo@4.1.0` declares (`css-select: ^6`, `css-what: ^7`). Reason: as of 2026-12-23, `domutils <= 4.0.2` and `css-what <= 8.0.0` carry **high**-severity advisories, and `npm audit --audit-level=high` in CI blocks the deploy job on them. The chain is `@astrojs/cloudflare → astro → svgo → css-select → domutils`. No upstream fix exists — `astro@7.5.3` and `svgo@4.1.0` are the latest releases, and npm's own suggestion (`npm audit fix --force`) proposes **downgrading** to `astro@5.15.9`.
+
+**Know the limit of the verification.** The build, unit tests, lint and `astro check` all pass with the overrides — but this repository contains **zero `.svg` files and no SVG imports**, so `svgo` never actually runs. The overrides are safe because that code path is dead here, *not* because `svgo@4.1.0` was shown to work with `css-select@7`.
+
+**If you add an SVG asset**, that changes: `svgo` will then run against a major version of `css-select` it does not declare support for. Check the build output and the rendered SVG, and drop the overrides if `svgo` has shipped a release that depends on `css-select@^7` by then.
+
 #### Environment
 
 - Node.js v22.14.0 (see `.nvmrc`)
