@@ -2,6 +2,12 @@
 #
 # URUCHAMIANE WYŁĄCZNIE RĘCZNIE i to jest decyzja, nie niedopatrzenie.
 #
+# DECYZJA WŁAŚCICIELA PROJEKTU, 2026-12-23. Wymóg brzmi: recenzent ma działać
+# za darmo i ma działać dalej. Ewaluacje czerpią z tej samej puli co recenzje,
+# więc pierwszeństwo ma recenzja na pull requeście — ewaluacje uruchamiamy wtedy,
+# gdy świadomie na nie stać, a nie przy każdym pushu. Kto chce to zautomatyzować,
+# musi najpierw rozwiązać problem puli, a nie odwrotnie.
+#
 # Jeden pełny przebieg to ~15 zapytań do OpenRoutera: 3 przypadki testowe × 3 oceniane
 # modele = 9, plus 2 asercje `llm-rubric` × 3 modele = 6 wywołań sędziego. Wszystkie
 # modele w `promptfooconfig.yaml` mają sufiks `:free`, a darmowa pula OpenRoutera jest
