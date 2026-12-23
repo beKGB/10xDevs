@@ -414,17 +414,17 @@ na planie darmowym nie ma przywracania do punktu w czasie.
 
 #### Automated
 
-- [x] 1.1 Migracja zaaplikowana na `parish-test` przez `db push --project-ref` bez błędu
-- [x] 1.2 `npm run test:e2e` przechodzi w całości bez zmiany istniejących asercji
-- [x] 1.3 Test zweryfikowany celowym zepsuciem warunku statusu
-- [x] 1.4 `npm run lint` i `npx astro check` czyste
+- [x] 1.1 Migracja zaaplikowana na `parish-test` przez `db push --project-ref` bez błędu — 89aa30f
+- [x] 1.2 `npm run test:e2e` przechodzi w całości bez zmiany istniejących asercji — 89aa30f
+- [x] 1.3 Test zweryfikowany celowym zepsuciem warunku statusu — 89aa30f
+- [x] 1.4 `npm run lint` i `npx astro check` czyste — 89aa30f
 
 ### Phase 2: Komunikat przestaje obwiniać parafianina
 
 #### Automated
 
-- [ ] 2.1 `npm run test:e2e` przechodzi w całości bez zmiany asercji
-- [ ] 2.2 `npm run lint` i `npx astro check` czyste
+- [x] 2.1 `npm run test:e2e` przechodzi w całości bez zmiany asercji
+- [x] 2.2 `npm run lint` i `npx astro check` czyste
 
 #### Manual
 
