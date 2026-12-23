@@ -11,6 +11,8 @@
 import { readFile } from "node:fs/promises";
 
 import { DEFAULT_MODEL, reviewPullRequest } from "./agent";
+import { ocenPokrycieDiffu } from "./prompts";
+import { wygladaNaUrwane, zOstrzezeniami } from "./report";
 import type { Review } from "./review-schema";
 
 const OCENY: readonly (keyof Review)[] = [
@@ -75,9 +77,12 @@ async function main(): Promise<void> {
     return;
   }
 
-  console.error(`recenzja: model=${model}, diff=${diff.length} znaków`);
+  const pokrycie = ocenPokrycieDiffu(diff);
+  console.error(
+    `recenzja: model=${model}, diff=${diff.length} znaków, do modelu ${pokrycie.widziane} (${pokrycie.procent}%)`,
+  );
 
-  const review = await reviewPullRequest(
+  const { review, finishReason } = await reviewPullRequest(
     {
       title: process.env.PR_TITLE ?? "",
       body: process.env.PR_BODY ?? "",
@@ -86,9 +91,31 @@ async function main(): Promise<void> {
     { apiKey, model },
   );
 
+  // Generacja ucięta na limicie długości nie daje recenzji, tylko jej początek.
+  // `Output.object` potrafi domknąć taki obiekt, więc JSON się sparsuje, bramka
+  // odczyta `verdict` i check zrobi się zielony — dlatego przerywamy tutaj głośno.
+  // Czerwony check z powodem w logu jest uczciwszy niż `pass` wystawiony przez
+  // model, który nie doszedł do końca własnego zdania.
+  if (finishReason === "length") {
+    throw new Error(
+      "model przerwał generowanie na limicie długości (finishReason=length) — " +
+        "recenzja jest niekompletna, a jej werdykt nie jest wiarygodny",
+    );
+  }
+
   ostrzezOZakresie(review);
-  console.error(`werdykt: ${review.verdict}`);
-  process.stdout.write(`${JSON.stringify(review, null, 2)}\n`);
+
+  const urwane = wygladaNaUrwane(review.summary);
+  if (pokrycie.uciety) {
+    console.error(`ostrzeżenie: diff ucięty — oceniono ${pokrycie.procent}% zmiany`);
+  }
+  if (urwane) {
+    console.error("ostrzeżenie: podsumowanie wygląda na urwane w pół zdania");
+  }
+
+  console.error(`werdykt: ${review.verdict} (finishReason=${finishReason})`);
+  process.stdout.write(`${JSON.stringify(zOstrzezeniami(review, pokrycie, urwane), null, 2)}
+`);
 }
 
 main().catch((error: unknown) => {

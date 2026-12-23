@@ -35,8 +35,26 @@ export function createReviewAgent({ apiKey, model = DEFAULT_MODEL }: ReviewerOpt
   });
 }
 
-export async function reviewPullRequest(input: ReviewInput, options: ReviewerOptions): Promise<Review> {
+export interface ReviewResult {
+  review: Review;
+  /** Powód zakończenia generacji, przekazany dalej bez interpretacji.
+   *
+   *  `"length"` znaczy, że model został ucięty w pół odpowiedzi — recenzja jest
+   *  wtedy niekompletna, nawet jeśli JSON się sparsował, bo `Output.object` potrafi
+   *  domknąć obiekt, którego model nie dokończył. Wywołujący decyduje, co z tym
+   *  zrobić; ten moduł nie kończy procesu ani nie pisze na stdout. */
+  finishReason: string;
+}
+
+/** Świadomie NIE ustawiamy `maxOutputTokens`.
+ *
+ *  Model produkcyjny deklaruje limit wyjścia rzędu setek tysięcy tokenów, więc nic
+ *  tu nie goni budżetu, a wpisanie własnej liczby „dla bezpieczeństwa" wprowadziłoby
+ *  dokładnie tę usterkę, którą `finishReason` ma wykrywać: odpowiedź uciętą przez
+ *  limit, którego nikt nie zmierzył. Jeśli limit kiedyś będzie potrzebny, ma wejść
+ *  razem z pomiarem, ile recenzja faktycznie zużywa. */
+export async function reviewPullRequest(input: ReviewInput, options: ReviewerOptions): Promise<ReviewResult> {
   const agent = createReviewAgent(options);
-  const { output } = await agent.generate({ prompt: buildReviewPrompt(input) });
-  return output;
+  const { output, finishReason } = await agent.generate({ prompt: buildReviewPrompt(input) });
+  return { review: output, finishReason };
 }

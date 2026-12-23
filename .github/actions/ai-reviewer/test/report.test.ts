@@ -1,0 +1,107 @@
+// Testy prezentacji recenzji. Wszystkie dotyczą jednej usterki z pierwszego
+// prawdziwego przebiegu recenzenta (PR #1, 2026-12-23): komentarz nie mówił
+// prawdy o sobie samym — model dostał 57% diffu, urwał podsumowanie w pół
+// zdania, a check świecił na zielono.
+import assert from "node:assert/strict";
+import { test } from "node:test";
+
+import { DIFF_MAX_CHARS, ocenPokrycieDiffu } from "../src/prompts";
+import { wygladaNaUrwane, zOstrzezeniami } from "../src/report";
+import type { Review } from "../src/review-schema";
+
+const RECENZJA: Review = {
+  implementationCorrectness: 8,
+  idiomaticity: 8,
+  complexity: 8,
+  testRiskCoverage: 7,
+  documentation: 9,
+  securitySafety: 9,
+  verdict: "pass",
+  summary: "Zmiana jest spójna i dobrze opisana.",
+};
+
+test("diff mieszczący się w limicie jest pokryty w całości", () => {
+  const pokrycie = ocenPokrycieDiffu("x".repeat(1000));
+
+  assert.equal(pokrycie.uciety, false);
+  assert.equal(pokrycie.widziane, 1000);
+  assert.equal(pokrycie.calosc, 1000);
+  assert.equal(pokrycie.procent, 100);
+});
+
+test("diff dokładnie na granicy limitu jeszcze nie jest ucinany", () => {
+  const pokrycie = ocenPokrycieDiffu("x".repeat(DIFF_MAX_CHARS));
+
+  assert.equal(pokrycie.uciety, false);
+  assert.equal(pokrycie.procent, 100);
+});
+
+test("diff ponad limit raportuje realny udział obejrzanej części", () => {
+  const pokrycie = ocenPokrycieDiffu("x".repeat(DIFF_MAX_CHARS * 2));
+
+  assert.equal(pokrycie.uciety, true);
+  assert.equal(pokrycie.widziane, DIFF_MAX_CHARS);
+  assert.equal(pokrycie.calosc, DIFF_MAX_CHARS * 2);
+  assert.equal(pokrycie.procent, 50);
+});
+
+test("pusty diff nie dzieli przez zero", () => {
+  assert.equal(ocenPokrycieDiffu("").procent, 100);
+});
+
+test("podsumowanie zakończone zdaniem nie jest uznane za urwane", () => {
+  assert.equal(wygladaNaUrwane("Wszystko w porządku."), false);
+  assert.equal(wygladaNaUrwane("Czy na pewno?"), false);
+  assert.equal(wygladaNaUrwane("Zobacz `src/review.ts`"), false);
+  assert.equal(wygladaNaUrwane("**Uwaga**"), false);
+});
+
+test("podsumowanie urwane w pół zdania jest rozpoznane", () => {
+  // Dosłowny kształt tekstu, który wyszedł na PR #1.
+  assert.equal(wygladaNaUrwane("znalazłem sprzeczność: `1-shape.md` podaje „dzień później"), true);
+  assert.equal(wygladaNaUrwane("Zmiana wygląda na"), true);
+});
+
+test("puste podsumowanie nie jest zgłaszane jako urwane", () => {
+  assert.equal(wygladaNaUrwane("   "), false);
+});
+
+test("pełne pokrycie i całe zdanie zostawiają recenzję bez zmian", () => {
+  const pokrycie = ocenPokrycieDiffu("x".repeat(10));
+
+  assert.equal(zOstrzezeniami(RECENZJA, pokrycie, false), RECENZJA);
+});
+
+test("ucięty diff dokłada baner z liczbami, nie ruszając werdyktu ani ocen", () => {
+  const pokrycie = ocenPokrycieDiffu("x".repeat(DIFF_MAX_CHARS * 2));
+  const wynik = zOstrzezeniami(RECENZJA, pokrycie, false);
+
+  assert.match(wynik.summary, /Recenzja częściowa/);
+  assert.match(wynik.summary, /50%/);
+  assert.ok(wynik.summary.endsWith(RECENZJA.summary), "oryginalne podsumowanie musi zostać w całości");
+  assert.equal(wynik.verdict, RECENZJA.verdict);
+  assert.equal(wynik.implementationCorrectness, RECENZJA.implementationCorrectness);
+});
+
+test("urwane podsumowanie dokłada własny baner", () => {
+  const pokrycie = ocenPokrycieDiffu("x".repeat(10));
+  const wynik = zOstrzezeniami(RECENZJA, pokrycie, true);
+
+  assert.match(wynik.summary, /Podsumowanie urwane/);
+  assert.doesNotMatch(wynik.summary, /Recenzja częściowa/);
+});
+
+test("obie usterki naraz dają oba banery", () => {
+  const pokrycie = ocenPokrycieDiffu("x".repeat(DIFF_MAX_CHARS * 2));
+  const wynik = zOstrzezeniami(RECENZJA, pokrycie, true);
+
+  assert.match(wynik.summary, /Recenzja częściowa/);
+  assert.match(wynik.summary, /Podsumowanie urwane/);
+});
+
+test("baner nie mutuje recenzji wejściowej", () => {
+  const pokrycie = ocenPokrycieDiffu("x".repeat(DIFF_MAX_CHARS * 2));
+  zOstrzezeniami(RECENZJA, pokrycie, true);
+
+  assert.equal(RECENZJA.summary, "Zmiana jest spójna i dobrze opisana.");
+});
