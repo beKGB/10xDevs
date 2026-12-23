@@ -5,7 +5,7 @@
 - **Scope**: Full plan
 - **Reviewed phases**: 1, 2, 3, 4, 5
 - **Date**: 2026-12-23
-- **Verdict**: REJECTED (F1, F2, F3 naprawione 2026-12-23; pozostale PENDING)
+- **Verdict**: REJECTED w chwili przegladu; wszystkie 10 ustalen naprawione 2026-12-23
 - **Findings**: 3 critical, 6 warnings, 1 observation
 
 ## Uwaga o metodzie
@@ -138,7 +138,7 @@ scalenia — ustalenia są pracami następczymi, nie blokadą.
   zostało. Komentarz staje się przy tym czwartym w tym repozytorium opisem nieistniejącego
   mechanizmu (wzorzec D-4 z `context/changes/submission-flow-analysis/research.md`).
 - **Fix**: Usunąć drugi człon koniunkcji; zostawić `code === "P0001"`.
-- **Decision**: PENDING
+- **Decision**: FIXED 2026-12-23
 
 ### F5 — Ekran logowania nie dostał wariantu dla awarii; krok odhaczony jako zrobiony
 
@@ -168,7 +168,7 @@ scalenia — ustalenia są pracami następczymi, nie blokadą.
   - Tradeoff: Jeden z czterech ekranów zostaje z komunikatem obwiniającym użytkownika.
   - Confidence: HIGH — zmiana wyłącznie w dokumencie.
   - Blind spot: Brak.
-- **Decision**: PENDING
+- **Decision**: FIXED 2026-12-23
 
 ### F6 — `500.astro` zapewnia o odpowiedzi 503, której nie ustawia
 
@@ -185,7 +185,7 @@ scalenia — ustalenia są pracami następczymi, nie blokadą.
 - **Fix**: Ustalić, czy adapter Cloudflare honoruje nadpisanie statusu na stronie błędu Astro.
   Jeśli tak — dopisać `Astro.response.status = 503`. Jeśli nie — poprawić komentarz i usunąć
   `Retry-After`.
-- **Decision**: PENDING
+- **Decision**: FIXED 2026-12-23
 
 ### F7 — Ciało odpowiedzi Brevo trafia do logu pod kluczem bez żadnej reguły
 
@@ -205,7 +205,7 @@ scalenia — ustalenia są pracami następczymi, nie blokadą.
   - Confidence: MED — ryzyko strukturalne, nie zaobserwowany wyciek.
   - Blind spot: **Nie zweryfikowano empirycznie**, czy Brevo odsyła adres w ciele błędu dla
     tego konta — wymagałoby wywołania API prawdziwym kluczem.
-- **Decision**: PENDING
+- **Decision**: FIXED 2026-12-23
 
 ### F8 — Cztery endpointy auth zostały na 302 przy braku klienta, gdy reszta daje 503
 
@@ -220,7 +220,7 @@ scalenia — ustalenia są pracami następczymi, nie blokadą.
   miała zlikwidować. Niespójność jest nieudokumentowana: ani plan, ani komentarze nie podają
   powodu wyłączenia ścieżki auth.
 - **Fix**: Albo 503 również tam, albo jedno zdanie uzasadnienia w `http-errors.ts`.
-- **Decision**: PENDING
+- **Decision**: FIXED 2026-12-23
 
 ### F9 — Latentne wstrzyknięcie HTML w `serviceUnavailable()`
 
@@ -234,7 +234,7 @@ scalenia — ustalenia są pracami następczymi, nie blokadą.
   lub z błędu dostawcy. Projekt wymusza `astro/no-set-html-directive` w `eslint.config.js:71`,
   a ta funkcja obchodzi tę samą zasadę poza zasięgiem reguły.
 - **Fix**: Usunąć martwy parametr `hint`.
-- **Decision**: PENDING
+- **Decision**: FIXED 2026-12-23
 
 ### F10 — Pozostałości po zmianie: martwy kod błędu i niedociągnięta reguła lintera
 
@@ -251,7 +251,7 @@ scalenia — ustalenia są pracami następczymi, nie blokadą.
   droga, którą wracają dwa formaty wpisu.
 - **Fix**: Usunąć `submission_save_failed` razem z wpisem w teście; zmienić bazę na
   `"no-console": "error"`.
-- **Decision**: PENDING
+- **Decision**: FIXED 2026-12-23
 
 ## Co zweryfikowano, a czego nie
 
@@ -290,3 +290,31 @@ F1 po poprawce dala „zero wpisow" i wygladala na sukces. Byla bezwartosciowa: 
 podgladu z poprzedniej sondy nadal dzialal i serwowal kod SPRZED poprawki, a ja czytalem swiezy,
 pusty plik logu. Wykryte dopiero przez kontrole „czy serwer w ogole odpowiadal". Cisza w logu
 jest dowodem tylko wtedy, gdy osobno wykazano, ze bylo co logowac.
+
+## Triage, czesc druga — ostrzezenia i obserwacja
+
+| | poprawka | dowod |
+|---|---|---|
+| F4 | `submissions.ts`: rozpoznanie limitu wylacznie po `code === "P0001"`; komentarz przestal zaprzeczac kodowi pod soba | jeden `raise exception` w calych migracjach |
+| F5 | nowy kod `auth_unavailable`; kryterium wyniesione do `src/lib/auth-errors.ts` | 8 nowych testow; celowe zepsucie predykatu czerwieni 1 |
+| F6 | komentarz poprawiony, `Retry-After` usuniety | **sonda**: strona rzucajaca wyjatek daje `500` nawet z jawnym `Astro.response.status = 503` |
+| F7 | `sanitizeContext()` wycina adresy e-mail z WARTOSCI, nie tylko po nazwie klucza | 3 nowe testy; celowe zepsucie czerwieni 2 |
+| F8 | cztery endpointy auth zwracaja 503; `config_missing` usuniety jako martwy | `grep`: zero producentow po zmianie |
+| F9 | martwy parametr `hint` usuniety razem z interpolacja do HTML | 7 wywolan, zadne go nie uzywalo |
+| F10 | `submission_save_failed` usuniety; `no-console` podniesione do `error` z waskim wyjatkiem dla `tests/` | lint czysty po zmianie |
+
+**Dwie decyzje warte zapisania.**
+
+*F8 kosztuje widoczna zmiane.* Ksiadz przy skasowanym sekrecie zobaczy teraz strone awarii
+zamiast formularza logowania z komunikatem. Uznane za poprawe: formularz, ktory nie ma jak
+zadzialac, jest dokladnie tym interfejsem udajacym sprawnosc, ktory ta zmiana miala wytepic.
+Przyczyne loguje `createClient`, a kod odpowiedzi widac w metrykach Cloudflare bez czytania logow.
+
+*F6 nie da sie naprawic tak, jak zapowiadal komentarz.* Sonda z tymczasowa strona rzucajaca
+wyjatek pokazala, ze Astro serwuje `500.astro` z wlasnym statusem i ignoruje nadpisanie.
+Zamiast naciagac kod do komentarza, poprawiony zostal komentarz — i usuniety `Retry-After`,
+ktory na odpowiedzi 500 nic nie znaczy, a sugerowal, ze status jest inny niz jest.
+
+**Weryfikacja laczna po obu czesciach triage:** `astro check` 0 bledow, lint czysto,
+130 testow jednostkowych (28 nowych w tym przegladzie), build przechodzi, 20 testow e2e
+przechodzi bez zmian w asercjach.

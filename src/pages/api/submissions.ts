@@ -134,12 +134,18 @@ export const POST: APIRoute = async (context) => {
     });
 
     // FR-005: wyzwalacz submissions_daily_limit zglasza blad z kodem P0001.
-    // Rozpoznanie po kodzie, nie po dopasowaniu podlancucha w komunikacie:
-    // zmiana formatu po stronie PostgREST przenosilaby wszystkie trafienia
-    // limitu do galezi "nie udalo sie zapisac" — niewidocznie, bo zadna
-    // z galezi nie logowala.
-    const toLimitDobowy =
-      (error as { code?: string }).code === "P0001" && error.message.includes("daily_submission_limit_reached");
+    // Rozpoznanie po SAMYM kodzie. Pierwsza wersja dokladala koniunkcje
+    // `message.includes("daily_submission_limit_reached")` — czyli dokladnie to
+    // dopasowanie podlancucha, ktoremu ten komentarz zaprzeczal. Przeglad
+    // implementacji 2026-12-23 (F4) wykazal, ze skutek byl gorszy niz przed
+    // zmiana: po zmianie formatu komunikatu po stronie PostgREST parafianin
+    // z wyczerpanym limitem dostawalby strone awarii (503) zamiast informacji,
+    // ile zgloszen mu zostalo.
+    //
+    // Sam kod wystarcza: w calych migracjach jest JEDEN `raise exception`
+    // (20261217122000_daily_submission_limit.sql:27), wiec P0001 z tej tabeli
+    // nie ma innego zrodla.
+    const toLimitDobowy = (error as { code?: string }).code === "P0001";
     if (toLimitDobowy) {
       return backToForm(context, "submission_daily_limit");
     }

@@ -103,3 +103,36 @@ describe("wpis zostaje jedną linią", () => {
     expect(wpis.split("\n")).toHaveLength(1);
   });
 });
+
+describe("adres e-mail nie przechodzi nawet w wartości dozwolonego klucza", () => {
+  // Osłona prywatności działa po NAZWIE klucza, a to nie wystarcza, gdy wartość
+  // pochodzi od zewnętrznego dostawcy: `detail` niesie ciało odpowiedzi Brevo,
+  // `error_message` tekst od GoTrue, a żądanie do obu szło z adresem parafianina
+  // w środku. Przegląd implementacji 2026-12-23, F7.
+  it("adres w ciele odpowiedzi dostawcy jest wycinany", () => {
+    const wpis = przechwycWpis(() => {
+      logFailure("email", "send_failed", {
+        detail: '400: {"message":"Invalid recipient: jan.kowalski@przyklad.pl"}',
+      });
+    });
+
+    expect(wpis).not.toContain("jan.kowalski@przyklad.pl");
+    expect(wpis).toContain("<adres>");
+  });
+
+  it("adres w komunikacie dostawcy auth jest wycinany", () => {
+    const wpis = przechwycWpis(() => {
+      logFailure("auth", "signin_failed", { error_message: "User anna@parafia.example not found" });
+    });
+
+    expect(wpis).not.toContain("anna@parafia.example");
+  });
+
+  it("identyfikatory bez adresu zostają nietknięte", () => {
+    const wpis = przechwycWpis(() => {
+      logFailure("submission", "insert_failed", { access_token: "78099fae-bf2a-43c5-95c0-9c7e5570c9f4" });
+    });
+
+    expect(wpis).toBe("[submission] insert_failed access_token=78099fae-bf2a-43c5-95c0-9c7e5570c9f4");
+  });
+});

@@ -94,6 +94,8 @@ const DOZWOLONE_MIMO_WSZYSTKO = [
   "provider_code",
 ];
 
+const EMAIL_RE = /[^\s@]+@[^\s@]+\.[^\s@]+/gu;
+
 // Reguła `no-control-regex` łapie znaki sterujące wstawione do wzorca przez
 // pomyłkę. Tutaj są całym celem wzorca, więc wyjątek jest punktowy i opisany.
 // eslint-disable-next-line no-control-regex
@@ -128,10 +130,26 @@ function jednaLinia(value: string): string {
   return value.replace(CONTROL_RE, " ");
 }
 
+/**
+ * Wycina adresy e-mail z WARTOŚCI.
+ *
+ * Osłona prywatności działa po NAZWIE klucza, a nazwa nie wystarcza, gdy wartość
+ * pochodzi od zewnętrznego dostawcy. `detail` niesie ciało odpowiedzi Brevo,
+ * a `error_message` tekst od GoTrue — żądanie do obu szło z adresem parafianina
+ * w środku, więc nic nie gwarantuje, że nie wróci on w ich własnym komunikacie
+ * (przeglad implementacji 2026-12-23, F7).
+ *
+ * Wzorzec jest celowo szeroki: lepiej zamienić na `<adres>` coś, co adresem nie
+ * było, niż przepuścić adres. To jest ta sama logika fail-closed, co przy kluczach.
+ */
+function bezAdresow(value: string): string {
+  return value.replace(EMAIL_RE, "<adres>");
+}
+
 function sanitizeContext(context: LogContext): string {
   return Object.entries(context)
     .filter(([, value]) => value !== undefined && value !== null && value !== "")
-    .map(([key, value]) => `${key}=${keyIsForbidden(key) ? "<pominieto>" : jednaLinia(String(value))}`)
+    .map(([key, value]) => `${key}=${keyIsForbidden(key) ? "<pominieto>" : bezAdresow(jednaLinia(String(value)))}`)
     .join(" ");
 }
 

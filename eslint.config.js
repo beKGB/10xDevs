@@ -22,10 +22,18 @@ const baseConfig = defineConfig({
     },
   },
   rules: {
-    // console.error jest konwencją logowania awarii w tym projekcie — decyzja
-    // podjęta przy F-01 (widoczność nieudanej wysyłki e-maila, src/lib/email.ts).
-    // console.log i console.debug nadal ostrzegają: logujemy awarie, nie przebieg.
-    "no-console": ["warn", { allow: ["error"] }],
+    // Zero wyjątków poza `src/lib/logging.ts` (blok `loggingModuleConfig` niżej).
+    //
+    // Reguła brzmiała wcześniej `["warn", { allow: ["error"] }]` — z czasów, gdy
+    // `console.error` był konwencją logowania awarii (F-01, src/lib/email.ts).
+    // Od powstania modułu logującego ta furtka przestała być potrzebna, a
+    // zostawiała otwartą drogę powrotu do dwóch formatów wpisu: dowolny plik mógł
+    // wywołać `console.error` z własnym kształtem i lint by tego nie zatrzymał.
+    // Przegląd implementacji 2026-12-23 (F10).
+    //
+    // Potrzebujesz zalogować coś nowego? Użyj `logFailure` / `logWarning` /
+    // `logSuccess` z `@/lib/logging`. Jeden format jest celem, nie skutkiem ubocznym.
+    "no-console": "error",
     "no-unused-vars": "off",
     "@typescript-eslint/no-unused-vars": [
       "error",
@@ -87,6 +95,25 @@ const scriptsConfig = defineConfig({
 // Trzy poziomy nie są kosmetyką: audyt obserwowalności (2026-12-22) wykazał, że
 // `not_configured` logowane jako błąd sprawiało, iż alert na liczbę błędów nie
 // odróżniał wyłączonego kanału od dostawcy zwracającego 401 od godziny.
+/**
+ * Narzędziom testowym wolno pisać na konsolę.
+ *
+ * `global-setup.ts` drukuje JEDNĄ linię: na którą bazę lecą testy e2e. To jest
+ * informacja operacyjna dla człowieka patrzącego na przebieg, nie zdarzenie
+ * aplikacji — nie ma więc powodu, żeby szła przez moduł logujący, który służy
+ * potokowi produkcyjnemu i pilnuje bariery prywatności.
+ *
+ * Do 2026-12-23 ta linia udawała błąd (`console.error`) wyłącznie dlatego, że
+ * reguła bazowa dopuszczała tylko `console.error` — komentarz w tamtym pliku
+ * mówił to wprost. Wyjątek jest wąski: dotyczy `tests/`, nie `src/`.
+ */
+const testToolingConfig = {
+  files: ["tests/**/*.ts"],
+  rules: {
+    "no-console": "off",
+  },
+};
+
 const loggingModuleConfig = defineConfig({
   files: ["src/lib/logging.ts"],
   rules: { "no-console": "off" },
@@ -129,5 +156,6 @@ export default defineConfig(
   astroConfig,
   scriptsConfig,
   loggingModuleConfig,
+  testToolingConfig,
   eslintPluginPrettier,
 );

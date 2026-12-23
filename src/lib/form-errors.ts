@@ -29,7 +29,6 @@ import { HANDLING_NOTE_MAX_LENGTH } from "@/lib/handling-note";
 const FORM_ERROR_MESSAGES = {
   // Wspólne
   /** Brak konfiguracji Supabase. Parafianina nie obchodzi nazwa usługi — dostaje zdanie po polsku. */
-  config_missing: "Baza danych nie jest skonfigurowana. Spróbuj ponownie za chwilę.",
   /** Zod odrzucił pole, dla którego nie mamy osobnego kodu. Ostatnia deska ratunku każdego mapowania. */
   form_invalid: "Formularz zawiera błąd",
 
@@ -56,7 +55,6 @@ const FORM_ERROR_MESSAGES = {
   submission_daily_limit:
     "Z tego adresu e-mail wysłano już 3 zgłoszenia w ciągu ostatniej doby. " +
     "Kolejne będzie można wysłać, gdy od najstarszego z nich minie 24 godziny.",
-  submission_save_failed: "Nie udało się zapisać zgłoszenia. Spróbuj ponownie za chwilę.",
 
   // Potwierdzenie — src/pages/api/submissions/confirm.ts → /zgloszenie/potwierdz/<token>
   //
@@ -82,6 +80,7 @@ const FORM_ERROR_MESSAGES = {
   // Jeden kod na nieudaną operację Supabase. Surowy `error.message` nie ma tu
   // wstępu: jest po angielsku i opisuje backend, a nie to, co użytkownik ma zrobić.
   signin_failed: "Nie udało się zalogować. Sprawdź adres e-mail i hasło.",
+  auth_unavailable: "Logowanie jest chwilowo niedostępne. To problem po naszej stronie — spróbuj za chwilę.",
   signup_failed: "Nie udało się założyć konta. Sprawdź adres e-mail i hasło, a potem spróbuj ponownie.",
   forgot_email_invalid: "To nie wygląda na poprawny adres e-mail",
   reset_password_too_short: "Hasło musi mieć co najmniej 8 znaków",

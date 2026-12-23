@@ -24,18 +24,21 @@ const TLO = "#0a0e1a";
 const ZLOTO = "#e2c069";
 const TEKST = "rgba(255,248,235,0.85)";
 
-interface ServiceUnavailableArgs {
-  /** Co parafianin ma zrobić dalej. Nigdy szczegół techniczny — ten jest w logu. */
-  hint?: string;
-}
-
 /**
  * Składa minimalną stronę 503. Treść mówi, że problem jest po naszej stronie —
  * to jest cała różnica wobec dawnego zachowania, w którym awaria infrastruktury
  * wracała komunikatem sugerującym błąd użytkownika.
+ *
+ * FUNKCJA NIE PRZYJMUJE ŻADNEGO TEKSTU Z ZEWNĄTRZ i nie powinna zacząć.
+ * Pierwotnie miała parametr `hint` wstawiany do HTML-a bez ucieczki; nie używało
+ * go żadne z siedmiu wywołań, więc był martwy, ale zostawiał gotową dziurę dla
+ * pierwszego wywołania, które wpuściłoby tam wartość z żądania albo z błędu
+ * dostawcy. Projekt wymusza `astro/no-set-html-directive`, a ta funkcja składa
+ * HTML poza zasięgiem tej reguły — więc osłoną jest tu wyłącznie to, że cała
+ * treść jest stała. Przegląd implementacji 2026-12-23 (F9).
  */
-export function serviceUnavailable({ hint }: ServiceUnavailableArgs = {}): Response {
-  const dopisek = hint ?? "Spróbuj ponownie za kilka minut.";
+export function serviceUnavailable(): Response {
+  const dopisek = "Spróbuj ponownie za kilka minut.";
 
   const html = `<!doctype html>
 <html lang="pl">
