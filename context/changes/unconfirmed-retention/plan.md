@@ -441,10 +441,10 @@ na planie darmowym nie ma przywracania do punktu w czasie.
 
 #### Automated
 
-- [x] 3.1 Migracja harmonogramu zaaplikowana na `parish-test` bez błędu
-- [x] 3.2 Ponowne zastosowanie migracji nie tworzy drugiego zadania w `cron.job`
-- [x] 3.3 `npm run test:e2e` przechodzi w całości bez zmiany asercji
-- [x] 3.4 `npm run lint`, `npx astro check` i `npm run build` czyste
+- [x] 3.1 Migracja harmonogramu zaaplikowana na `parish-test` bez błędu — 99c154c
+- [x] 3.2 Ponowne zastosowanie migracji nie tworzy drugiego zadania w `cron.job` — 99c154c
+- [x] 3.3 `npm run test:e2e` przechodzi w całości bez zmiany asercji — 99c154c
+- [x] 3.4 `npm run lint`, `npx astro check` i `npm run build` czyste — 99c154c
 - [ ] 3.5 Obie migracje zaaplikowane na produkcję
 - [ ] 3.6 Zadanie aktywne na produkcji
 
