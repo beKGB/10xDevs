@@ -36,6 +36,24 @@ Trafiło nas dwa razy: przy `npm audit fix` (2026-12-16) i przy `npm install zod
 | Hook `postinstall` naprawiający lockfile | niewykonalne — `npm ci` waliduje zgodność **przed** instalacją i skryptami cyklu życia, więc błąd leci zanim jakikolwiek hook zaistnieje |
 | Łatanie lockfile'a w kroku CI przed `npm ci` | odrzucone jako obejście bramki — `npm ci` istnieje po to, żeby weryfikować lockfile z repo, a nie własną poprawkę sprzed sekundy |
 
+### Drugie wystąpienie, inna poprawka — 2026-12-23
+
+Ten sam mechanizm wywrócił `npm ci` w jobie `reviewer` dla pakietu
+`.github/actions/ai-reviewer`: `promptfoo` ciągnie kilkanaście zależności
+opcjonalnych (aws-sdk, azure, redis, `pg`, google-auth-library, serwer MCP),
+których lockfile wygenerowany na Windowsie nie zapisał, a Linux w CI ich zażądał.
+
+**Tutaj rozwiązanie z `@emnapi` było złe.** Deklarowanie kilkunastu cudzych
+zależności opcjonalnych wprost w `package.json` to fikcja — nie są nasze, nie
+wiemy, kiedy znikną, a lista rośnie z każdą wersją narzędzia. Zamiast tego
+`promptfoo` **przestało być zależnością**: skrypt `eval` woła `npx --yes
+promptfoo@<przypięta wersja>`.
+
+Rozróżnienie, które z tego wynika: jeśli pakiet jest potrzebny **bramce CI albo
+buildowi**, deklaruj go wprost i płać za to lockfilem. Jeśli jest narzędziem
+uruchamianym **ręcznie**, nie wpuszczaj jego drzewa zależności do lockfile'a,
+który decyduje o zieloności CI — przypnij wersję w `npx` i tyle.
+
 ### Reguła ogólna, którą to ilustruje
 
 Gdy błąd pojawia się wyłącznie w CI, a lokalnie wszystko jest zielone, podejrzewaj **różnicę platformy zapisaną w artefakcie**, a nie niedeterminizm CI. Lockfile, binarki natywne i ścieżki plików to trzy najczęstsze nośniki takiej różnicy.

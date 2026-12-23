@@ -4,6 +4,15 @@
 # zapytan po stronie OpenRoutera i zwykle zgoda na wykorzystanie promptow przez
 # dostawce (prompt niesie caly diff). Przejscie na platne to usuniecie sufiksow `:free`.
 #
+# DLACZEGO promptfoo NIE JEST devDependency tego pakietu. Ciagnie za soba kilkanascie
+# zaleznosci opcjonalnych (aws-sdk, azure, redis, pg, google-auth-library, mcp), a npm
+# zapisuje takie zaleznosci w lockfile ZALEZNIE OD PLATFORMY, na ktorej lockfile powstal
+# (lessons.md L-01). Lockfile wygenerowany na Windowsie wywracal `npm ci` na Linuksie
+# w jobie `reviewer` z `EUSAGE — Missing: ... from lock file`. Skrypty `eval` wolaja
+# wiec `npx --yes promptfoo@<wersja>` z przypieta wersja: narzedzie do ewaluacji jest
+# uruchamiane recznie, nie jest potrzebne zadnej bramce CI, i nie ma powodu, zeby jego
+# drzewo zaleznosci decydowalo o tym, czy przechodzi build agenta recenzujacego.
+#
 # Uruchomienie:  OPENROUTER_API_KEY=... npm run eval
 #
 # Uwaga na nazwe zmiennej: promptfoo czyta OPENROUTER_API_KEY (jego wlasna konwencja

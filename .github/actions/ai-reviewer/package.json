@@ -7,8 +7,8 @@
   "scripts": {
     "review": "tsx src/review.ts",
     "build": "esbuild src/review.ts --bundle --platform=node --target=node24 --format=esm --outfile=dist/review.js --banner:js=\"import{createRequire}from'node:module';const require=createRequire(import.meta.url);\"",
-    "eval": "promptfoo eval",
-    "eval:view": "promptfoo view",
+    "eval": "npx --yes promptfoo@0.128.0 eval",
+    "eval:view": "npx --yes promptfoo@0.128.0 view",
     "typecheck": "tsc --noEmit",
     "test": "node --test --import tsx test/*.test.ts"
   },
@@ -20,7 +20,6 @@
   "devDependencies": {
     "@types/node": "^24.10.1",
     "esbuild": "^0.28.2",
-    "promptfoo": "^0.128.0",
     "tsx": "^4.23.16",
     "typescript": "^6.0.3"
   }
