@@ -108,7 +108,8 @@ rolą `anon`, konta nie ma i nie będzie), *kod weryfikacyjny* (`confirmation_co
   ale zdanie w PRD nietknięte.
 - **D-03 — produkt składa obietnicę, której nigdy nie dotrzyma.** Strona główna: „ksiądz dostanie
   wtedy dodatkowe powiadomienie". Przeszukanie `src/`, `supabase/`, `scripts/`: **żadnej ścieżki
-  wysyłki zależnej od pilności**. Po wycofaniu S-03 nie będzie jej nigdy.
+  wysyłki zależnej od pilności**. Po wycofaniu S-03 nie będzie jej w tej formie: ksiądz zapytany
+  wprost powiedział, że gdyby powiadomienia miały kiedyś być, to aplikacją na telefon, nie mailem.
 - **D-05 — tekst mówi co innego niż zachowanie.** „Kolejne będzie można wysłać jutro", a okno
   limitu jest **przesuwne, 24-godzinne**, nie kalendarzowe.
 
@@ -131,26 +132,37 @@ materializacja typów jest pierwszym krokiem, który w ogóle daje tej granicy k
 
 ## 6. Decyzje, które należą do mnie
 
-> **Tę sekcję przeczytaj i przepisz własnymi słowami przed wysłaniem** — to jedyne miejsce
-> w raporcie, które ma brzmieć Twoim głosem, a nie streszczać pracę agenta.
+**Zapytałem księdza, zamiast zgadywać.** PRD miało wymaganie FR-010: e-mail do księdza
+o sprawie pilnej. Zapytałem go o to osobiście, na kolędzie. Powiedział, że nie chce — a gdyby
+takie powiadomienia miały kiedyś być, to nie mailem, tylko osobną aplikacją na telefon.
+Wycofałem FR-010 i wycinek S-03. Wymaganie z dokumentu przegrało z odpowiedzią jedynego
+odbiorcy tego produktu.
 
-- **Odrzuciłem ranking agenta tam, gdzie go nie kupowałem.** Agent zaproponował `ZAKAZANE_KLUCZE`
-  jako kandydata na refaktor; pomiar pokazał, że 4 z 23 wpisów to nazwy kolumn — lista nie jest
-  projekcją schematu, więc „wyprowadzić ze schematu" nie było dla niej adekwatnym celem. Pozycja
-  wypadła z rankingu.
-- **Wycofałem dwa własne wycinki po badaniu, nie przed.** F-03 (niepotwierdzone nie wchodzą do
-  tabeli) i S-03 (powiadomienia o sprawach pilnych) zostały `dropped` dopiero wtedy, gdy badanie
-  pokazało, że każdy wariant F-03 wymaga zapisu, którego miał uniknąć, a powiadomień po prostu
-  nie chcę w skrzynce.
-- **Zatrzymałem refaktor na granicy decyzji produktowej.** `category_id` bez klucza obcego wygląda
-  jak dług techniczny, ale to pytanie „kto jest właścicielem słownika rodzajów spraw — ksiądz
-  czy programista". Wyłączyłem je z zakresu zamiast rozstrzygać przy okazji.
-- **Nie przyjąłem na wiarę ani jednego recenzenta.** Dwaj recenzenci-agenci przeczyli sobie
-  nawzajem co do tego samego warunku; rozstrzygnął odczyt kodu, nie autorytet. Jeden opisał drogę
-  ataku, którą blokował inny mechanizm.
-- **Postawiłem na „darmowo" nawet kosztem wygody.** Recenzent AI jeździ wyłącznie na darmowych
-  modelach; gdy dostawca je dławi, schodzi łańcuchem zapasowym zamiast przechodzić na płatny.
+**Limit dobowy ma chronić przed zalewem z jednego adresu — i to jest całe jego zadanie.**
+Gdy okazało się, że kasowanie niepotwierdzonych zgłoszeń skraca praktyczne okno limitu
+z doby do kilkunastu godzin, uznałem to za nieszkodliwe: najwyżej ktoś ucieszy się, że może
+wysłać wcześniej. Limit nie jest księgowaniem dokładnych 24 godzin, tylko zabezpieczeniem
+przed wieloma zgłoszeniami z tego samego e-maila.
 
+**Nie wszystko w tej zmianie było moją decyzją i nie będę udawał, że było.** Konkretna wartość
+dwunastu godzin to propozycja agenta, nie moja. Moje było przyjęcie jej razem ze skutkiem
+ubocznym dla limitu. Piszę to tutaj, bo ta sekcja ma rozdzielać jedno od drugiego.
+
+**Koszt był twardym ograniczeniem, nie preferencją.** Recenzent AI miał działać za darmo —
+i gdy darmowe modele zaczęły zawodzić, odpowiedzią był łańcuch zapasowych darmowych modeli,
+a nie płatny klucz. Dodatkowy argument: w pracy mamy własne modele wewnętrzne, których można
+używać do takich zadań, więc wiązanie projektu płatnym API nie miało sensu.
+
+**Nie przyjmowałem diagnoz agenta na wiarę.** Trzy momenty, w których to ja skorygowałem
+kierunek:
+
+- Agent ostrzegał alarmująco, że test retencji skasuje inne dane. Odpisałem, że przecież
+  czyszczenie co 12 godzin było całym sensem tej zmiany, a po testach i tak kasuje się to, co
+  się w nich stworzyło. Przyznał, że ostrzeżenie było nieproporcjonalne.
+- Gdy trzy testy e2e nagle padły, nie przyjąłem pierwszej diagnozy. Zapytałem, czy nie da się
+  podpiąć pod stan Reacta — i to okazało się właściwym tropem.
+- Nie zgodziłem się na „wrzuć migracje na produkcję", dopóki nie usłyszałem, co konkretnie jest
+  w każdej z nich i po co. Przy okazji wyszło, że jedna migracja nigdy nie trafiła na produkcję.
 ---
 
 **Czego ten raport nie obejmuje.** Wszystkie twierdzenia strukturalne pochodzą z czterech
