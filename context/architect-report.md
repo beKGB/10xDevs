@@ -1,0 +1,159 @@
+# Raport architektoniczny — moduł 4 (10xArchitect)
+
+> Wszystkie cztery artefakty powstały na **jednym repozytorium**: `beKGB/10xDevs`,
+> projekt „Strona Parafii". Żaden artefakt nie pochodzi z innego projektu.
+>
+> Źródła: `context/map/repo-map.md` (L2) · `context/changes/submission-flow-analysis/research.md` (L3)
+> · `context/changes/refactor-opportunities/{research,plan}.md` (L4) · `context/domain/{domain-distillation,glossary}.md` (L5)
+
+## 1. Opisany projekt
+
+**Strona Parafii** — parafianin opisuje prywatną sprawę przez formularz, potwierdza ją
+sześciocyfrowym kodem z e-maila i dostaje prywatny link do sprawdzania statusu; ksiądz loguje
+się do panelu, filtruje listę i zamyka sprawę notatką.
+
+| | |
+|---|---|
+| Stack | Astro 7 SSR + React 19 + Tailwind 4, Supabase (Postgres + Auth + RLS), Cloudflare Workers |
+| Skala | 20 migracji SQL, ~80 plików w `src/`, 6 miejsc dostępu do danych, 139 testów jednostkowych + 20 e2e |
+| Stan | na produkcji, realizuje całe główne kryterium sukcesu z PRD |
+| Tempo | **94% pracy powstało w pięciu dniach grudnia**, po dwunastotygodniowej przerwie od scaffoldu |
+
+Wszystkie cztery artefakty (L2–L5) dotyczą tego samego repozytorium.
+
+## 2. Mapa projektu (L2)
+
+1. **Jeden niemechaniczny sygnał presji w całym repozytorium.** Po odfiltrowaniu poprawek
+   mechanicznych zostaje wyłącznie **bariera prywatności**, poprawiana merytorycznie trzy razy
+   w trzech niezależnych epizodach: granty PostgREST, blokada zalogowanego użytkownika,
+   polityki przepuszczające niepotwierdzone.
+2. **Dwie możliwości o krytyczności `high` nie mają ani jednego planu, ani przeglądu** —
+   `prywatnosc-i-rls` i `dostep-i-sesja`. Brak uwagi jest tu sygnałem, nie jej nadmiar.
+3. **Największa rozbieżność między narzędziami a rzeczywistością**: bariera prywatności
+   w grafie importów praktycznie nie istnieje (jedna krawędź — baner ciasteczek), a naprawdę
+   żyje w **czterech plikach SQL i zerze krawędzi**. Żadne narzędzie jej nie zobaczy.
+4. **Fałszywy odczyt narzędzia**: `middleware.ts` dostaje `Ca 0`, bo routing Astro to konwencja,
+   nie import — a plik wykonuje się przy **każdym** żądaniu i nie ma testu na żadnym poziomie.
+5. **Unknown**: czy ktokolwiek czyta logi produkcyjne. Mapa dokłada sygnał, nie odbiorcę.
+
+## 3. Analiza ficzera (L3)
+
+**Badany przepływ: zapis i potwierdzenie zgłoszenia.** Wybrany, bo mapa wskazała go jako
+główną drogę wejścia i największy hub domenowy, a jednocześnie przecina obie strefy ryzyka
+o krytyczności `high`.
+
+**Feature overview.** Wejście: anonimowy `POST` z formularza (`src/pages/zgloszenie.astro`)
+do `src/pages/api/submissions.ts`. Stan zmienia się **natychmiast** — wiersz z pełną treścią
+powstaje w `submissions` w stanie `pending_confirmation`, zanim parafianin cokolwiek potwierdzi.
+Wraca 302 na stronę „wysłane" z prywatnym `access_token`. Dopiero wpisanie kodu przestawia
+wiersz w `submitted` przez funkcję `confirm_submission`.
+
+**Dług techniczny — trzy najważniejsze ryzyka:**
+
+| | ryzyko | dowód |
+|---|---|---|
+| D-1 | **Polityki RLS zapisane negatywnie** (`status <> 'pending_confirmation'`) — fail-open wobec każdego przyszłego stanu | **potwierdzone ast-grepem/rg**: predykat negatywny występuje 3×, z czego 2 w politykach (`20261222110000:35,42`); pozostałe 4 odwołania do stanu są pozytywne |
+| D-2 | **Brak typów generowanych z bazy** — każde `from()`/`rpc()` zwraca `any` | **potwierdzone**: `Database` występuje w `src/` **raz i to w komentarzu** (`dashboard.astro:36`), z nieaktualnym odnośnikiem do `supabase.ts:9` (faktycznie `:19`) |
+| D-6 | **Reguły wyłącznie bazodanowe bez żadnego pokrycia** — blast radius | `assertNoSchemaDrift` **nie biegnie w CI** (zero trafień po `db push`/`migration` w `.github/workflows/`); po wypchnięciu migracji nie ma automatycznego sygnału poprawności |
+
+**Wzorzec ważniejszy od pojedynczych ustaleń (D-4):** komentarze o pokryciu testowym są w tym
+repozytorium niewiarygodne **w obie strony**. Trzy zawyżały pokrycie; czwarty — `dashboard.astro:34-36`,
+„TypeScript niczego tu nie sprawdzi" — je **zaniża**: trzy sondy `tsc` dowiodły, że supabase-js
+typuje łańcuch `select()` nawet bez parametru `Database`.
+
+## 4. Plan refaktoryzacji (L4)
+
+**Co refaktoryzowane.** Pozycja #1 rankingu: **materializacja granicy TypeScript ↔ Postgres**.
+Docelowo klient Supabase sparametryzowany typami wygenerowanymi ze schematu, bramka pilnująca,
+że wygenerowane równa się zacommitowanemu, i koniec ręcznie utrzymywanej listy kolumn w panelu.
+
+Wybrana, bo jako jedyna materializuje granicę będącą **wspólną przyczyną czterech pozycji listy**
+(D-2, D-3, D-8, B-1), a jej werdykt intencjonalności brzmi **przypadkowa złożoność** — refaktor
+nie cofa niczyjej decyzji, tylko uzupełnia brakującą.
+
+**Czego świadomie NIE robimy:** klucza obcego i ograniczeń `check` z D-3 (część nieodwracalna —
+brak PITR na darmowym planie); odwrócenia predykatu RLS (pozycja #2, osobny plan);
+`ZAKAZANE_KLUCZE` (odrzucone — tylko 4 z 23 wpisów to nazwy kolumn, więc lista **nie jest**
+projekcją schematu); żadnej zmiany migracji; żadnej zmiany zachowania widocznego dla użytkownika.
+
+| faza | co dowozi | weryfikacja |
+|---|---|---|
+| 1 | Wyjątki dla lintera, plik typów, bramka „wygenerowane == zacommitowane" w CI | auto: `astro check`, lint, build, zielony krok bramki · ręcznie: celowa edycja pliku czerwieni `smoke` |
+| 2 | Test wartowniczy — każda kolumna dostaje unikalną wartość, test sprawdza, czy trafiła we właściwe pole | auto: `test:e2e`; test czerwieni się po zamianie dwóch kolumn tego samego typu |
+| 3 | Pilotaż: sparametryzowany klient + `dashboard.astro` | auto: pełne bramki · ręcznie: panel wyświetla to samo co przed zmianą |
+| 4 | Pozostałe cztery wywołania `from()`/`rpc()` | auto: pełne bramki + przeszukanie · ręcznie: zgłoszenie i strona statusu bez zmian |
+| 5 | Usunięcie `SUBMISSION_COLUMNS` | auto: przeszukanie, `test:e2e` · ręcznie: żadna kolumna nie zniknęła ani nie doszła |
+
+Kolejność jest **guard-first**: fazy 1 i 2 nie zmieniają zachowania ani o linię, a test z fazy 2
+powstaje **przed** zmianą, którą ma chronić (faza 5).
+
+**Przegląd planu obalił jego własną premisę.** Plan twierdził, że `supabase gen types --db-url`
+nie wymaga Dockera. Pomiar: `LegacyDockerRunError: docker: command not found`. Ta wersja CLI
+generuje w kontenerze niezależnie od źródła, więc skrypt byłby martwy od pierwszego dnia.
+Poprawione: generuje wyłącznie CI, a przy czerwonej bramce przebieg wystawia poprawny plik
+jako artefakt do zacommitowania.
+
+## 5. Domena wg DDD (L5)
+
+**Ubiquitous language — pięć pojęć nośnych:** *zgłoszenie* (`submissions`), *treść zgłoszenia*
+(`message` — najściślej chroniona dana w produkcie), *parafianin* (**brak w kodzie** — dostęp
+rolą `anon`, konta nie ma i nie będzie), *kod weryfikacyjny* (`confirmation_code`),
+*link do statusu* (`access_token`).
+
+**Najważniejsze rozjazdy model ↔ kod:**
+
+- **D-01 — kanon mówi nieprawdę o konstrukcji.** PRD: „Zgłoszenie nie trafia do systemu bez
+  poprawnie wpisanego kodu weryfikacyjnego". Kod zapisuje wiersz z pełną treścią **przed**
+  potwierdzeniem; chroni go polityka RLS, nie konstrukcja. Decyzja świadoma (F-03 `dropped`),
+  ale zdanie w PRD nietknięte.
+- **D-03 — produkt składa obietnicę, której nigdy nie dotrzyma.** Strona główna: „ksiądz dostanie
+  wtedy dodatkowe powiadomienie". Przeszukanie `src/`, `supabase/`, `scripts/`: **żadnej ścieżki
+  wysyłki zależnej od pilności**. Po wycofaniu S-03 nie będzie jej nigdy.
+- **D-05 — tekst mówi co innego niż zachowanie.** „Kolejne będzie można wysłać jutro", a okno
+  limitu jest **przesuwne, 24-godzinne**, nie kalendarzowe.
+
+**Niezmiennik #1: R-04** — „Treść prywatnego zgłoszenia nie jest widoczna dla nikogo poza
+księdzem, **na żadnym etapie procesu**" (`prd.md:92`). Należy do kandydata na agregat
+**Bariera prywatności** (polityka produktowa, nie encja). Status: **enforced** — twardo w danych:
+brak polityki SELECT dla `anon`, `grant insert` bez `select`, `admin_select_submissions`
+wymagający `is_parish_admin()`. **Luka:** zakres pobieranych kolumn to wybór zapytania
+(`dashboard.astro:38`), nie grant kolumnowy — każde przyszłe zapytanie rolą administratora
+może dobrać `access_token`.
+
+**Anti-Corruption Layer: nie istnieje, i to jest ustalenie, nie przeoczenie.** Notatki domenowe
+nie używają tego terminu, więc wyprowadzam go z pozostałych artefaktów. Zależność, która
+przecieka, to **Supabase/PostgREST**, a przecieka przez **cztery warstwy bez jednego tłumaczenia**:
+migracja SQL → PostgREST → `supabase-js` → trasa API/strona. Dowody: nazwy kolumn jadą jako
+**gołe stringi** w zapytaniu (`SUBMISSION_COLUMNS`), kod błędu Postgresa `P0001` jest
+rozpoznawany **wprost w trasie API** (`submissions.ts`), a `src/lib/services/` — warstwa
+przewidziana w `CLAUDE.md` — **nigdy nie powstała**. Dlatego pozycja #1 rankingu to nie kosmetyka:
+materializacja typów jest pierwszym krokiem, który w ogóle daje tej granicy kształt.
+
+## 6. Decyzje, które należą do mnie
+
+> **Tę sekcję przeczytaj i przepisz własnymi słowami przed wysłaniem** — to jedyne miejsce
+> w raporcie, które ma brzmieć Twoim głosem, a nie streszczać pracę agenta.
+
+- **Odrzuciłem ranking agenta tam, gdzie go nie kupowałem.** Agent zaproponował `ZAKAZANE_KLUCZE`
+  jako kandydata na refaktor; pomiar pokazał, że 4 z 23 wpisów to nazwy kolumn — lista nie jest
+  projekcją schematu, więc „wyprowadzić ze schematu" nie było dla niej adekwatnym celem. Pozycja
+  wypadła z rankingu.
+- **Wycofałem dwa własne wycinki po badaniu, nie przed.** F-03 (niepotwierdzone nie wchodzą do
+  tabeli) i S-03 (powiadomienia o sprawach pilnych) zostały `dropped` dopiero wtedy, gdy badanie
+  pokazało, że każdy wariant F-03 wymaga zapisu, którego miał uniknąć, a powiadomień po prostu
+  nie chcę w skrzynce.
+- **Zatrzymałem refaktor na granicy decyzji produktowej.** `category_id` bez klucza obcego wygląda
+  jak dług techniczny, ale to pytanie „kto jest właścicielem słownika rodzajów spraw — ksiądz
+  czy programista". Wyłączyłem je z zakresu zamiast rozstrzygać przy okazji.
+- **Nie przyjąłem na wiarę ani jednego recenzenta.** Dwaj recenzenci-agenci przeczyli sobie
+  nawzajem co do tego samego warunku; rozstrzygnął odczyt kodu, nie autorytet. Jeden opisał drogę
+  ataku, którą blokował inny mechanizm.
+- **Postawiłem na „darmowo" nawet kosztem wygody.** Recenzent AI jeździ wyłącznie na darmowych
+  modelach; gdy dostawca je dławi, schodzi łańcuchem zapasowym zamiast przechodzić na płatny.
+
+---
+
+**Czego ten raport nie obejmuje.** Wszystkie twierdzenia strukturalne pochodzą z czterech
+wymienionych artefaktów i ich sekcji weryfikacyjnych (`ast-grep` + `rg`, 12 twierdzeń w L4,
+tabela weryfikacji w L3). Nie weryfikowałem ich ponownie przy pisaniu raportu. Plan z L4 jest
+**zaplanowany i zrecenzowany, nie wdrożony** — żadna z pięciu faz nie została jeszcze wykonana.
