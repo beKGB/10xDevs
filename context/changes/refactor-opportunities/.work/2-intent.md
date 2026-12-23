@@ -275,7 +275,7 @@ później, wstecz."
 **Mechanizm jest inny.** `git log -S"handling_note" -- src/lib/logging.ts` → jedyne
 trafienie **`c961ed2`**, czyli commit **tworzący plik**. `git log -S"handling_note" --
 supabase/migrations/ src/types.ts` → `392c3b5`. Moduł logujący jest młodszy od kolumny
-o cztery dni; `handling_note` był na liście od pierwszej linii pliku. To nie jest dowód
+o **jeden dzień** [ERRATA 2026-12-23: było „o cztery dni” — liczba przeczyła SHA-om cytowanym zdanie wyżej: `392c3b5` to 2026-12-21, `c961ed2` to 2026-12-22. Błąd wszedł do `research.md` i został tam poprawiony jako C-9; zgłosił go recenzent AI na PR #1. Mechanizm i wniosek poniżej pozostają w mocy]; `handling_note` był na liście od pierwszej linii pliku. To nie jest dowód
 rozjazdu, który już nastąpił — to dowód, że **nie było jeszcze okazji**, żeby nastąpił.
 
 ### Co z tego zostaje
