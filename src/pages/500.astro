@@ -13,12 +13,20 @@ import Layout from "@/layouts/Layout.astro";
  * Jej zadaniem jest wyłącznie to, żeby parafianin nie zobaczył komunikatu
  * platformy i nie uznał, że zrobił coś źle.
  *
- * Odpowiedź 503, nie 500: awaria tej aplikacji jest z reguły przejściowa
- * (baza, dostawca auth), a 503 niesie `Retry-After` i mówi wyszukiwarkom,
- * żeby nie usuwały strony z indeksu.
+ * TA STRONA ODPOWIADA KODEM 500 I NIE DA SIĘ TEGO ZMIENIĆ STĄD.
+ * Pierwotny komentarz zapewniał „odpowiedź 503, nie 500" — nieprawda, bo plik
+ * nigdy nie ustawiał statusu. Sprawdzone 2026-12-23 sondą ze stroną rzucającą
+ * wyjątek: nawet z jawnym `Astro.response.status = 503` serwer zwraca
+ * `500 Internal Server Error`. Astro renderuje `500.astro` z własnym statusem.
+ * Przegląd implementacji 2026-12-23 (F6).
+ *
+ * Nagłówek `Retry-After` został usunięty razem z tamtym zdaniem: na odpowiedzi
+ * 500 nic nie znaczy, a sugerował, że status jest inny niż jest.
+ *
+ * Świadomie 503 odpowiadają natomiast endpointy API przez `serviceUnavailable()`
+ * (`src/lib/http-errors.ts`) — tam status jest nasz i jest ustawiany jawnie.
  */
 Astro.response.headers.set("Cache-Control", "no-store");
-Astro.response.headers.set("Retry-After", "60");
 ---
 
 <Layout title="Chwilowa przerwa">

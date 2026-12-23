@@ -19,6 +19,6 @@ export default function globalSetup(): void {
   assertNoSchemaDrift(repoRoot, env);
 
   const ref = projectRefOf(env.SUPABASE_URL);
-  // Jedyna linia wyjscia. console.error, bo eslint.config.js dopuszcza wylacznie je.
-  console.error(`E2E: cel = ${ref ?? "stos lokalny"}`);
+  // Jedyna linia wyjscia — informacja, nie awaria, wiec console.log.
+  console.log(`E2E: cel = ${ref ?? "stos lokalny"}`);
 }

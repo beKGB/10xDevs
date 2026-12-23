@@ -8,7 +8,6 @@ import { HANDLING_NOTE_MAX_LENGTH } from "./handling-note";
  * a literówka w kodzie wywróci kompilację na typie `FormErrorCode`.
  */
 const ZNANE_KODY: FormErrorCode[] = [
-  "config_missing",
   "form_invalid",
   "submission_email_invalid",
   "submission_name_too_long",
@@ -16,7 +15,6 @@ const ZNANE_KODY: FormErrorCode[] = [
   "submission_message_too_short",
   "submission_message_too_long",
   "submission_daily_limit",
-  "submission_save_failed",
   "not_found",
   "already_confirmed",
   "expired",

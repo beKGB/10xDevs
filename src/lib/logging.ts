@@ -89,7 +89,17 @@ const DOZWOLONE_MIMO_WSZYSTKO = [
   "error_name",
   "error_message",
   "status_code",
+  // `provider_code` zawiera człon `code`. Bez tego wpisu cały
+  // `provider_error_in_url` schodził do `<pominieto>` i niósł samą ścieżkę.
+  "provider_code",
 ];
+
+const EMAIL_RE = /[^\s@]+@[^\s@]+\.[^\s@]+/gu;
+
+// Reguła `no-control-regex` łapie znaki sterujące wstawione do wzorca przez
+// pomyłkę. Tutaj są całym celem wzorca, więc wyjątek jest punktowy i opisany.
+// eslint-disable-next-line no-control-regex
+const CONTROL_RE = /[\u0000-\u001f\u007f]/gu;
 
 function keyIsForbidden(key: string): boolean {
   const lower = key.toLowerCase();
@@ -104,10 +114,42 @@ function keyIsForbidden(key: string): boolean {
  * `<pominieto>`. Cicha utrata pola wyglądałaby w logu jak pole, którego nigdy
  * nie przekazano, a to dwie różne informacje przy diagnozowaniu.
  */
+/**
+ * Zamienia znaki sterujące na spacje.
+ *
+ * Wpis jest JEDNĄ linią tekstu, a potok traktuje linię jako rekord. Wartość
+ * z nową linią rozbija więc jeden wpis na dwa, z których drugi wygląda jak
+ * autentyczne zdarzenie aplikacji. To nie jest teoria: `detail` niesie ciało
+ * odpowiedzi Brevo (JSON z nowymi liniami), a `error_message` tekst od
+ * dostawcy — wpisy rozpadały się przy zwykłym ruchu, nie tylko pod atakiem.
+ *
+ * Czyszczenie stoi TUTAJ, a nie w miejscach wywołania, z tego samego powodu
+ * co reguła prywatności: wywołujący nie ma o tym pamiętać.
+ */
+function jednaLinia(value: string): string {
+  return value.replace(CONTROL_RE, " ");
+}
+
+/**
+ * Wycina adresy e-mail z WARTOŚCI.
+ *
+ * Osłona prywatności działa po NAZWIE klucza, a nazwa nie wystarcza, gdy wartość
+ * pochodzi od zewnętrznego dostawcy. `detail` niesie ciało odpowiedzi Brevo,
+ * a `error_message` tekst od GoTrue — żądanie do obu szło z adresem parafianina
+ * w środku, więc nic nie gwarantuje, że nie wróci on w ich własnym komunikacie
+ * (przeglad implementacji 2026-12-23, F7).
+ *
+ * Wzorzec jest celowo szeroki: lepiej zamienić na `<adres>` coś, co adresem nie
+ * było, niż przepuścić adres. To jest ta sama logika fail-closed, co przy kluczach.
+ */
+function bezAdresow(value: string): string {
+  return value.replace(EMAIL_RE, "<adres>");
+}
+
 function sanitizeContext(context: LogContext): string {
   return Object.entries(context)
     .filter(([, value]) => value !== undefined && value !== null && value !== "")
-    .map(([key, value]) => `${key}=${keyIsForbidden(key) ? "<pominieto>" : String(value)}`)
+    .map(([key, value]) => `${key}=${keyIsForbidden(key) ? "<pominieto>" : bezAdresow(jednaLinia(String(value)))}`)
     .join(" ");
 }
 
