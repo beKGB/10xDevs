@@ -1,6 +1,6 @@
 import { defineMiddleware } from "astro:middleware";
 import { createClient } from "@/lib/supabase";
-import { errorFields, logFailure } from "@/lib/logging";
+import { errorFields, logFailure, logWarning } from "@/lib/logging";
 
 const PROTECTED_ROUTES = ["/dashboard"];
 
@@ -33,10 +33,24 @@ export const onRequest = defineMiddleware(async (context, next) => {
   // Dotad nie bylo to nigdzie obslugiwane, a `formErrorMessage` dla nieznanego
   // kodu zwraca null (fail closed) — ksiadz dostawal strone BEZ zadnego
   // komunikatu i nie wiedzial, co sie stalo.
-  const bladDostawcy = context.url.searchParams.get("error_code") ?? context.url.searchParams.get("error");
-  if (bladDostawcy !== null && bladDostawcy !== "") {
-    logFailure("auth", "provider_error_in_url", {
-      provider_code: bladDostawcy.slice(0, 60),
+  //
+  // WARUNEK JEST WASKI CELOWO. Pierwsza wersja czytala `error_code ?? error`,
+  // czyli lapala rowniez WLASNE przekierowania aplikacji: kazdy kod z
+  // `form-errors.ts` wraca do przegladarki w `?error=`, a nastepny GET przechodzi
+  // tedy. Zmierzone na podgladzie: `/zgloszenie?error=profanity_detected` dawalo
+  // wpis `console.error`. Zwykly blad uzytkownika podbijal licznik bledow —
+  // dokladnie to zanieczyszczenie alertu, przed ktorym broni `logWarning`.
+  // Drugi skutek byl gorszy: warunek dzialal na dowolnej sciezce i bez
+  // uwierzytelnienia, wiec `GET /?error=cokolwiek` w petli produkowal wpisy ERROR
+  // na zadanie anonimowego goscia.
+  //
+  // Dlatego: wylacznie `error_code` (Supabase nie uzywa go nigdzie indziej w tej
+  // aplikacji), wylacznie na sciezkach auth, i jako OSTRZEZENIE, nie blad —
+  // zuzyty link z e-maila jest stanem nienormalnym, ale nie awaria serwera.
+  const providerCode = context.url.searchParams.get("error_code");
+  if (providerCode !== null && providerCode !== "" && context.url.pathname.startsWith("/auth/")) {
+    logWarning("auth", "provider_error_in_url", {
+      provider_code: providerCode.slice(0, 60),
       path: context.url.pathname,
     });
   }
