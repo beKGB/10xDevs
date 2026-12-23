@@ -123,3 +123,39 @@ Złapał to dopiero `POST` na żywy endpoint z brakującym polem.
      `message`, przez co log mówił wyłącznie, że coś padło.
 
 - **Applies to**: plan, implement, impl-review
+
+---
+
+## L-05: Helper, który zwęża wyścig, udając że go zamyka
+
+- **Context**: Każdy pomocnik testowy, który „ponawia aż się uda" zamiast czekać na
+  stan. Tym mocniej tam, gdzie stan zmienia framework poza kontrolą testu —
+  hydratacja wyspy, zakończenie animacji, przejęcie pola przez kontrolowany komponent.
+
+- **Problem**: `tests/e2e/helpers.ts` miał funkcję `fillHydrated`, która wpisywała
+  wartość do pola wyspy React i sprawdzała `toHaveValue` z sekundowym limitem,
+  ponawiając parę przez `toPass`. Jej komentarz twierdził: „pętla kończy się dopiero
+  wtedy, gdy wartość przeżyła — a to może się stać wyłącznie po hydratacji".
+
+  **To było nieprawdą.** Wartość wpisana tuż przed hydratacją przechodzi sekundowe
+  sprawdzenie, a React zmiata ją chwilę później — już po wyjściu z pętli. Helper
+  zmniejszał prawdopodobieństwo trafienia i nazywał to rozwiązaniem. 2026-12-23
+  wywróciło to trzy testy w jednym przebiegu CI, a objaw — „Email is required" przy
+  wypełnionym haśle — nie wskazywał na hydratację w żaden oczywisty sposób.
+
+  Gorsze niż brak helpera: dopóki zestaw bywał zielony, nikt nie szukał przyczyny.
+
+- **Rule**: Czekaj na **sygnał stanu**, nie na to, że skutek się utrzymał przez chwilę.
+  Jeśli framework publikuje taki sygnał, użyj go (Astro trzyma atrybut `ssr` na
+  `<astro-island>` do końca hydratacji). Jeśli nie publikuje — poproś o jego dodanie
+  w kodzie, zamiast zgadywać z czasu.
+
+  Dwie rzeczy, które to wymusza:
+  1. **Hipotezę o sygnale trzeba udowodnić przyczynowo**, nie przez to, że testy
+     zzieleniały. Dowód: zablokuj zasób, od którego sygnał zależy, i sprawdź, czy
+     sygnał zostaje; zdław CPU i sprawdź, czy widać przejście.
+  2. **Poprawkę wyścigu weryfikuj odwróconym zepsuciem** — zrób warunki, w których
+     stara wersja pada, i pokaż, że nowa przechodzi. Zielony zestaw na szybkiej
+     maszynie niczego nie dowodzi, bo wyścig tam nie występuje.
+
+- **Applies to**: e2e, implement, impl-review
