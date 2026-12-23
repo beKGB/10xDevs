@@ -9,8 +9,8 @@ stage: eksploracja — bez decyzji, bez refaktoru
 evidence: context/changes/refactor-opportunities/.work/
 last_updated: 2026-12-23
 tags: [verified]
-verification: ast-grep + rg, 11 twierdzeń strukturalnych, 2 skorygowane (C-1, C-1b)
-verification_commit: a94096c
+verification: ast-grep + rg, 12 twierdzeń strukturalnych, 3 skorygowane (C-1, C-1b, C-9)
+verification_commit: a94096c, c96297f
 ---
 
 # Refactor opportunities: ścieżka zapisu zgłoszenia
@@ -146,8 +146,9 @@ reguła prywatności mieszka w module logującym, a nie w dyscyplinie wywołują
 **Korekta raportu wejściowego.** M4L3 twierdzi, że `logging.ts` „nigdy nie zmienił się
 razem z dodaniem kolumny — `handling_note` trafił na listę dzień później, wstecz".
 **Nieprawda.** `logging.ts` ma dwa commity, oba z 2026-12-22, a kolumna powstała
-2026-12-21 (`392c3b5`, dziewięć plików). Moduł jest **młodszy od kolumny o cztery dni** —
-nie było żadnej współzmiany do przegapienia, bo nie było czego zmieniać.
+2026-12-21 (`392c3b5`, dziewięć plików). Moduł jest **młodszy od kolumny o jeden dzień
+(raport: cztery)** — nie było żadnej współzmiany do przegapienia, bo nie było czego
+zmieniać. `handling_note` stoi na liście od pierwszej linii pliku (`c961ed2`).
 
 ---
 
@@ -286,7 +287,7 @@ refaktor strukturalny.
 
 | Twierdzenie | Źródło | Korekta |
 |---|---|---|
-| „`logging.ts` nigdy nie zmienił się razem z dodaniem kolumny; `handling_note` dopisany wstecz" | M4L3, D-8 | **Obalone.** Moduł jest młodszy od kolumny o 4 dni; nie było czego współzmieniać |
+| „`logging.ts` nigdy nie zmienił się razem z dodaniem kolumny; `handling_note` dopisany wstecz" | M4L3, D-8 | **Obalone.** Moduł jest młodszy od kolumny o 1 dzień; nie było czego współzmieniać |
 | „`satisfies` w 1 z 4 miejsc wymagających wyczerpania" | brief klasyfikacyjny | **Doprecyzowane:** 5 map, 2 z `satisfies`; `Record<U,T>` wymusza wyczerpanie tak samo — luka to 1 miejsce |
 | „TypeScript niczego tu nie sprawdzi" | `dashboard.astro:34-36` | **Obalone** trzema sondami `tsc`; `astro check` łapie rozjazd kolumn |
 | „`assertNoSchemaDrift` chroni bazę testową" | M4L3, §3 | **Doprecyzowane:** nie biegnie w CI wcale — wychodzi dla hosta lokalnego |
@@ -320,6 +321,7 @@ zmienione: żadna z korekt nie przesunęła ani jednej pozycji rankingu.
 | C-6 | `dashboard.astro:318` ma fallback na surowy `category_id` | **potwierdzone** | `{findCategoryLabel(submission.category_id) ?? submission.category_id}` | `sed -n '314,322p'` |
 | C-7 | `assertNoSchemaDrift` nie biegnie w CI | **potwierdzone** | zero trafień w `.github/workflows/` | `rg -rn "assertNoSchemaDrift\|schema-drift\|db push\|migration" .github/workflows/` |
 | C-8 | W repozytorium nie ma ani jednego PR | **potwierdzone** | pusta lista | `gh pr list --state all --limit 5` |
+| C-9 | `logging.ts` jest młodszy od kolumny o 4 dni | **skorygowane → 1 dzień** | `392c3b5` (2026-12-21) → `c961ed2` (2026-12-22) | `git log --date=short -- src/lib/logging.ts` + `-S'handling_note'`; zgłoszone przez recenzenta AI na PR #1, `.work/2-intent.md:276` przeczyło własnym SHA-om |
 
 **Uwaga metodyczna.** `ast-grep --lang ts` nie czyta `.astro` — wzorzec strukturalny
 złapał tylko `email.ts:143`. Trzy z pięciu map `Record<unia,…>` żyją w plikach `.astro`
