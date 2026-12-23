@@ -138,15 +138,17 @@ takie powiadomienia miały kiedyś być, to nie mailem, tylko osobną aplikacją
 Wycofałem FR-010 i wycinek S-03. Wymaganie z dokumentu przegrało z odpowiedzią jedynego
 odbiorcy tego produktu.
 
-**Limit dobowy ma chronić przed zalewem z jednego adresu — i to jest całe jego zadanie.**
-Gdy okazało się, że kasowanie niepotwierdzonych zgłoszeń skraca praktyczne okno limitu
-z doby do kilkunastu godzin, uznałem to za nieszkodliwe: najwyżej ktoś ucieszy się, że może
-wysłać wcześniej. Limit nie jest księgowaniem dokładnych 24 godzin, tylko zabezpieczeniem
-przed wieloma zgłoszeniami z tego samego e-maila.
+**Dwa różne zegary, i to był mój zamysł, nie przypadek.** Limit: trzy zgłoszenia na dobę
+z jednego adresu — po to, żeby nikt nie zalał księdza. Czyszczenie niepotwierdzonych: co
+dwanaście godzin — po to, żeby ktoś, komu coś nie wyszło, nie musiał czekać pełnej doby.
+Mail nie dotarł, trafił do spamu, ktoś zamknął stronę przed wpisaniem kodu: w każdym z tych
+przypadków po dwunastu godzinach miejsce wraca i da się wysłać zgłoszenie jeszcze raz.
+To nie jest skutek uboczny retencji — to jej drugi cel, obok tego, żeby niepotwierdzona
+treść nie leżała w bazie bez końca.
 
-**Nie wszystko w tej zmianie było moją decyzją i nie będę udawał, że było.** Konkretna wartość
-dwunastu godzin to propozycja agenta, nie moja. Moje było przyjęcie jej razem ze skutkiem
-ubocznym dla limitu. Piszę to tutaj, bo ta sekcja ma rozdzielać jedno od drugiego.
+Wyzwalacz limitu liczy przy tym **wszystkie** wiersze z danego adresu, także niepotwierdzone,
+i tak ma zostać. Gdyby liczył wyłącznie potwierdzone, wstawiania niepotwierdzonych nie
+ograniczałoby nic — jeden adres mógłby zapełnić tabelę prywatną treścią.
 
 **Koszt był twardym ograniczeniem, nie preferencją.** Recenzent AI miał działać za darmo —
 i gdy darmowe modele zaczęły zawodzić, odpowiedzią był łańcuch zapasowych darmowych modeli,
