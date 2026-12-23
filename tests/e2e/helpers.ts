@@ -34,6 +34,13 @@ import { expect, type Locator } from "@playwright/test";
  * jest dla niego zwykłym `fill` i nie szkodzi.
  */
 export async function fillHydrated(locator: Locator, value: string): Promise<void> {
+  // Najpierw czekamy, az pole w ogole pojawi sie w drzewie. Bez tego kolejna
+  // asercja ma dwa nierozroznialne zera: „pole nie lezy w wyspie" (zamierzona
+  // degradacja dla formularzy serwerowych) i „wyspy jeszcze nie ma w DOM".
+  // W drugim przypadku oczekiwanie na hydratacje zostaloby pominiete i wrocilby
+  // dokladnie ten wyscig, ktory ten helper zamyka (lessons.md L-05).
+  await locator.waitFor({ state: "attached" });
+
   const niezhydratyzowana = locator.page().locator("astro-island[ssr]").filter({ has: locator });
 
   await expect(niezhydratyzowana, "wyspa zawierajaca to pole nie zhydratyzowala sie w zalozonym czasie").toHaveCount(

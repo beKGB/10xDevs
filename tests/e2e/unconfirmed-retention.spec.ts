@@ -131,12 +131,12 @@ test("czyszczenie usuwa stare niepotwierdzone zgloszenia i zostawia reszte", asy
   await setSubmissionCreatedAt(env, tokenC, hoursAgo(13));
   await setSubmissionCreatedAt(env, tokenD, hoursAgo(13));
 
-  const removed = await purgeUnconfirmedSubmissions(env);
-
-  // Tylko `>= 1`: licznik obejmuje też cudze wiersze z poprzednich przebiegów.
-  // Asercja mówi więc jedynie, że funkcja w ogóle coś kasuje — resztę rozstrzyga
-  // los czterech wierszy poniżej.
-  expect(removed, "funkcja nie skasowala ani jednego wiersza").toBeGreaterThanOrEqual(1);
+  // Wynik celowo pomijamy. Nagłówek tego pliku mówi, że asercje stoją wyłącznie
+  // na tokenach — a licznik jest niedeterministyczny z dwóch niezależnych powodów:
+  // obejmuje cudze wiersze z poprzednich przebiegów, a od czasu wdrożenia
+  // harmonogramu (20261223091000) zadanie `0 * * * *` biegnie także na bazie
+  // testowej i może uprzedzić to wywołanie, kasując wiersz A wcześniej.
+  await purgeUnconfirmedSubmissions(env);
 
   // A: ma nie istnieć. `readSubmissionStatus` rzuca przy braku wiersza, więc
   // oczekujemy odrzucenia, a nie konkretnego statusu.

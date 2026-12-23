@@ -1,7 +1,7 @@
 ---
 change_id: unconfirmed-retention
 title: Niepotwierdzone zgłoszenie znika po 12 godzinach
-status: implemented
+status: impl_reviewed
 created: 2026-12-22
 updated: 2026-12-23
 archived_at: null
