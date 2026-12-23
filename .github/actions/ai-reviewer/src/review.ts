@@ -11,6 +11,8 @@
 import { readFile } from "node:fs/promises";
 
 import { DEFAULT_MODEL, reviewPullRequest } from "./agent";
+import { ocenPokrycieDiffu } from "./prompts";
+import { ocenZakonczenie, wygladaNaUrwane, zOstrzezeniami } from "./report";
 import type { Review } from "./review-schema";
 
 const OCENY: readonly (keyof Review)[] = [
@@ -75,20 +77,48 @@ async function main(): Promise<void> {
     return;
   }
 
-  console.error(`recenzja: model=${model}, diff=${diff.length} znaków`);
+  const pokrycie = ocenPokrycieDiffu(diff);
+  console.error(
+    `recenzja: model=${model}, diff=${diff.length} znaków, do modelu ${pokrycie.widziane} (${pokrycie.procent}%)`,
+  );
 
-  const review = await reviewPullRequest(
+  const { review, finishReason, model: uzyty, pominiete } = await reviewPullRequest(
     {
       title: process.env.PR_TITLE ?? "",
       body: process.env.PR_BODY ?? "",
       diff,
     },
-    { apiKey, model },
+    {
+      apiKey,
+      model,
+      onFallback: (pominiety, powod) => {
+        console.error(`model ${pominiety} zawiódł, schodzę niżej łańcuchem: ${powod}`);
+      },
+    },
   );
 
+  // Decyzja o powodzie zakończenia jest czysta i przetestowana w src/report.ts —
+  // tutaj zostaje tylko jej skutek uboczny.
+  const zakonczenie = ocenZakonczenie(finishReason);
+  if (zakonczenie.rodzaj === "przerwij") {
+    throw new Error(zakonczenie.powod);
+  }
+
   ostrzezOZakresie(review);
-  console.error(`werdykt: ${review.verdict}`);
-  process.stdout.write(`${JSON.stringify(review, null, 2)}\n`);
+
+  const urwane = wygladaNaUrwane(review.summary);
+  if (pokrycie.uciety) {
+    console.error(`ostrzeżenie: diff ucięty — oceniono ${pokrycie.procent}% zmiany`);
+  }
+  if (zakonczenie.rodzaj === "oznacz") {
+    console.error(`ostrzeżenie: finishReason=${finishReason} (nie "stop")`);
+  }
+  if (urwane) {
+    console.error("ostrzeżenie: podsumowanie wygląda na urwane w pół zdania");
+  }
+
+  console.error(`werdykt: ${review.verdict} (model=${uzyty}, finishReason=${finishReason})`);
+  process.stdout.write(`${JSON.stringify(zOstrzezeniami(review, { pokrycie, urwane, finishReason, model: uzyty, pominiete }), null, 2)}\n`);
 }
 
 main().catch((error: unknown) => {

@@ -159,3 +159,35 @@ Złapał to dopiero `POST` na żywy endpoint z brakującym polem.
      maszynie niczego nie dowodzi, bo wyścig tam nie występuje.
 
 - **Applies to**: e2e, implement, impl-review
+
+## L-06: Osłona dobrana "na oko" i raport, który chwali sam siebie cudzymi słowami
+
+- **Context**: Każda stała, która przycina wejście do narzędzia oceniającego — limit
+  znaków promptu, liczba plików w skanie, głębokość rekurencji — oraz każdy wynik,
+  którego zasięg opisuje nie pomiar, tylko oceniany model.
+
+- **Problem**: Recenzent AI (`.github/actions/ai-reviewer/`) miał
+  `DIFF_MAX_CHARS = 120_000` z komentarzem "żeby zmieścić się w oknie kontekstowym
+  typowego modelu". Żaden model nie był typowy — stała nie wskazywała ani jednego.
+  Na pierwszym prawdziwym PR-ze (210 444 znaki) wycięła 43% zmiany, a model
+  produkcyjny ma okno **1 048 576 tokenów**, czyli limit był ~30× za ostry.
+
+  Drugi, gorszy skutek: o częściowej recenzji mówił wyłącznie model, w prozie
+  podsumowania — i akurat tam urwał zdanie w pół. Komentarz na PR-ze zakończył się
+  w połowie zarzutu, a check świecił na zielono, bo bramka czyta `verdict`, nie to,
+  czy tekst obok ma sens. **Werdykt wystawiony na wycinku był w API nie do
+  odróżnienia od werdyktu na całości.**
+
+- **Rule**: Dwie rzeczy, osobno.
+
+  1. **Stała przycinająca musi cytować pomiar i wiążące ograniczenie**, nie
+     "typowy przypadek". Tutaj wiążący jest najmniejszy model z ewaluacji
+     (`google/gemma-4-31b-it:free`, 262 144 tokeny), a nie produkcyjny — bo
+     `promptfooconfig.yaml` karmi wszystkie tym samym promptem. Przy zmianie modelu
+     limit przelicza się razem z nim.
+  2. **O zasięgu własnej pracy raport mówi z pomiaru, nie z uprzejmości ocenianego.**
+     Jeśli narzędzie obejrzało część wejścia albo skończyło nienormalnie, ma to
+     policzyć samo i powiedzieć obok wyniku (`src/report.ts`, `finishReason`).
+     Prośba w prompcie "napisz, że recenzja jest częściowa" jest życzeniem, nie osłoną.
+
+- **Applies to**: ci-cd, implement, impl-review
