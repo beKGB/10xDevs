@@ -434,8 +434,8 @@ na planie darmowym nie ma przywracania do punktu w czasie.
 
 #### Manual
 
-- [ ] 2.3 Strona statusu dla nieistniejącego tokena pokazuje nowy komunikat i kod 404
-- [ ] 2.4 Komunikat czyta się sensownie także przy zwykłej pomyłce w adresie
+- [x] 2.3 Strona statusu dla nieistniejącego tokena pokazuje nowy komunikat i kod 404 — agent, curl na produkcji
+- [x] 2.4 Komunikat czyta się sensownie także przy zwykłej pomyłce w adresie — użytkownik, 2026-12-23
 
 ### Phase 3: Harmonogram
 
@@ -450,5 +450,5 @@ na planie darmowym nie ma przywracania do punktu w czasie.
 
 #### Manual
 
-- [ ] 3.7 `cron.job_run_details` na produkcji pokazuje przebieg ze statusem `succeeded`
-- [ ] 3.8 Zapytanie kontrolne zwraca `0` na produkcji
+- [x] 3.7 `cron.job_run_details` na produkcji pokazuje przebieg ze statusem `succeeded` — agent, przebieg 09:00:00Z
+- [x] 3.8 Zapytanie kontrolne zwraca `0` na produkcji — agent, niepotwierdzone = 0
