@@ -1,7 +1,7 @@
 ---
 change_id: refactor-opportunities
 title: Które długi warto naprawić, w jakim kształcie i w jakiej kolejności
-status: researched
+status: plan_reviewed
 created: 2026-12-23
 updated: 2026-12-23
 archived_at: null
