@@ -1,7 +1,7 @@
 ---
 change_id: unconfirmed-retention
 title: Niepotwierdzone zgłoszenie znika po 12 godzinach
-status: planned
+status: implementing
 created: 2026-12-22
 updated: 2026-12-23
 archived_at: null
@@ -60,3 +60,30 @@ odzyskać — Supabase na planie darmowym nie ma przywracania do punktu w czasie
 Sama funkcja `public.purge_unconfirmed_submissions()` może zostać w bazie po wycofaniu
 harmonogramu: bez zadania nikt jej nie woła, a `revoke execute from public` sprawia, że
 nie da się jej wywołać inaczej niż jako `postgres`.
+
+## Upoważnienia nadane w trakcie przebiegu (2026-12-23)
+
+Autonomiczny przebieg `/10x-goal-implement` zatrzymał się przy wstępnym sprawdzeniu bramek:
+`npx supabase db reset` okazał się nieuruchamialny, bo na maszynie nie ma Dockera
+(`docker: command not found`). Użytkownik odblokował przebieg dwiema osobnymi zgodami:
+
+1. **`supabase db push --project-ref` na `parish-test`** — agent może aplikować migracje
+   na zdalną bazę testową. Bez tego `assertNoSchemaDrift` wywraca wszystkie e2e przed
+   startem, gdy tylko w repo pojawi się nowy plik migracji.
+2. **`supabase db push` na produkcję, obie migracje** — zgoda udzielona osobno, po
+   wyjaśnieniu, że hasło produkcyjne jest identyczne z testowym i leży w `.env.test`,
+   więc jedyną barierą była dyscyplina, nie brak dostępu.
+
+**Kolejność jest wiążąca:** produkcja dopiero po zielonym przebiegu wszystkich trzech faz
+na `parish-test`. Przed migracją harmonogramu agent odczytuje i raportuje licznik
+
+```sql
+select count(*) from public.submissions
+where status = 'pending_confirmation' and created_at < now() - interval '12 hours';
+```
+
+żeby było wiadomo, ile wierszy zniknie przy pierwszym przebiegu zadania. Sam odczyt
+licznika nie narusza bariery prywatności z PRD.
+
+Czego ta zgoda **nie** obejmuje: jakiegokolwiek innego zapisu do produkcji poza tymi
+dwiema migracjami, i `supabase link` (CLI celuje w produkcję — zawsze `--project-ref`).

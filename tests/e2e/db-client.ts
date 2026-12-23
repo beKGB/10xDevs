@@ -4,11 +4,15 @@ import { projectRefOf, type TestEnv } from "./guards";
 /**
  * Dostęp do bazy dla testów — wyłącznie tam, gdzie HTTP nie wystarcza.
  *
- * Dwie rzeczy są nieosiągalne inaczej:
+ * Trzy rzeczy są nieosiągalne inaczej:
  * 1. odczytanie sześciocyfrowego kodu, który nie opuszcza serwera inaczej niż
  *    przez HTTP API Brevo (src/lib/email.ts:17), a w testach Brevo jest wyłączone;
  * 2. cofnięcie `code_expires_at` w przeszłość — TTL to 30 minut
  *    (src/pages/api/submissions.ts:12), więc wygaśnięcia nie da się doczekać.
+ * 3. cofnięcie `created_at` w przeszłość i wywołanie
+ *    `public.purge_unconfirmed_submissions()` — próg retencji to 12 godzin
+ *    (20261223090000), a funkcja nie ma grantu dla żadnej roli aplikacji,
+ *    więc nie da się jej wywołać przez PostgREST.
  *
  * **Dlaczego nie przez rolę serwisową.** Sprawdzone 2026-12-22: `service_role`
  * dostaje `42501 permission denied` na `submissions`, bo
@@ -116,6 +120,114 @@ export async function setCodeExpiry(env: TestEnv, accessToken: string, expiresAt
     if (result.rowCount !== 1) {
       throw new Error(`E2E: oczekiwano 1 zaktualizowanego wiersza, bylo ${result.rowCount}.`);
     }
+  });
+}
+
+/**
+ * Postarza wiersz, czyli cofa jego `created_at`. Dokładny odpowiednik
+ * `setCodeExpiry` dla drugiego progu czasowego w tym projekcie: retencja
+ * niepotwierdzonych zgłoszeń liczy dwanaście godzin od `created_at`
+ * (20261223090000_purge_unconfirmed_submissions.sql), a tego nie da się doczekać
+ * w teście.
+ *
+ * `created_at` ma `not null`, więc — inaczej niż `code_expires_at` — nie ma tu
+ * wariantu `null`.
+ */
+export async function setSubmissionCreatedAt(env: TestEnv, accessToken: string, createdAt: Date): Promise<void> {
+  await withDb(env, async (client) => {
+    const result = await client.query("update public.submissions set created_at = $1 where access_token = $2", [
+      createdAt,
+      accessToken,
+    ]);
+    if (result.rowCount !== 1) {
+      throw new Error(`E2E: oczekiwano 1 postarzonego wiersza, bylo ${result.rowCount}.`);
+    }
+  });
+}
+
+/**
+ * Ustawia status wiersza wprost w bazie — warunek wstępny dla testu, który
+ * sprawdza coś innego niż droga dojścia do tego statusu.
+ *
+ * Przejście `pending_confirmation` -> `submitted` -> `handled` ma swoje ścieżki
+ * aplikacyjne (`confirm_submission` i panel księdza) i każda z nich jest
+ * dowodzona osobnym testem. Tam, gdzie status jest tylko tłem scenariusza,
+ * przeprowadzanie całej ścieżki UI nic nie dowodzi, a dokłada kroki, które mogą
+ * paść z powodów niezwiązanych z asercją.
+ *
+ * Dozwolone wartości są wypisane z ręki, bo powtarzają ograniczenie
+ * `submissions_status_check` (20261217090000_create_submissions.sql) — literówka
+ * ma się wywalić w typach, nie dopiero na `23514` z bazy.
+ */
+export async function setSubmissionStatus(
+  env: TestEnv,
+  accessToken: string,
+  status: "pending_confirmation" | "submitted" | "handled",
+): Promise<void> {
+  await withDb(env, async (client) => {
+    const result = await client.query("update public.submissions set status = $1 where access_token = $2", [
+      status,
+      accessToken,
+    ]);
+    if (result.rowCount !== 1) {
+      throw new Error(`E2E: oczekiwano 1 wiersza ze zmienionym statusem, bylo ${result.rowCount}.`);
+    }
+  });
+}
+
+/**
+ * Wywołuje regułę retencji i zwraca liczbę skasowanych wierszy.
+ *
+ * UWAGA: funkcja kasuje KAŻDE niepotwierdzone zgłoszenie starsze niż 12 godzin,
+ * nie tylko te założone przez bieżący test. Zdalna baza testowa nie jest
+ * czyszczona między przebiegami, więc zwrócona liczba obejmuje też wiersze
+ * z poprzednich uruchomień — nie da się na niej postawić asercji równościowej.
+ */
+export async function purgeUnconfirmedSubmissions(env: TestEnv): Promise<number> {
+  return withDb(env, async (client) => {
+    const result = await client.query<{ removed: number }>("select public.purge_unconfirmed_submissions() as removed");
+    if (result.rowCount !== 1) {
+      throw new Error(`E2E: oczekiwano 1 wiersza wyniku, bylo ${result.rowCount}.`);
+    }
+    const removed = result.rows[0]?.removed;
+    if (typeof removed !== "number") {
+      throw new Error(`E2E: funkcja czyszczaca nie zwrocila liczby (${String(removed)}).`);
+    }
+    return removed;
+  });
+}
+
+/**
+ * Kasuje zgłoszenia wskazane tokenami — sprzątanie po teście, który te wiersze
+ * założył.
+ *
+ * **Dlaczego tą drogą wolno, skoro tabela nie ma polityki DELETE.** Brak
+ * polityki (20261217090000_create_submissions.sql:99) zamyka ścieżkę
+ * aplikacyjną: `anon`, `authenticated` i `service_role` idą przez PostgREST
+ * i podlegają RLS. To połączenie idzie wprost na bazę jako `postgres` —
+ * właściciel tabeli z atrybutem BYPASSRLS, a `submissions` nie ma
+ * `force row level security`, więc polityki go nie dotyczą. Dokładnie z tego
+ * samego powodu `purge_unconfirmed_submissions()` nie potrzebuje polityki
+ * DELETE ani `security definer`. Sprawdzone na `parish-test` 2026-12-23.
+ *
+ * Zwraca liczbę faktycznie skasowanych wierszy. Nie wymaga, by zgadzała się
+ * z liczbą tokenów: wiersz mógł już zniknąć — na przykład skasowany przez samą
+ * regułę retencji, której test dowodzi. Rzuca dopiero wtedy, gdy `delete`
+ * dotknął WIĘCEJ wierszy niż podano tokenów, bo to znaczyłoby, że predykat
+ * trafia poza zasiew testu.
+ */
+export async function deleteSubmissions(env: TestEnv, accessTokens: string[]): Promise<number> {
+  if (accessTokens.length === 0) return 0;
+
+  return withDb(env, async (client) => {
+    const result = await client.query("delete from public.submissions where access_token = any($1::uuid[])", [
+      accessTokens,
+    ]);
+    const removed = result.rowCount ?? 0;
+    if (removed > accessTokens.length) {
+      throw new Error(`E2E: sprzatanie usunelo ${removed} wierszy przy ${accessTokens.length} tokenach.`);
+    }
+    return removed;
   });
 }
 
