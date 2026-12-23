@@ -112,7 +112,7 @@ a nie cichym naprawiaczem: rozjazd zatrzymuje zmianę, zamiast być po cichu pop
 wyciąga `DB_URL` stosu do `supabase.env` (`ci.yml:77`). Użycie tego adresu usuwa zależność
 od wyłączonych usług i zrównuje mechanizm z tym, którego i tak używa krok e2e.
 
-**Wyjątki dla pliku generowanego musza powstac PRZED jego pierwszym commitem.** `lint-staged`
+**Wyjątki dla pliku generowanego muszą powstać PRZED jego pierwszym commitem.** `lint-staged`
 puszcza `eslint --fix` na każdym `*.{ts,tsx,astro}`, a `npm run lint` to `eslint .` bez
 wyjątku dla `src/`. Plik typów zostałby więc automatycznie poprawiony przy commicie, podczas
 gdy CI regeneruje surowe wyjście — pierwsza różnica w formatowaniu zamienia
