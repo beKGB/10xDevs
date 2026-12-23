@@ -1,0 +1,117 @@
+# Ewaluacje promptfoo dla agenta recenzującego (M5L3).
+#
+# URUCHAMIANE WYŁĄCZNIE RĘCZNIE i to jest decyzja, nie niedopatrzenie.
+#
+# DECYZJA WŁAŚCICIELA PROJEKTU, 2026-12-23. Wymóg brzmi: recenzent ma działać
+# za darmo i ma działać dalej. Ewaluacje czerpią z tej samej puli co recenzje,
+# więc pierwszeństwo ma recenzja na pull requeście — ewaluacje uruchamiamy wtedy,
+# gdy świadomie na nie stać, a nie przy każdym pushu. Kto chce to zautomatyzować,
+# musi najpierw rozwiązać problem puli, a nie odwrotnie.
+#
+# Jeden pełny przebieg to ~15 zapytań do OpenRoutera: 3 przypadki testowe × 3 oceniane
+# modele = 9, plus 2 asercje `llm-rubric` × 3 modele = 6 wywołań sędziego. Wszystkie
+# modele w `promptfooconfig.yaml` mają sufiks `:free`, a darmowa pula OpenRoutera jest
+# **dobowa i wspólna dla wszystkich darmowych modeli**: 50 zapytań na dobę (UTC) poniżej
+# 10 kupionych kredytów, 1000 powyżej. Z tej samej puli korzysta recenzent na każdym
+# pull requeście.
+#
+# Podpięcie tego pod `pull_request` zjadłoby więc dzienny limit w kilka przebiegów
+# i wywróciłoby recenzje — czyli bramka zabiłaby to, co miała mierzyć.
+#
+# Osobny limit: 20 zapytań na minutę, niezależny od kredytów. Stąd `-j 2 --delay 2000`
+# poniżej — bez tego promptfoo puszcza 4 równolegle i można wpaść w 429 na własne życzenie.
+#
+# CACHE. promptfoo domyślnie cache'uje odpowiedzi na dysku, ale runner jest efemeryczny,
+# więc każdy przebieg tutaj płaci pełną cenę. To kolejny powód, żeby nie uruchamiać tego
+# automatycznie.
+name: Reviewer Evals
+
+on:
+  workflow_dispatch:
+    inputs:
+      max-concurrency:
+        description: "Równoległe zapytania (limit OpenRoutera to 20/min)"
+        required: false
+        default: "2"
+      delay-ms:
+        description: "Odstęp między przypadkami testowymi w ms"
+        required: false
+        default: "2000"
+
+permissions:
+  contents: read
+
+jobs:
+  eval:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: .github/actions/ai-reviewer
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: .github/actions/ai-reviewer/package-lock.json
+
+      # Potrzebne, bo funkcja promptu (`prompts/review.ts`) importuje z `src/`,
+      # a tamto importuje `zod`. Sam promptfoo celowo NIE jest devDependency tego
+      # pakietu (lessons.md L-01: lockfile z Windowsa gubi opcjonalne zaleznosci
+      # platformowe i `npm ci` pada na Linuksie) — stad przypiety `npx` nizej.
+      - name: Install reviewer package
+        run: npm ci
+
+      - name: Run evals
+        id: eval
+        env:
+          # promptfoo czyta OPENROUTER_API_KEY; sekret w repo nazywa sie inaczej,
+          # bo recenzent jest agnostyczny wobec dostawcy.
+          OPENROUTER_API_KEY: ${{ secrets.LLM_PROVIDER_API_KEY }}
+          CONCURRENCY: ${{ inputs.max-concurrency }}
+          DELAY: ${{ inputs.delay-ms }}
+        run: |
+          set +e
+          npx --yes promptfoo@0.128.0 eval \
+            --no-progress-bar \
+            -j "$CONCURRENCY" \
+            --delay "$DELAY" \
+            -o results.json -o results.html \
+            | tee eval-output.txt
+          echo "exit-code=${PIPESTATUS[0]}" >> "$GITHUB_OUTPUT"
+
+      # Wynik zostaje niezaleznie od tego, czy asercje przeszly — czerwony przebieg
+      # z artefaktem jest uzyteczny, czerwony bez artefaktu nie jest.
+      - name: Upload results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: promptfoo-results
+          path: |
+            .github/actions/ai-reviewer/results.json
+            .github/actions/ai-reviewer/results.html
+            .github/actions/ai-reviewer/eval-output.txt
+          retention-days: 30
+
+      - name: Job summary
+        if: always()
+        run: |
+          {
+            echo "## Ewaluacje recenzenta"
+            echo
+            echo "Kod wyjścia promptfoo: \`${{ steps.eval.outputs.exit-code }}\`"
+            echo
+            echo "Pełna tabela wyników jest w artefakcie \`promptfoo-results\` (\`results.html\`)."
+            echo
+            echo '```'
+            tail -40 eval-output.txt 2>/dev/null || echo "(brak wyjścia)"
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      # Czerwony przebieg przy nieudanej asercji jest ZAMIERZONY: to znaczy, ze model
+      # nie nazwal bledu, ktory fixture celowo zasadzil. Zielony przebieg z cicho
+      # oblana asercja bylby pomiarem, ktory klamie.
+      - name: Report verdict
+        if: always()
+        run: exit ${{ steps.eval.outputs.exit-code || '1' }}
