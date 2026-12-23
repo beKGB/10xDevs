@@ -9,6 +9,9 @@ import { DIFF_MAX_CHARS, ocenPokrycieDiffu } from "../src/prompts";
 import { ocenZakonczenie, wygladaNaUrwane, zOstrzezeniami } from "../src/report";
 import type { Review } from "../src/review-schema";
 
+/** Normalny przebieg: recenzję wystawił model domyślny, łańcuch nie zszedł niżej. */
+const BEZ_ZAPASOWEGO = { model: "z-ai/glm-5.3:free", pominiete: [] as const };
+
 const RECENZJA: Review = {
   implementationCorrectness: 8,
   idiomaticity: 8,
@@ -69,12 +72,12 @@ test("puste podsumowanie nie jest zgłaszane jako urwane", () => {
 test("pełne pokrycie i całe zdanie zostawiają recenzję bez zmian", () => {
   const pokrycie = ocenPokrycieDiffu("x".repeat(10));
 
-  assert.equal(zOstrzezeniami(RECENZJA, { pokrycie, urwane: false, finishReason: "stop" }), RECENZJA);
+  assert.equal(zOstrzezeniami(RECENZJA, { pokrycie, urwane: false, finishReason: "stop", ...BEZ_ZAPASOWEGO }), RECENZJA);
 });
 
 test("ucięty diff dokłada baner z liczbami, nie ruszając werdyktu ani ocen", () => {
   const pokrycie = ocenPokrycieDiffu("x".repeat(DIFF_MAX_CHARS * 2));
-  const wynik = zOstrzezeniami(RECENZJA, { pokrycie, urwane: false, finishReason: "stop" });
+  const wynik = zOstrzezeniami(RECENZJA, { pokrycie, urwane: false, finishReason: "stop", ...BEZ_ZAPASOWEGO });
 
   assert.match(wynik.summary, /Recenzja częściowa/);
   assert.match(wynik.summary, /50%/);
@@ -85,7 +88,7 @@ test("ucięty diff dokłada baner z liczbami, nie ruszając werdyktu ani ocen", 
 
 test("urwane podsumowanie dokłada własny baner", () => {
   const pokrycie = ocenPokrycieDiffu("x".repeat(10));
-  const wynik = zOstrzezeniami(RECENZJA, { pokrycie, urwane: true, finishReason: "stop" });
+  const wynik = zOstrzezeniami(RECENZJA, { pokrycie, urwane: true, finishReason: "stop", ...BEZ_ZAPASOWEGO });
 
   assert.match(wynik.summary, /Podsumowanie urwane/);
   assert.doesNotMatch(wynik.summary, /Recenzja częściowa/);
@@ -93,7 +96,7 @@ test("urwane podsumowanie dokłada własny baner", () => {
 
 test("obie usterki naraz dają oba banery", () => {
   const pokrycie = ocenPokrycieDiffu("x".repeat(DIFF_MAX_CHARS * 2));
-  const wynik = zOstrzezeniami(RECENZJA, { pokrycie, urwane: true, finishReason: "stop" });
+  const wynik = zOstrzezeniami(RECENZJA, { pokrycie, urwane: true, finishReason: "stop", ...BEZ_ZAPASOWEGO });
 
   assert.match(wynik.summary, /Recenzja częściowa/);
   assert.match(wynik.summary, /Podsumowanie urwane/);
@@ -101,7 +104,7 @@ test("obie usterki naraz dają oba banery", () => {
 
 test("baner nie mutuje recenzji wejściowej", () => {
   const pokrycie = ocenPokrycieDiffu("x".repeat(DIFF_MAX_CHARS * 2));
-  zOstrzezeniami(RECENZJA, { pokrycie, urwane: true, finishReason: "stop" });
+  zOstrzezeniami(RECENZJA, { pokrycie, urwane: true, finishReason: "stop", ...BEZ_ZAPASOWEGO });
 
   assert.equal(RECENZJA.summary, "Zmiana jest spójna i dobrze opisana.");
 });
@@ -148,7 +151,7 @@ test("nieznany powód zakończenia trafia do banera dosłownie", () => {
 
 test("nietypowy finishReason dokleja baner do komentarza", () => {
   const pokrycie = ocenPokrycieDiffu("x".repeat(10));
-  const wynik = zOstrzezeniami(RECENZJA, { pokrycie, urwane: false, finishReason: "other" });
+  const wynik = zOstrzezeniami(RECENZJA, { pokrycie, urwane: false, finishReason: "other", ...BEZ_ZAPASOWEGO });
 
   assert.match(wynik.summary, /Generowanie zako/);
   assert.equal(wynik.verdict, RECENZJA.verdict);
@@ -157,7 +160,7 @@ test("nietypowy finishReason dokleja baner do komentarza", () => {
 test("finishReason=stop nie dokleja niczego", () => {
   const pokrycie = ocenPokrycieDiffu("x".repeat(10));
 
-  assert.equal(zOstrzezeniami(RECENZJA, { pokrycie, urwane: false, finishReason: "stop" }), RECENZJA);
+  assert.equal(zOstrzezeniami(RECENZJA, { pokrycie, urwane: false, finishReason: "stop", ...BEZ_ZAPASOWEGO }), RECENZJA);
 });
 
 test("diff dłuższy o jeden znak nie pokazuje 100% przy ucięciu", () => {
@@ -167,4 +170,20 @@ test("diff dłuższy o jeden znak nie pokazuje 100% przy ucięciu", () => {
 
   assert.equal(pokrycie.uciety, true);
   assert.equal(pokrycie.procent, 99);
+});
+
+test("zejście na model zapasowy jest widoczne w komentarzu", () => {
+  const pokrycie = ocenPokrycieDiffu("x".repeat(10));
+  const wynik = zOstrzezeniami(RECENZJA, {
+    pokrycie,
+    urwane: false,
+    finishReason: "stop",
+    model: "nvidia/nemotron-3.5-super-vl:free",
+    pominiete: [{ model: "z-ai/glm-5.3:free", powod: "temporarily rate-limited upstream" }],
+  });
+
+  assert.match(wynik.summary, /model zapasowy/);
+  assert.match(wynik.summary, /nemotron/);
+  assert.match(wynik.summary, /glm-5\.3/);
+  assert.equal(wynik.verdict, RECENZJA.verdict);
 });

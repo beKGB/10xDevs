@@ -82,13 +82,19 @@ async function main(): Promise<void> {
     `recenzja: model=${model}, diff=${diff.length} znaków, do modelu ${pokrycie.widziane} (${pokrycie.procent}%)`,
   );
 
-  const { review, finishReason } = await reviewPullRequest(
+  const { review, finishReason, model: uzyty, pominiete } = await reviewPullRequest(
     {
       title: process.env.PR_TITLE ?? "",
       body: process.env.PR_BODY ?? "",
       diff,
     },
-    { apiKey, model },
+    {
+      apiKey,
+      model,
+      onFallback: (pominiety, powod) => {
+        console.error(`model ${pominiety} zawiódł, schodzę niżej łańcuchem: ${powod}`);
+      },
+    },
   );
 
   // Decyzja o powodzie zakończenia jest czysta i przetestowana w src/report.ts —
@@ -111,8 +117,8 @@ async function main(): Promise<void> {
     console.error("ostrzeżenie: podsumowanie wygląda na urwane w pół zdania");
   }
 
-  console.error(`werdykt: ${review.verdict} (finishReason=${finishReason})`);
-  process.stdout.write(`${JSON.stringify(zOstrzezeniami(review, { pokrycie, urwane, finishReason }), null, 2)}\n`);
+  console.error(`werdykt: ${review.verdict} (model=${uzyty}, finishReason=${finishReason})`);
+  process.stdout.write(`${JSON.stringify(zOstrzezeniami(review, { pokrycie, urwane, finishReason, model: uzyty, pominiete }), null, 2)}\n`);
 }
 
 main().catch((error: unknown) => {

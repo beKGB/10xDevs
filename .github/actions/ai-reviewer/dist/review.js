@@ -49617,6 +49617,21 @@ function ocenPokrycieDiffu(diff) {
 
 // src/agent.ts
 var DEFAULT_MODEL = "z-ai/glm-5.3:free";
+var MODELE_RECENZENTA = [
+  DEFAULT_MODEL,
+  "nvidia/nemotron-3.5-super-vl:free",
+  "prime-intellect/intellect-4:free"
+];
+function czyProbowacDalej(error62) {
+  const tresc = error62 instanceof Error ? `${error62.name}: ${error62.message}` : String(error62);
+  if (/\b(401|403)\b|invalid api key|no auth credentials/iu.test(tresc)) {
+    return false;
+  }
+  return /rate.?limit|\b(429|5\d\d)\b|timeout|overloaded|temporarily|unavailable|no object generated|could not parse/iu.test(tresc);
+}
+function lancuchModeli(zadany) {
+  return [zadany, ...MODELE_RECENZENTA.filter((m) => m !== zadany)];
+}
 function createReviewAgent({ apiKey, model = DEFAULT_MODEL }) {
   const openrouter2 = createOpenRouter({ apiKey });
   return new ModelAwareToolLoopAgent({
@@ -49628,9 +49643,24 @@ function createReviewAgent({ apiKey, model = DEFAULT_MODEL }) {
   });
 }
 async function reviewPullRequest(input2, options) {
-  const agent = createReviewAgent(options);
-  const { output: output2, finishReason } = await agent.generate({ prompt: buildReviewPrompt(input2) });
-  return { review: output2, finishReason };
+  const lancuch = lancuchModeli(options.model ?? DEFAULT_MODEL);
+  const pominiete = [];
+  const prompt = buildReviewPrompt(input2);
+  for (const [i, model] of lancuch.entries()) {
+    try {
+      const agent = createReviewAgent({ apiKey: options.apiKey, model });
+      const { output: output2, finishReason } = await agent.generate({ prompt });
+      return { review: output2, finishReason, model, pominiete };
+    } catch (error62) {
+      if (i === lancuch.length - 1 || !czyProbowacDalej(error62)) {
+        throw error62;
+      }
+      const powod = error62 instanceof Error ? error62.message : String(error62);
+      pominiete.push({ model, powod });
+      options.onFallback?.(model, powod);
+    }
+  }
+  throw new Error("lancuch modeli recenzenta jest pusty");
 }
 
 // src/report.ts
@@ -49674,6 +49704,12 @@ function zOstrzezeniami(review, stan) {
   if (stan.pokrycie.uciety) {
     ostrzezenia.push(
       `> \u26A0\uFE0F **Recenzja cz\u0119\u015Bciowa.** Model zobaczy\u0142 ${liczba(stan.pokrycie.widziane)} z ${liczba(stan.pokrycie.calosc)} znak\xF3w diffu (${stan.pokrycie.procent}%). Reszty zmiany nie ocenia\u0142 i werdykt jej nie obejmuje.`
+    );
+  }
+  if (stan.pominiete.length > 0) {
+    const zawiodly = stan.pominiete.map((p) => `\`${p.model}\``).join(", ");
+    ostrzezenia.push(
+      `> \u26A0\uFE0F **Recenzj\u0119 wystawi\u0142 model zapasowy** \`${stan.model}\`. Niedost\u0119pne: ${zawiodly}. Oceny nie s\u0105 por\xF3wnywalne z recenzjami z modelu domy\u015Blnego.`
     );
   }
   const zakonczenie = ocenZakonczenie(stan.finishReason);
@@ -49747,13 +49783,19 @@ async function main() {
   console.error(
     `recenzja: model=${model}, diff=${diff.length} znak\xF3w, do modelu ${pokrycie.widziane} (${pokrycie.procent}%)`
   );
-  const { review, finishReason } = await reviewPullRequest(
+  const { review, finishReason, model: uzyty, pominiete } = await reviewPullRequest(
     {
       title: process.env.PR_TITLE ?? "",
       body: process.env.PR_BODY ?? "",
       diff
     },
-    { apiKey, model }
+    {
+      apiKey,
+      model,
+      onFallback: (pominiety, powod) => {
+        console.error(`model ${pominiety} zawi\xF3d\u0142, schodz\u0119 ni\u017Cej \u0142a\u0144cuchem: ${powod}`);
+      }
+    }
   );
   const zakonczenie = ocenZakonczenie(finishReason);
   if (zakonczenie.rodzaj === "przerwij") {
@@ -49770,8 +49812,8 @@ async function main() {
   if (urwane) {
     console.error("ostrze\u017Cenie: podsumowanie wygl\u0105da na urwane w p\xF3\u0142 zdania");
   }
-  console.error(`werdykt: ${review.verdict} (finishReason=${finishReason})`);
-  process.stdout.write(`${JSON.stringify(zOstrzezeniami(review, { pokrycie, urwane, finishReason }), null, 2)}
+  console.error(`werdykt: ${review.verdict} (model=${uzyty}, finishReason=${finishReason})`);
+  process.stdout.write(`${JSON.stringify(zOstrzezeniami(review, { pokrycie, urwane, finishReason, model: uzyty, pominiete }), null, 2)}
 `);
 }
 main().catch((error62) => {

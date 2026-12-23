@@ -102,6 +102,10 @@ export interface StanRecenzji {
   urwane: boolean;
   /** Powód zakończenia prosto z SDK; interpretuje go `ocenZakonczenie`. */
   finishReason: string;
+  /** Model, który faktycznie wystawił recenzję. */
+  model: string;
+  /** Modele, które po drodze zawiodły. Pusta przy normalnym przebiegu. */
+  pominiete: readonly { model: string; powod: string }[];
 }
 
 export function zOstrzezeniami(review: Review, stan: StanRecenzji): Review {
@@ -111,6 +115,14 @@ export function zOstrzezeniami(review: Review, stan: StanRecenzji): Review {
     ostrzezenia.push(
       `> ⚠️ **Recenzja częściowa.** Model zobaczył ${liczba(stan.pokrycie.widziane)} z ${liczba(stan.pokrycie.calosc)} znaków diffu (${stan.pokrycie.procent}%). ` +
         "Reszty zmiany nie oceniał i werdykt jej nie obejmuje.",
+    );
+  }
+
+  if (stan.pominiete.length > 0) {
+    const zawiodly = stan.pominiete.map((p) => `\`${p.model}\``).join(", ");
+    ostrzezenia.push(
+      `> ⚠️ **Recenzję wystawił model zapasowy** \`${stan.model}\`. Niedostępne: ${zawiodly}. ` +
+        "Oceny nie są porównywalne z recenzjami z modelu domyślnego.",
     );
   }
 
