@@ -27,6 +27,53 @@ export function wygladaNaUrwane(summary: string): boolean {
   return tekst.length > 0 && !ZAKONCZENIE_ZDANIA.test(tekst);
 }
 
+export type DecyzjaZakonczenia =
+  | { rodzaj: "ok" }
+  | { rodzaj: "przerwij"; powod: string }
+  | { rodzaj: "oznacz"; baner: string };
+
+/** Powody zakończenia nazwane po ludzku. Nieznany trafia do banera dosłownie —
+ *  lepiej surowa nazwa od dostawcy niż milczenie. */
+const POWODY: Record<string, string> = {
+  "content-filter": "odpowiedź została obcięta przez filtr treści dostawcy",
+  error: "dostawca zgłosił błąd w trakcie generowania",
+  "tool-calls": "model zakończył wywołaniem narzędzia, a nie odpowiedzią",
+  other: "dostawca nie podał powodu zakończenia",
+  unknown: "dostawca nie podał powodu zakończenia",
+};
+
+/** Co zrobić z powodem zakończenia generacji.
+ *
+ *  `stop` to jedyne normalne zakończenie. `length` przerywa przebieg: recenzja jest
+ *  wtedy urwana, a `Output.object` potrafi domknac obiekt, którego model nie
+ *  dokończył — więc sparsowany JSON niczego nie dowodzi, a `verdict` z takiego
+ *  obiektu zazieleniłby check na połowie recenzji.
+ *
+ *  KAŻDY POZOSTAŁY POWÓD DOSTAJE BANER. Pierwsza wersja tej poprawki sprawdzała
+ *  wyłącznie `length`, wiec `content-filter` — odpowiedź obcięta przez filtr
+ *  dostawcy — przechodził w ciszy i był nie do odróżnienia od recenzji kompletnej.
+ *  Zgłosił to recenzent AI na PR #1. */
+export function ocenZakonczenie(finishReason: string): DecyzjaZakonczenia {
+  if (finishReason === "stop") {
+    return { rodzaj: "ok" };
+  }
+
+  if (finishReason === "length") {
+    return {
+      rodzaj: "przerwij",
+      powod:
+        "model przerwał generowanie na limicie długości (finishReason=length) — " +
+        "recenzja jest niekompletna, a jej werdykt nie jest wiarygodny",
+    };
+  }
+
+  const opis = POWODY[finishReason] ?? `nietypowy powód zakończenia: \`${finishReason}\``;
+  return {
+    rodzaj: "oznacz",
+    baner: `> ⚠️ **Generowanie zakończone nietypowo** (\`finishReason=${finishReason}\`) — ${opis}. Recenzja może być niepełna.`,
+  };
+}
+
 function liczba(n: number): string {
   // Spacja nierozdzielająca z pl-PL psuje zawijanie w komentarzu GitHuba.
   return n.toLocaleString("pl-PL").replace(/\u00a0/gu, " ");
@@ -38,17 +85,29 @@ function liczba(n: number): string {
  *  wspomnieć, wspomnieć niedokładnie albo (jak na PR #1) urwać zdanie w trakcie
  *  wspominania. Zwraca nowy obiekt; oceny i werdykt zostają nietknięte, bo to one
  *  są kontraktem bramki i ewaluacji. */
-export function zOstrzezeniami(review: Review, pokrycie: PokrycieDiffu, urwane: boolean): Review {
+export interface StanRecenzji {
+  pokrycie: PokrycieDiffu;
+  urwane: boolean;
+  /** Powód zakończenia prosto z SDK; interpretuje go `ocenZakonczenie`. */
+  finishReason: string;
+}
+
+export function zOstrzezeniami(review: Review, stan: StanRecenzji): Review {
   const ostrzezenia: string[] = [];
 
-  if (pokrycie.uciety) {
+  if (stan.pokrycie.uciety) {
     ostrzezenia.push(
-      `> ⚠️ **Recenzja częściowa.** Model zobaczył ${liczba(pokrycie.widziane)} z ${liczba(pokrycie.calosc)} znaków diffu (${pokrycie.procent}%). ` +
+      `> ⚠️ **Recenzja częściowa.** Model zobaczył ${liczba(stan.pokrycie.widziane)} z ${liczba(stan.pokrycie.calosc)} znaków diffu (${stan.pokrycie.procent}%). ` +
         "Reszty zmiany nie oceniał i werdykt jej nie obejmuje.",
     );
   }
 
-  if (urwane) {
+  const zakonczenie = ocenZakonczenie(stan.finishReason);
+  if (zakonczenie.rodzaj === "oznacz") {
+    ostrzezenia.push(zakonczenie.baner);
+  }
+
+  if (stan.urwane) {
     ostrzezenia.push(
       "> ⚠️ **Podsumowanie urwane.** Tekst poniżej kończy się w pół zdania — model nie dokończył odpowiedzi.",
     );

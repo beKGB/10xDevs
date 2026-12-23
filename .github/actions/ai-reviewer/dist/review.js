@@ -49636,17 +49636,44 @@ function wygladaNaUrwane(summary) {
   const tekst = summary.trim();
   return tekst.length > 0 && !ZAKONCZENIE_ZDANIA.test(tekst);
 }
+var POWODY = {
+  "content-filter": "odpowied\u017A zosta\u0142a obci\u0119ta przez filtr tre\u015Bci dostawcy",
+  error: "dostawca zg\u0142osi\u0142 b\u0142\u0105d w trakcie generowania",
+  "tool-calls": "model zako\u0144czy\u0142 wywo\u0142aniem narz\u0119dzia, a nie odpowiedzi\u0105",
+  other: "dostawca nie poda\u0142 powodu zako\u0144czenia",
+  unknown: "dostawca nie poda\u0142 powodu zako\u0144czenia"
+};
+function ocenZakonczenie(finishReason) {
+  if (finishReason === "stop") {
+    return { rodzaj: "ok" };
+  }
+  if (finishReason === "length") {
+    return {
+      rodzaj: "przerwij",
+      powod: "model przerwa\u0142 generowanie na limicie d\u0142ugo\u015Bci (finishReason=length) \u2014 recenzja jest niekompletna, a jej werdykt nie jest wiarygodny"
+    };
+  }
+  const opis = POWODY[finishReason] ?? `nietypowy pow\xF3d zako\u0144czenia: \`${finishReason}\``;
+  return {
+    rodzaj: "oznacz",
+    baner: `> \u26A0\uFE0F **Generowanie zako\u0144czone nietypowo** (\`finishReason=${finishReason}\`) \u2014 ${opis}. Recenzja mo\u017Ce by\u0107 niepe\u0142na.`
+  };
+}
 function liczba(n) {
   return n.toLocaleString("pl-PL").replace(/\u00a0/gu, " ");
 }
-function zOstrzezeniami(review, pokrycie, urwane) {
+function zOstrzezeniami(review, stan) {
   const ostrzezenia = [];
-  if (pokrycie.uciety) {
+  if (stan.pokrycie.uciety) {
     ostrzezenia.push(
-      `> \u26A0\uFE0F **Recenzja cz\u0119\u015Bciowa.** Model zobaczy\u0142 ${liczba(pokrycie.widziane)} z ${liczba(pokrycie.calosc)} znak\xF3w diffu (${pokrycie.procent}%). Reszty zmiany nie ocenia\u0142 i werdykt jej nie obejmuje.`
+      `> \u26A0\uFE0F **Recenzja cz\u0119\u015Bciowa.** Model zobaczy\u0142 ${liczba(stan.pokrycie.widziane)} z ${liczba(stan.pokrycie.calosc)} znak\xF3w diffu (${stan.pokrycie.procent}%). Reszty zmiany nie ocenia\u0142 i werdykt jej nie obejmuje.`
     );
   }
-  if (urwane) {
+  const zakonczenie = ocenZakonczenie(stan.finishReason);
+  if (zakonczenie.rodzaj === "oznacz") {
+    ostrzezenia.push(zakonczenie.baner);
+  }
+  if (stan.urwane) {
     ostrzezenia.push(
       "> \u26A0\uFE0F **Podsumowanie urwane.** Tekst poni\u017Cej ko\u0144czy si\u0119 w p\xF3\u0142 zdania \u2014 model nie doko\u0144czy\u0142 odpowiedzi."
     );
@@ -49721,21 +49748,23 @@ async function main() {
     },
     { apiKey, model }
   );
-  if (finishReason === "length") {
-    throw new Error(
-      "model przerwa\u0142 generowanie na limicie d\u0142ugo\u015Bci (finishReason=length) \u2014 recenzja jest niekompletna, a jej werdykt nie jest wiarygodny"
-    );
+  const zakonczenie = ocenZakonczenie(finishReason);
+  if (zakonczenie.rodzaj === "przerwij") {
+    throw new Error(zakonczenie.powod);
   }
   ostrzezOZakresie(review);
   const urwane = wygladaNaUrwane(review.summary);
   if (pokrycie.uciety) {
     console.error(`ostrze\u017Cenie: diff uci\u0119ty \u2014 oceniono ${pokrycie.procent}% zmiany`);
   }
+  if (zakonczenie.rodzaj === "oznacz") {
+    console.error(`ostrze\u017Cenie: finishReason=${finishReason} (nie "stop")`);
+  }
   if (urwane) {
     console.error("ostrze\u017Cenie: podsumowanie wygl\u0105da na urwane w p\xF3\u0142 zdania");
   }
   console.error(`werdykt: ${review.verdict} (finishReason=${finishReason})`);
-  process.stdout.write(`${JSON.stringify(zOstrzezeniami(review, pokrycie, urwane), null, 2)}
+  process.stdout.write(`${JSON.stringify(zOstrzezeniami(review, { pokrycie, urwane, finishReason }), null, 2)}
 `);
 }
 main().catch((error62) => {

@@ -12,7 +12,7 @@ import { readFile } from "node:fs/promises";
 
 import { DEFAULT_MODEL, reviewPullRequest } from "./agent";
 import { ocenPokrycieDiffu } from "./prompts";
-import { wygladaNaUrwane, zOstrzezeniami } from "./report";
+import { ocenZakonczenie, wygladaNaUrwane, zOstrzezeniami } from "./report";
 import type { Review } from "./review-schema";
 
 const OCENY: readonly (keyof Review)[] = [
@@ -91,16 +91,11 @@ async function main(): Promise<void> {
     { apiKey, model },
   );
 
-  // Generacja ucięta na limicie długości nie daje recenzji, tylko jej początek.
-  // `Output.object` potrafi domknąć taki obiekt, więc JSON się sparsuje, bramka
-  // odczyta `verdict` i check zrobi się zielony — dlatego przerywamy tutaj głośno.
-  // Czerwony check z powodem w logu jest uczciwszy niż `pass` wystawiony przez
-  // model, który nie doszedł do końca własnego zdania.
-  if (finishReason === "length") {
-    throw new Error(
-      "model przerwał generowanie na limicie długości (finishReason=length) — " +
-        "recenzja jest niekompletna, a jej werdykt nie jest wiarygodny",
-    );
+  // Decyzja o powodzie zakończenia jest czysta i przetestowana w src/report.ts —
+  // tutaj zostaje tylko jej skutek uboczny.
+  const zakonczenie = ocenZakonczenie(finishReason);
+  if (zakonczenie.rodzaj === "przerwij") {
+    throw new Error(zakonczenie.powod);
   }
 
   ostrzezOZakresie(review);
@@ -109,13 +104,15 @@ async function main(): Promise<void> {
   if (pokrycie.uciety) {
     console.error(`ostrzeżenie: diff ucięty — oceniono ${pokrycie.procent}% zmiany`);
   }
+  if (zakonczenie.rodzaj === "oznacz") {
+    console.error(`ostrzeżenie: finishReason=${finishReason} (nie "stop")`);
+  }
   if (urwane) {
     console.error("ostrzeżenie: podsumowanie wygląda na urwane w pół zdania");
   }
 
   console.error(`werdykt: ${review.verdict} (finishReason=${finishReason})`);
-  process.stdout.write(`${JSON.stringify(zOstrzezeniami(review, pokrycie, urwane), null, 2)}
-`);
+  process.stdout.write(`${JSON.stringify(zOstrzezeniami(review, { pokrycie, urwane, finishReason }), null, 2)}\n`);
 }
 
 main().catch((error: unknown) => {

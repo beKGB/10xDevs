@@ -6,7 +6,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 
 import { DIFF_MAX_CHARS, ocenPokrycieDiffu } from "../src/prompts";
-import { wygladaNaUrwane, zOstrzezeniami } from "../src/report";
+import { ocenZakonczenie, wygladaNaUrwane, zOstrzezeniami } from "../src/report";
 import type { Review } from "../src/review-schema";
 
 const RECENZJA: Review = {
@@ -69,12 +69,12 @@ test("puste podsumowanie nie jest zgłaszane jako urwane", () => {
 test("pełne pokrycie i całe zdanie zostawiają recenzję bez zmian", () => {
   const pokrycie = ocenPokrycieDiffu("x".repeat(10));
 
-  assert.equal(zOstrzezeniami(RECENZJA, pokrycie, false), RECENZJA);
+  assert.equal(zOstrzezeniami(RECENZJA, { pokrycie, urwane: false, finishReason: "stop" }), RECENZJA);
 });
 
 test("ucięty diff dokłada baner z liczbami, nie ruszając werdyktu ani ocen", () => {
   const pokrycie = ocenPokrycieDiffu("x".repeat(DIFF_MAX_CHARS * 2));
-  const wynik = zOstrzezeniami(RECENZJA, pokrycie, false);
+  const wynik = zOstrzezeniami(RECENZJA, { pokrycie, urwane: false, finishReason: "stop" });
 
   assert.match(wynik.summary, /Recenzja częściowa/);
   assert.match(wynik.summary, /50%/);
@@ -85,7 +85,7 @@ test("ucięty diff dokłada baner z liczbami, nie ruszając werdyktu ani ocen", 
 
 test("urwane podsumowanie dokłada własny baner", () => {
   const pokrycie = ocenPokrycieDiffu("x".repeat(10));
-  const wynik = zOstrzezeniami(RECENZJA, pokrycie, true);
+  const wynik = zOstrzezeniami(RECENZJA, { pokrycie, urwane: true, finishReason: "stop" });
 
   assert.match(wynik.summary, /Podsumowanie urwane/);
   assert.doesNotMatch(wynik.summary, /Recenzja częściowa/);
@@ -93,7 +93,7 @@ test("urwane podsumowanie dokłada własny baner", () => {
 
 test("obie usterki naraz dają oba banery", () => {
   const pokrycie = ocenPokrycieDiffu("x".repeat(DIFF_MAX_CHARS * 2));
-  const wynik = zOstrzezeniami(RECENZJA, pokrycie, true);
+  const wynik = zOstrzezeniami(RECENZJA, { pokrycie, urwane: true, finishReason: "stop" });
 
   assert.match(wynik.summary, /Recenzja częściowa/);
   assert.match(wynik.summary, /Podsumowanie urwane/);
@@ -101,7 +101,49 @@ test("obie usterki naraz dają oba banery", () => {
 
 test("baner nie mutuje recenzji wejściowej", () => {
   const pokrycie = ocenPokrycieDiffu("x".repeat(DIFF_MAX_CHARS * 2));
-  zOstrzezeniami(RECENZJA, pokrycie, true);
+  zOstrzezeniami(RECENZJA, { pokrycie, urwane: true, finishReason: "stop" });
 
   assert.equal(RECENZJA.summary, "Zmiana jest spójna i dobrze opisana.");
+});
+
+test("stop jest jedynym powodem zakonczenia, który niczego nie zgłasza", () => {
+  assert.deepEqual(ocenZakonczenie("stop"), { rodzaj: "ok" });
+});
+
+test("length przerywa przebieg zamiast publikować połowę recenzji", () => {
+  const decyzja = ocenZakonczenie("length");
+
+  assert.equal(decyzja.rodzaj, "przerwij");
+  assert.match(decyzja.rodzaj === "przerwij" ? decyzja.powod : "", /finishReason=length/);
+});
+
+test("content-filter nie przechodzi już w ciszy", () => {
+  // Regresja na uwagę recenzenta AI z PR #1: pierwsza wersja poprawki sprawdzała
+  // wyłącznie `length`, więc odpowiedź obcięta przez filtr dostawcy była nie do
+  // odróżnienia od recenzji kompletnej.
+  const decyzja = ocenZakonczenie("content-filter");
+
+  assert.equal(decyzja.rodzaj, "oznacz");
+  assert.match(decyzja.rodzaj === "oznacz" ? decyzja.baner : "", /filtr tre/);
+});
+
+test("nieznany powód zakończenia trafia do banera dosłownie", () => {
+  const decyzja = ocenZakonczenie("cos-nowego-od-dostawcy");
+
+  assert.equal(decyzja.rodzaj, "oznacz");
+  assert.match(decyzja.rodzaj === "oznacz" ? decyzja.baner : "", /cos-nowego-od-dostawcy/);
+});
+
+test("nietypowy finishReason dokleja baner do komentarza", () => {
+  const pokrycie = ocenPokrycieDiffu("x".repeat(10));
+  const wynik = zOstrzezeniami(RECENZJA, { pokrycie, urwane: false, finishReason: "error" });
+
+  assert.match(wynik.summary, /Generowanie zako/);
+  assert.equal(wynik.verdict, RECENZJA.verdict);
+});
+
+test("finishReason=stop nie dokleja niczego", () => {
+  const pokrycie = ocenPokrycieDiffu("x".repeat(10));
+
+  assert.equal(zOstrzezeniami(RECENZJA, { pokrycie, urwane: false, finishReason: "stop" }), RECENZJA);
 });
