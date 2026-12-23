@@ -1,7 +1,7 @@
 ---
 change_id: unconfirmed-retention
 title: Niepotwierdzone zgłoszenie znika po 12 godzinach
-status: implementing
+status: implemented
 created: 2026-12-22
 updated: 2026-12-23
 archived_at: null
@@ -87,3 +87,43 @@ licznika nie narusza bariery prywatności z PRD.
 
 Czego ta zgoda **nie** obejmuje: jakiegokolwiek innego zapisu do produkcji poza tymi
 dwiema migracjami, i `supabase link` (CLI celuje w produkcję — zawsze `--project-ref`).
+
+
+## Znalezisko przy wdrożeniu: produkcja nie miała F-02 (2026-12-23)
+
+`supabase db push --dry-run` na produkcję pokazał **trzy** migracje do zastosowania,
+nie dwie objęte upoważnieniem. `supabase migration list --project-ref bhiowsddcwepzioytdnp`
+potwierdził: `20261222110000_hide_unconfirmed_from_admin.sql` miała `remote: ""`.
+
+**Czyli od 22 grudnia do 23 grudnia ksiądz widział na produkcji niepotwierdzone
+zgłoszenia z pełną treścią, nazwiskiem i adresem** — dokładnie ten defekt, dla którego
+F-02 powstało. Wycinek był w repo jako `done` i zarchiwizowany, ale do bazy produkcyjnej
+nie dojechał. Przez to część uzasadnień w `plan.md` („od F-02 ksiądz ich nie widzi")
+była na produkcji nieprawdziwa w chwili pisania planu.
+
+Przebieg autonomiczny zatrzymał się przed `db push` i oddał decyzję użytkownikowi.
+Decyzja: wysłać wszystkie trzy. Wykonane 2026-12-23, zweryfikowane zapytaniem do
+`pg_policies` — obie polityki administratora niosą `status <> 'pending_confirmation'`.
+
+**Przyczyna systemowa, nierozwiązana tą zmianą.** Migracje bazy idą w tym projekcie
+ręcznie i nic nie pilnuje, że baza produkcyjna nadąża za `supabase/migrations/`.
+`assertNoSchemaDrift` (`tests/e2e/guards.ts`) chroni wyłącznie bazę testową, a job
+`deploy` w CI wdraża tylko Workera. Dryf schematu produkcji jest dziś niewidoczny
+do czasu, aż ktoś przypadkiem go zauważy — tutaj zauważył go `--dry-run` przy innej
+pracy. Kandydat na osobny wycinek.
+
+## Stan produkcji po wdrożeniu (2026-12-23)
+
+Licznik odczytany przed migracją harmonogramu (same liczby, bez treści):
+
+| | |
+|---|---|
+| niepotwierdzone razem | 2 |
+| z tego starsze niż 12 h — znikną przy pierwszym przebiegu | 2 |
+| potwierdzone | 6 |
+| obsłużone | 4 |
+| wszystkie | 12 |
+
+Zweryfikowane po `db push`: zadanie `purge-unconfirmed-submissions` aktywne
+(`0 * * * *`), funkcja obecna, `has_function_privilege` dla `anon`, `authenticated`
+i `service_role` zwraca `false` dla każdej z trzech ról.
