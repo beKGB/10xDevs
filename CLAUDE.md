@@ -25,6 +25,14 @@ Deleguj ograniczoną, zaplanowaną zmianę i wróć, aby ją przejrzeć. Kontrol
 
 <!-- END @przeprogramowani/10x-cli -->
 
+## Pull requests
+
+Branch first, never commit straight to `main`: a push to `main` deploys to production
+(`deploy` job in `ci.yml`) and bypasses the AI reviewer entirely (`review.yml` triggers on
+`pull_request` only). One PR carries one topic — docs, app code and the tooling packages
+travel separately. The full rules, including the verification discipline (deliberate-break
+checks, and why silence in a log is not evidence), live in `CONTRIBUTING.md`.
+
 ## Project stack conventions (10x Astro Starter)
 
 This section describes the scaffolded application in this repository (Astro + React + Supabase + Cloudflare). It is separate from the course-chain rules above and is not managed by `10x-cli sync`.
