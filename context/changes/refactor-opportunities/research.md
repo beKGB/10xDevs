@@ -10,6 +10,7 @@ evidence: context/changes/refactor-opportunities/.work/
 last_updated: 2026-12-23
 tags: [verified]
 verification: ast-grep + rg, 11 twierdzeń strukturalnych, 2 skorygowane (C-1, C-1b)
+verification_commit: a94096c
 ---
 
 # Refactor opportunities: ścieżka zapisu zgłoszenia
