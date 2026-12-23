@@ -1,10 +1,10 @@
 ---
 change_id: observability-logging
 title: Awaria przestaje być niewidzialna i przestaje udawać winę użytkownika
-status: impl_reviewed
+status: archived
 created: 2026-12-22
 updated: 2026-12-23
-archived_at: null
+archived_at: 2026-12-23T17:56:53Z
 ---
 
 ## Notes
