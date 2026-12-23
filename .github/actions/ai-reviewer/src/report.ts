@@ -32,11 +32,20 @@ export type DecyzjaZakonczenia =
   | { rodzaj: "przerwij"; powod: string }
   | { rodzaj: "oznacz"; baner: string };
 
+/** Powody, przy których odpowiedź jest z definicji urwana — werdykt z niej jest
+ *  tak samo niewiarygodny jak przy `length`, więc przebieg ma się wywrócić, a nie
+ *  dostać baner. Zielony check z banerem odtwarzałby połowę pierwotnego problemu:
+ *  bramka czyta `verdict`, nie to, czy obok stoi ostrzeżenie. Uwaga recenzenta AI
+ *  na PR #2. */
+const PRZERYWAJACE: Record<string, string> = {
+  length: "model przerwał generowanie na limicie długości",
+  "content-filter": "filtr treści dostawcy obciął odpowiedź",
+  error: "dostawca zgłosił błąd w trakcie generowania",
+};
+
 /** Powody zakończenia nazwane po ludzku. Nieznany trafia do banera dosłownie —
  *  lepiej surowa nazwa od dostawcy niż milczenie. */
 const POWODY: Record<string, string> = {
-  "content-filter": "odpowiedź została obcięta przez filtr treści dostawcy",
-  error: "dostawca zgłosił błąd w trakcie generowania",
   "tool-calls": "model zakończył wywołaniem narzędzia, a nie odpowiedzią",
   other: "dostawca nie podał powodu zakończenia",
   unknown: "dostawca nie podał powodu zakończenia",
@@ -44,26 +53,29 @@ const POWODY: Record<string, string> = {
 
 /** Co zrobić z powodem zakończenia generacji.
  *
- *  `stop` to jedyne normalne zakończenie. `length` przerywa przebieg: recenzja jest
- *  wtedy urwana, a `Output.object` potrafi domknac obiekt, którego model nie
- *  dokończył — więc sparsowany JSON niczego nie dowodzi, a `verdict` z takiego
- *  obiektu zazieleniłby check na połowie recenzji.
+ *  Trzy zachowania, nie dwa:
+ *  - `stop` — jedyne normalne zakończenie, nic nie zgłasza;
+ *  - powod z `PRZERYWAJACE` — przebieg wywraca się błędem, bo odpowiedź jest
+ *    urwana, a `Output.object` potrafi domknąć obiekt, którego model nie
+ *    dokończył; sparsowany JSON niczego więc nie dowodzi, a `verdict` z takiego
+ *    obiektu zazieleniłby check na połowie recenzji;
+ *  - każdy inny — baner nazywający powód, bo treść może być kompletna, a sam
+ *    nietypowy powód zasługuje na wzmiankę.
  *
- *  KAŻDY POZOSTAŁY POWÓD DOSTAJE BANER. Pierwsza wersja tej poprawki sprawdzała
- *  wyłącznie `length`, wiec `content-filter` — odpowiedź obcięta przez filtr
- *  dostawcy — przechodził w ciszy i był nie do odróżnienia od recenzji kompletnej.
- *  Zgłosił to recenzent AI na PR #1. */
+ *  Historia tej funkcji to dwie uwagi recenzenta AI. Pierwsza wersja sprawdzała
+ *  wyłącznie `length`, więc `content-filter` przechodził w ciszy (PR #1). Druga
+ *  dawała mu baner, ale zielony check — a werdykt z odpowiedzi obciętej przez
+ *  filtr jest tak samo niewiarygodny jak z urwanej na limicie (PR #2). */
 export function ocenZakonczenie(finishReason: string): DecyzjaZakonczenia {
   if (finishReason === "stop") {
     return { rodzaj: "ok" };
   }
 
-  if (finishReason === "length") {
+  const powodPrzerwania = PRZERYWAJACE[finishReason];
+  if (powodPrzerwania !== undefined) {
     return {
       rodzaj: "przerwij",
-      powod:
-        "model przerwał generowanie na limicie długości (finishReason=length) — " +
-        "recenzja jest niekompletna, a jej werdykt nie jest wiarygodny",
+      powod: `${powodPrzerwania} (finishReason=${finishReason}) — recenzja jest niekompletna, a jej werdykt nie jest wiarygodny`,
     };
   }
 

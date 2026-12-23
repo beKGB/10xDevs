@@ -49608,7 +49608,10 @@ function ocenPokrycieDiffu(diff) {
     widziane,
     calosc: diff.length,
     uciety: truncated,
-    procent: diff.length === 0 ? 100 : Math.round(widziane / diff.length * 100)
+    // W DÓŁ, nie do najbliższej. Przy zaokrąglaniu do najbliższej diff dłuższy
+    // o jeden znak od limitu pokazywałby "100%" obok `uciety: true` — baner
+    // zaprzeczałby sam sobie w tej samej linijce.
+    procent: diff.length === 0 ? 100 : Math.floor(widziane / diff.length * 100)
   };
 }
 
@@ -49636,9 +49639,12 @@ function wygladaNaUrwane(summary) {
   const tekst = summary.trim();
   return tekst.length > 0 && !ZAKONCZENIE_ZDANIA.test(tekst);
 }
+var PRZERYWAJACE = {
+  length: "model przerwa\u0142 generowanie na limicie d\u0142ugo\u015Bci",
+  "content-filter": "filtr tre\u015Bci dostawcy obci\u0105\u0142 odpowied\u017A",
+  error: "dostawca zg\u0142osi\u0142 b\u0142\u0105d w trakcie generowania"
+};
 var POWODY = {
-  "content-filter": "odpowied\u017A zosta\u0142a obci\u0119ta przez filtr tre\u015Bci dostawcy",
-  error: "dostawca zg\u0142osi\u0142 b\u0142\u0105d w trakcie generowania",
   "tool-calls": "model zako\u0144czy\u0142 wywo\u0142aniem narz\u0119dzia, a nie odpowiedzi\u0105",
   other: "dostawca nie poda\u0142 powodu zako\u0144czenia",
   unknown: "dostawca nie poda\u0142 powodu zako\u0144czenia"
@@ -49647,10 +49653,11 @@ function ocenZakonczenie(finishReason) {
   if (finishReason === "stop") {
     return { rodzaj: "ok" };
   }
-  if (finishReason === "length") {
+  const powodPrzerwania = PRZERYWAJACE[finishReason];
+  if (powodPrzerwania !== void 0) {
     return {
       rodzaj: "przerwij",
-      powod: "model przerwa\u0142 generowanie na limicie d\u0142ugo\u015Bci (finishReason=length) \u2014 recenzja jest niekompletna, a jej werdykt nie jest wiarygodny"
+      powod: `${powodPrzerwania} (finishReason=${finishReason}) \u2014 recenzja jest niekompletna, a jej werdykt nie jest wiarygodny`
     };
   }
   const opis = POWODY[finishReason] ?? `nietypowy pow\xF3d zako\u0144czenia: \`${finishReason}\``;

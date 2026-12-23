@@ -114,6 +114,9 @@ export function ocenPokrycieDiffu(diff: string): PokrycieDiffu {
     widziane,
     calosc: diff.length,
     uciety: truncated,
-    procent: diff.length === 0 ? 100 : Math.round((widziane / diff.length) * 100),
+    // W DÓŁ, nie do najbliższej. Przy zaokrąglaniu do najbliższej diff dłuższy
+    // o jeden znak od limitu pokazywałby "100%" obok `uciety: true` — baner
+    // zaprzeczałby sam sobie w tej samej linijce.
+    procent: diff.length === 0 ? 100 : Math.floor((widziane / diff.length) * 100),
   };
 }

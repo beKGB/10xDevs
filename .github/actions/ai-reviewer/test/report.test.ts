@@ -117,14 +117,26 @@ test("length przerywa przebieg zamiast publikować połowę recenzji", () => {
   assert.match(decyzja.rodzaj === "przerwij" ? decyzja.powod : "", /finishReason=length/);
 });
 
-test("content-filter nie przechodzi już w ciszy", () => {
-  // Regresja na uwagę recenzenta AI z PR #1: pierwsza wersja poprawki sprawdzała
-  // wyłącznie `length`, więc odpowiedź obcięta przez filtr dostawcy była nie do
-  // odróżnienia od recenzji kompletnej.
+test("content-filter przerywa przebieg, nie tylko oznacza", () => {
+  // Dwie uwagi recenzenta AI, obie zapisane tutaj. PR #1: pierwsza wersja
+  // sprawdzała wyłącznie `length`, więc odpowiedź obcięta przez filtr przechodziła
+  // w ciszy. PR #2: baner nie wystarczy, bo bramka czyta `verdict`, a nie to, czy
+  // obok stoi ostrzeżenie — werdykt z obciętej odpowiedzi jest równie niewiarygodny
+  // jak z urwanej na limicie.
   const decyzja = ocenZakonczenie("content-filter");
 
+  assert.equal(decyzja.rodzaj, "przerwij");
+  assert.match(decyzja.rodzaj === "przerwij" ? decyzja.powod : "", /filtr treści/);
+});
+
+test("error też przerywa — generowanie nie doszło do końca", () => {
+  assert.equal(ocenZakonczenie("error").rodzaj, "przerwij");
+});
+
+test("tool-calls dostaje baner, bo treść może być kompletna", () => {
+  const decyzja = ocenZakonczenie("tool-calls");
+
   assert.equal(decyzja.rodzaj, "oznacz");
-  assert.match(decyzja.rodzaj === "oznacz" ? decyzja.baner : "", /filtr tre/);
 });
 
 test("nieznany powód zakończenia trafia do banera dosłownie", () => {
@@ -136,7 +148,7 @@ test("nieznany powód zakończenia trafia do banera dosłownie", () => {
 
 test("nietypowy finishReason dokleja baner do komentarza", () => {
   const pokrycie = ocenPokrycieDiffu("x".repeat(10));
-  const wynik = zOstrzezeniami(RECENZJA, { pokrycie, urwane: false, finishReason: "error" });
+  const wynik = zOstrzezeniami(RECENZJA, { pokrycie, urwane: false, finishReason: "other" });
 
   assert.match(wynik.summary, /Generowanie zako/);
   assert.equal(wynik.verdict, RECENZJA.verdict);
@@ -146,4 +158,13 @@ test("finishReason=stop nie dokleja niczego", () => {
   const pokrycie = ocenPokrycieDiffu("x".repeat(10));
 
   assert.equal(zOstrzezeniami(RECENZJA, { pokrycie, urwane: false, finishReason: "stop" }), RECENZJA);
+});
+
+test("diff dłuższy o jeden znak nie pokazuje 100% przy ucięciu", () => {
+  // Zaokrąglanie do najbliższej dawało tu „100%" obok `uciety: true` — baner
+  // zaprzeczałby sam sobie w jednej linijce. Uwaga recenzenta AI z PR #2.
+  const pokrycie = ocenPokrycieDiffu("x".repeat(DIFF_MAX_CHARS + 1));
+
+  assert.equal(pokrycie.uciety, true);
+  assert.equal(pokrycie.procent, 99);
 });
