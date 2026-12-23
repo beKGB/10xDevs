@@ -204,29 +204,27 @@ znaczenie, bo polityka UPDATE nie pozwala zamknąć sprawy niepotwierdzonej
 (`20261222110000:42`). Asercje czytają status przez `readSubmissionStatus`; dla wiersza A
 oczekiwany jest brak wiersza, nie konkretny status.
 
+Drugi test w tym samym pliku sprawdza uprawnienia — że funkcja nie jest wywoływalna przez
+nikogo poza właścicielem:
+`select has_function_privilege('<rola>', 'public.purge_unconfirmed_submissions()', 'execute')`
+zwraca `false` dla `anon`, `authenticated` i `service_role`. Bez tej asercji przypadkowy
+`grant` w przyszłej migracji otworzyłby publiczną ścieżkę kasowania i nikt by nie zauważył.
+
 ### Success Criteria
 
 #### Automated Verification
 
-- `npx supabase db reset` na lokalnym stosie stosuje migrację bez błędu
+- Migracja zaaplikowana na `parish-test` przez `npx supabase db push --project-ref <ref>`
+  bez błędu — **musi poprzedzać e2e**, inaczej `assertNoSchemaDrift` wywróci je przed startem
 - `npm run test:e2e` przechodzi w całości — 18 istniejących testów **bez zmiany asercji**
   plus nowy
 - Test zweryfikowany celowym zepsuciem: usunięcie warunku `status = 'pending_confirmation'`
   z funkcji daje czerwony test (przypadki C i D), przywrócenie — zielony
 - `npm run lint` i `npx astro check` czyste
 
-#### Manual Verification
-
-- Migracja zaaplikowana na `parish-test` przez `npx supabase db push --project-ref <ref>`
-  (ref w `E2E_ALLOWED_PROJECT_REF`, `.env.test`) — **wymagane przed e2e na tej bazie**,
-  inaczej `assertNoSchemaDrift` wywróci je przed startem
-- `select public.purge_unconfirmed_submissions();` wykonane ręcznie na `parish-test` zwraca
-  liczbę bez błędu uprawnień
-- `select has_function_privilege('anon', 'public.purge_unconfirmed_submissions()', 'execute');`
-  zwraca `false`; to samo dla `authenticated` i `service_role`
-
-**Implementation Note**: Po zielonej weryfikacji automatycznej zatrzymaj się i poczekaj na
-potwierdzenie kontroli ręcznych, zanim przejdziesz do fazy 2.
+Brak wierszy ręcznych w tej fazie: wszystkie kontrole uprawnień (`has_function_privilege`
+dla `anon`, `authenticated` i `service_role`) są asercjami w teście e2e, a nie zapytaniem
+wklepywanym z ręki. Wdrożenie na produkcję należy do fazy 3.
 
 ---
 
@@ -309,17 +307,17 @@ jest zapisane w `change.md` tej zmiany jako procedura operacyjna.
 
 #### Automated Verification
 
-- `npx supabase db reset` na lokalnym stosie stosuje obie migracje bez błędu
+- Migracja harmonogramu zaaplikowana na `parish-test` przez `db push --project-ref` bez błędu
 - `select count(*) from cron.job where jobname = 'purge-unconfirmed-submissions'` zwraca `1`
-  po `db reset`, i nadal `1` po ponownym zastosowaniu migracji
+  na `parish-test`, i nadal `1` po ponownym zastosowaniu migracji
 - `npm run test:e2e` przechodzi w całości, bez zmiany asercji
 - `npm run lint`, `npx astro check` i `npm run build` czyste
 
 #### Manual Verification
 
-- Migracja zaaplikowana na `parish-test`; `select jobname, schedule, active from cron.job`
-  pokazuje jedno aktywne zadanie
-- Migracja zaaplikowana na produkcję; ten sam zapytaniem potwierdzone jedno zadanie
+- Obie migracje zaaplikowane na **produkcję** (wymaga hasła produkcyjnego — krok człowieka;
+  agent ma zgodę wyłącznie na `parish-test`)
+- `select jobname, schedule, active from cron.job` na produkcji pokazuje jedno aktywne zadanie
 - Po pełnej godzinie `select status, return_message, start_time from cron.job_run_details
   where jobname = 'purge-unconfirmed-submissions' order by start_time desc limit 3` pokazuje
   przebieg ze statusem `succeeded`
@@ -348,10 +346,23 @@ Działanie harmonogramu jest kontrolą ręczną w fazie 3 i wyłącznie nią.
 
 ### Kontrole ręczne
 
-1. Wywołać funkcję na `parish-test` i sprawdzić, że zwraca liczbę, a nie błąd uprawnień.
-2. Potwierdzić, że `anon`, `authenticated` i `service_role` nie mają prawa jej wywołać.
-3. Otworzyć stronę statusu dla nieistniejącego tokena i przeczytać komunikat.
-4. Po godzinie od wdrożenia sprawdzić `cron.job_run_details`.
+Wywołanie funkcji i kontrola uprawnień są asercjami w teście e2e, nie krokami z ręki.
+Człowiekowi zostają trzy rzeczy, których agent nie zrobi:
+
+1. Otworzyć stronę statusu dla nieistniejącego tokena i przeczytać komunikat — ocena
+   zrozumiałości tekstu nie jest asercją.
+2. Zaaplikować obie migracje na **produkcję** (hasło produkcyjne; agent ma zgodę wyłącznie
+   na `parish-test`).
+3. Po godzinie od wdrożenia sprawdzić `cron.job_run_details` i zapytanie kontrolne.
+
+### Środowisko
+
+**Na tej maszynie nie ma Dockera** (`docker: command not found`), więc `supabase start`
+i `supabase db reset` są niedostępne — a wraz z nimi lokalny stos. Wszystkie bramki
+bazodanowe biegną przeciw zdalnemu projektowi `parish-test`, do którego poświadczenia leżą
+w `.env.test`. To zmienia charakter weryfikacji: testy dotykają prawdziwego Postgresa
+z prawdziwym RLS, ale **nie są odtwarzalne na czystej bazie** — stan po poprzednich
+przebiegach zostaje.
 
 ## Migration Notes
 
@@ -403,16 +414,10 @@ na planie darmowym nie ma przywracania do punktu w czasie.
 
 #### Automated
 
-- [ ] 1.1 `npx supabase db reset` stosuje migrację bez błędu
+- [ ] 1.1 Migracja zaaplikowana na `parish-test` przez `db push --project-ref` bez błędu
 - [ ] 1.2 `npm run test:e2e` przechodzi w całości bez zmiany istniejących asercji
 - [ ] 1.3 Test zweryfikowany celowym zepsuciem warunku statusu
 - [ ] 1.4 `npm run lint` i `npx astro check` czyste
-
-#### Manual
-
-- [ ] 1.5 Migracja zaaplikowana na `parish-test` przez `db push --project-ref`
-- [ ] 1.6 Ręczne wywołanie funkcji na `parish-test` zwraca liczbę bez błędu uprawnień
-- [ ] 1.7 `anon`, `authenticated` i `service_role` nie mają prawa wywołania
 
 ### Phase 2: Komunikat przestaje obwiniać parafianina
 
@@ -430,14 +435,14 @@ na planie darmowym nie ma przywracania do punktu w czasie.
 
 #### Automated
 
-- [ ] 3.1 `npx supabase db reset` stosuje obie migracje bez błędu
+- [ ] 3.1 Migracja harmonogramu zaaplikowana na `parish-test` bez błędu
 - [ ] 3.2 Ponowne zastosowanie migracji nie tworzy drugiego zadania w `cron.job`
 - [ ] 3.3 `npm run test:e2e` przechodzi w całości bez zmiany asercji
 - [ ] 3.4 `npm run lint`, `npx astro check` i `npm run build` czyste
 
 #### Manual
 
-- [ ] 3.5 Zadanie aktywne na `parish-test`
+- [ ] 3.5 Obie migracje zaaplikowane na produkcję (hasło produkcyjne — krok człowieka)
 - [ ] 3.6 Zadanie aktywne na produkcji
 - [ ] 3.7 `cron.job_run_details` pokazuje przebieg ze statusem `succeeded`
 - [ ] 3.8 Zapytanie kontrolne zwraca `0` na produkcji
