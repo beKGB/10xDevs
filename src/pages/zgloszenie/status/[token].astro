@@ -71,7 +71,13 @@ const statusCopy: Record<SubmissionStatusView["status"], { label: string; descri
   pending_confirmation: {
     label: "Czeka na potwierdzenie",
     emoji: "✉️",
-    description: "Zgłoszenie zostało zapisane, ale nie trafiło jeszcze do księdza. Potwierdź je kodem z e-maila.",
+    // Termin jest tutaj, a nie dopiero w komunikacie 404, zeby ostrzezenie
+    // wyprzedzalo skutek zamiast go tlumaczyc. Retencja kasuje niepotwierdzone
+    // zgloszenia po 12 godzinach (20261223090000_purge_unconfirmed_submissions.sql);
+    // parafianin, ktory zagladal tutaj wczesniej, ma szanse zareagowac.
+    description:
+      "Zgłoszenie zostało zapisane, ale nie trafiło jeszcze do księdza. Potwierdź je kodem z e-maila — " +
+      "niepotwierdzone zgłoszenia usuwamy po 12 godzinach od wysłania.",
   },
   submitted: {
     label: "U księdza",

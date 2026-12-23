@@ -5,7 +5,7 @@
 - **Scope**: Full plan
 - **Reviewed phases**: 1, 2, 3
 - **Date**: 2026-12-23
-- **Verdict**: NEEDS ATTENTION (2 ostrzezenia naprawione 2026-12-23; 5 obserwacji otwartych)
+- **Verdict**: APPROVED (wyjsciowo NEEDS ATTENTION; wszystkie 7 ustalen rozstrzygniete 2026-12-23)
 - **Findings**: 0 critical, 2 warnings, 5 observations
 
 ## Verdicts
@@ -92,7 +92,7 @@ Progress zamknięte, przy czterech ręcznych zapisane, kto je sprawdził.
   `unconfirmed-stays-private.spec.ts`.
 - **Fix**: Zaktualizować plan, żeby opisywał to, co faktycznie jest — zapis statusu jako
   warunek wstępny — zamiast zostawiać w nim nieaktualne żądanie.
-- **Decision**: PENDING
+- **Decision**: FIXED — plan opisuje teraz zapis statusu jako warunek wstepny, z uzasadnieniem zakresu testu
 
 ### F4 — Termin 12 godzin dociera do parafianina dopiero po skasowaniu danych
 
@@ -107,7 +107,7 @@ Progress zamknięte, przy czterech ręcznych zapisane, kto je sprawdził.
   nie dostaje ostrzeżenia, tylko zachętę bez terminu.
 - **Fix**: Dopisać termin do opisu statusu oczekującego, żeby ostrzeżenie wyprzedzało
   skutek zamiast go tłumaczyć.
-- **Decision**: PENDING
+- **Decision**: FIXED — termin 12 h dopisany do opisu statusu oczekujacego
 
 ### F5 — Punkt 2 decyzji w `change.md` czytany w izolacji brzmi nieprawdziwie
 
@@ -122,7 +122,7 @@ Progress zamknięte, przy czterech ręcznych zapisane, kto je sprawdził.
   to wprost („do 6 niepotwierdzonych zgłoszeń na dobę zamiast 3. Uznane za akceptowalne").
   Dokument czytany w całości nie wprowadza w błąd; w izolacji punkt 2 brzmi absolutnie.
 - **Fix**: Dopisać w punkcie 2 odnośnik do punktu 3, żeby zdania nie dało się czytać osobno.
-- **Decision**: PENDING
+- **Decision**: FIXED — punkt 2 odsyla do punktu 3 i rozroznia cel od skutku ubocznego
 
 ### F6 — Migracja odbiera uprawnienia szerzej, niż wymagał plan
 
@@ -138,7 +138,7 @@ Progress zamknięte, przy czterech ręcznych zapisane, kto je sprawdził.
   `has_function_privilege` zwraca `false` dla wszystkich trzech ról.
 - **Fix**: Bez zmian w kodzie; odnotować w planie, że kontrakt grantów okazał się
   niewystarczający na Supabase.
-- **Decision**: PENDING
+- **Decision**: FIXED — plan zapisuje, ze revoke from public nie wystarcza na Supabase
 
 ### F7 — Dwa pomocniki testowe spoza planu
 
@@ -151,7 +151,7 @@ Progress zamknięte, przy czterech ręcznych zapisane, kto je sprawdził.
   w trakcie przebiegu na prośbę użytkownika, gdy okazało się, że testy e2e nie sprzątają
   po sobie zgłoszeń. Oba w konwencji sąsiadów, oba wołane wyłącznie z testów.
 - **Fix**: Bez zmian; dopisać do planu jako zakres dodany w trakcie.
-- **Decision**: PENDING
+- **Decision**: FIXED — oba pomocniki dopisane do planu jako zakres dodany w trakcie
 
 ## Uwaga o zakresie recenzji
 

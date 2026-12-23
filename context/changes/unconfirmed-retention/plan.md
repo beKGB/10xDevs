@@ -170,6 +170,15 @@ public.purge_unconfirmed_submissions() from public;` i **żadnego `grant`**.
 Zwracana liczba jest jedyną rzeczą, jaką ta funkcja o skasowanych wierszach komunikuje —
 bariera prywatności z PRD obejmuje też logi.
 
+**Ten kontrakt okazał się niewystarczający i implementacja idzie dalej niż plan.** Samo
+`revoke ... from public` nie zdejmuje uprawnienia roli, która dostała je jawnie — a domyślne
+uprawnienia Supabase dla funkcji w schemacie `public` taki grant dla `anon` zostawiają.
+Sprawdzone na ACL `public.is_parish_admin()` w `parish-test`: funkcja ma tam `anon=X`, mimo
+że jej migracja odbiera uprawnienie roli PUBLIC i nadaje je wyłącznie roli `authenticated`.
+Migracja dokłada więc `revoke execute ... from anon, authenticated, service_role`.
+**Każda następna funkcja w tym repozytorium, której zasięg ma wynikać z migracji, a nie
+z ustawienia projektu, potrzebuje tego samego jawnego odebrania.**
+
 #### 2. Pomocnik testowy cofający czas
 
 **File**: `tests/e2e/db-client.ts`
@@ -181,6 +190,15 @@ istniejącego `setCodeExpiry`, który tą samą drogą manipuluje `code_expires_
 `purgeUnconfirmedSubmissions(env): Promise<number>` (wywołuje funkcję i zwraca jej wynik).
 Oba przez `withDb`, oba rzucają, gdy liczba dotkniętych wierszy jest inna niż oczekiwana —
 wzorzec z `db-client.ts:117-120`.
+
+**Zakres dodany w trakcie implementacji**, dopisany tutaj, żeby plan nie rozmijał się z kodem:
+`setSubmissionStatus(env, accessToken, status)` — warunek wstępny wiersza D (patrz niżej) —
+oraz `deleteSubmissions(env, accessTokens[])` — sprzątanie w `afterEach`. Ten drugi powstał
+po ustaleniu, że testy e2e tego projektu **nie sprzątają po sobie zgłoszeń**: komentarz
+w `unconfirmed-stays-private.spec.ts:127-131` tłumaczy to brakiem polityki DELETE, co jest
+prawdą dla ścieżki aplikacyjnej, ale nie dla połączenia testowego — `withDb` łączy się jako
+`postgres`, właściciel tabeli z `BYPASSRLS`. Pozostałe pliki e2e nadal zostawiają po sobie
+wiersze; ich poprawa to osobna zmiana.
 
 #### 3. Test e2e retencji
 
@@ -199,10 +217,27 @@ postarzenie wybranych wierszy, wywołanie funkcji, asercje:
 | C | 13 h | `submitted` | zostaje |
 | D | 13 h | `handled` | zostaje |
 
-Wiersze C i D wymagają potwierdzenia kodem i zamknięcia przed postarzeniem — kolejność ma
-znaczenie, bo polityka UPDATE nie pozwala zamknąć sprawy niepotwierdzonej
-(`20261222110000:42`). Asercje czytają status przez `readSubmissionStatus`; dla wiersza A
-oczekiwany jest brak wiersza, nie konkretny status.
+Wiersz C przechodzi prawdziwą ścieżkę potwierdzenia kodem. **Wiersz D dostaje status
+`handled` zapisem wprost w bazie** (`setSubmissionStatus`) — poprawka wniesiona w trakcie
+implementacji i zapisana tutaj, żeby plan opisywał to, co jest.
+
+Powód: sposób dojścia do statusu `handled` **nie jest przedmiotem tego testu**. Retencja ma
+dowieść, że funkcja kasująca pomija wiersze `handled` — nie że panel księdza umie zamknąć
+sprawę. Przeprowadzanie pełnej ścieżki UI dla samego warunku wstępnego sprzęgłoby test
+retencji z dashboardem, więc zmiana w panelu wywracałaby test, którego panel nie dotyczy.
+Prawdziwą ścieżkę zamykania pokrywają `handling-note.spec.ts` i
+`unconfirmed-stays-private.spec.ts`.
+
+Bezpośrednim wyzwalaczem tej zmiany było co innego: pełna ścieżka UI dokładała trzeci
+formularz logowania do zestawu i wystawiała go na wyścig z hydratacją w `fillHydrated`,
+który wywrócił wtedy trzy testy naraz. Ten powód odpadł po naprawie helpera (`03ad1ec`),
+argument o zakresie testu — został.
+
+Asercje czytają status przez `readSubmissionStatus`; dla wiersza A oczekiwany jest brak
+wiersza, nie konkretny status. **Na wartość zwróconą przez funkcję nie ma żadnej asercji** —
+licznik jest niedeterministyczny z dwóch powodów: obejmuje cudze wiersze z poprzednich
+przebiegów, a od wdrożenia harmonogramu zadanie biegnie także na bazie testowej i może
+uprzedzić wywołanie z testu.
 
 Drugi test w tym samym pliku sprawdza uprawnienia — że funkcja nie jest wywoływalna przez
 nikogo poza właścicielem:

@@ -14,7 +14,7 @@ Niepotwierdzone zgłoszenie ma przestać istnieć po 12 godzinach. Dziś żyje b
 DECYZJE UŻYTKOWNIKA (2026-12-22), nie podważaj ich:
 
 1. Kasujemy CAŁY wiersz, nie zerujemy pól. Po 12 godzinach od `created_at`.
-2. Niepotwierdzona próba nadal zajmuje jedną z trzech prób na dobę — NIE dokładamy żadnego mechanizmu zwalniającego limit wcześniej. Wyzwalacz `enforce_daily_submission_limit` zostaje bez zmian.
+2. Niepotwierdzona próba nadal zajmuje jedną z trzech prób na dobę — NIE dokładamy żadnego mechanizmu, którego **celem** byłoby zwolnienie limitu wcześniej. Wyzwalacz `enforce_daily_submission_limit` zostaje bez zmian. **Czytaj razem z punktem 3**: samo kasowanie wiersza zwalnia miejsce w limicie jako skutek uboczny, i to jest świadomie przyjęte.
 3. Świadomy skutek do zapisania w planie: okno limitu jest przesuwne 24 h, a wiersz znika po 12 h, więc niepotwierdzona próba blokuje miejsce przez 12 h zamiast 24. Z jednego adresu wychodzi do 6 niepotwierdzonych zgłoszeń na dobę zamiast 3. Uznane za akceptowalne — takie zgłoszenie i tak nie dociera do księdza.
 
 FAKTY Z KODU, zweryfikowane przy destylacji domeny — sprawdź je, nie przyjmuj na wiarę:
