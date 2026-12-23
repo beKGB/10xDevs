@@ -35,3 +35,29 @@ export function czyAwariaDostawcy(error: AuthError): boolean {
   const status = error.status ?? 0;
   return status >= 500 || status === 429;
 }
+
+/**
+ * Kod błędu dostawcy z adresu — albo `null`, gdy nie ma czego logować.
+ *
+ * Supabase odsyła czasem własny błąd w adresie zamiast kodu do wymiany. Warunek
+ * jest WĄSKI CELOWO i to jest cała treść tej funkcji.
+ *
+ * Pierwsza wersja czytała `error_code ?? error` na DOWOLNEJ ścieżce, więc łapała
+ * również własne przekierowania aplikacji: każdy kod z `form-errors.ts` wraca do
+ * przeglądarki w `?error=`, a następny GET przechodził tędy. Zmierzone wtedy na
+ * podglądzie: `/zgloszenie?error=profanity_detected` dawało wpis `console.error`.
+ * Zwykły błąd użytkownika podbijał licznik błędów, a `GET /?error=cokolwiek`
+ * w pętli pozwalał anonimowemu gościowi produkować wpisy ERROR bez ograniczeń.
+ * Przeglad implementacji 2026-12-23 (F1).
+ *
+ * Stąd dwa warunki naraz: parametr `error_code` (aplikacja nie używa go nigdzie
+ * po swojej stronie — jej kody jadą w `error`) ORAZ ścieżka `/auth/`.
+ */
+export function kodBleduDostawcy(url: URL): string | null {
+  if (!url.pathname.startsWith("/auth/")) {
+    return null;
+  }
+
+  const kod = url.searchParams.get("error_code");
+  return kod !== null && kod !== "" ? kod.slice(0, 60) : null;
+}
