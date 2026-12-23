@@ -27,6 +27,29 @@ export function wygladaNaUrwane(summary: string): boolean {
   return tekst.length > 0 && !ZAKONCZENIE_ZDANIA.test(tekst);
 }
 
+/** Najkrótsze podsumowanie, które jeszcze cokolwiek niesie.
+ *
+ *  Próg odsiewa odpowiedzi jednowyrazowe („ok", „pass") — resztę degeneracji łapie
+ *  kontrola na obecność liter, bo `...`, same myślniki i same cyfry nie mają żadnej.
+ *
+ *  20, nie więcej. Pierwsza wersja miała 40 i odrzucała zdanie „Zmiana jest spójna
+ *  i dobrze opisana.” (36 znaków) — prawdziwe podsumowanie, tylko krótkie. Złapał
+ *  to własny test tej funkcji. Próg ma odsiewać brak treści, nie karać za zwięzłość:
+ *  recenzent, który w jednym zdaniu mówi coś prawdziwego, jest w porządku. */
+const MIN_DLUGOSC_PODSUMOWANIA = 20;
+
+/** Czy model oddał recenzję bez treści.
+ *
+ *  Zaobserwowane na PR #2 (2026-12-23): werdykt `pass`, a całym podsumowaniem był
+ *  ciąg `...`. Check był zielony, komentarz pusty, a werdykt bez uzasadnienia
+ *  przepuściłby dowolną zmianę — to gorsze niż recenzja urwana, bo urwana
+ *  przynajmniej coś mówi. Heurystyka urwanego zdania tego nie łapie: `...` kończy
+ *  się kropką, więc wygląda na zdanie domknięte. */
+export function czyPodsumowaniePuste(summary: string): boolean {
+  const tekst = summary.trim();
+  return tekst.length < MIN_DLUGOSC_PODSUMOWANIA || !/\p{L}/u.test(tekst);
+}
+
 export type DecyzjaZakonczenia =
   | { rodzaj: "ok" }
   | { rodzaj: "przerwij"; powod: string }

@@ -49615,59 +49615,16 @@ function ocenPokrycieDiffu(diff) {
   };
 }
 
-// src/agent.ts
-var DEFAULT_MODEL = "z-ai/glm-5.3:free";
-var MODELE_RECENZENTA = [
-  DEFAULT_MODEL,
-  "nvidia/nemotron-3.5-super-vl:free",
-  "prime-intellect/intellect-4:free"
-];
-function czyProbowacDalej(error62) {
-  const tresc = error62 instanceof Error ? `${error62.name}: ${error62.message}` : String(error62);
-  if (/\b(401|403)\b|invalid api key|no auth credentials/iu.test(tresc)) {
-    return false;
-  }
-  return /rate.?limit|\b(429|5\d\d)\b|timeout|overloaded|temporarily|unavailable|no object generated|could not parse/iu.test(tresc);
-}
-function lancuchModeli(zadany) {
-  return [zadany, ...MODELE_RECENZENTA.filter((m) => m !== zadany)];
-}
-function createReviewAgent({ apiKey, model = DEFAULT_MODEL }) {
-  const openrouter2 = createOpenRouter({ apiKey });
-  return new ModelAwareToolLoopAgent({
-    model: openrouter2(model),
-    instructions: SYSTEM_PROMPT,
-    // Schemat jest jedynym kontraktem wyjścia — bramka w CI czyta `verdict`,
-    // komentarz do PR-a czyta `summary`, ewaluacje czytają oceny.
-    output: output_exports.object({ schema: REVIEW_SCHEMA })
-  });
-}
-async function reviewPullRequest(input2, options) {
-  const lancuch = lancuchModeli(options.model ?? DEFAULT_MODEL);
-  const pominiete = [];
-  const prompt = buildReviewPrompt(input2);
-  for (const [i, model] of lancuch.entries()) {
-    try {
-      const agent = createReviewAgent({ apiKey: options.apiKey, model });
-      const { output: output2, finishReason } = await agent.generate({ prompt });
-      return { review: output2, finishReason, model, pominiete };
-    } catch (error62) {
-      if (i === lancuch.length - 1 || !czyProbowacDalej(error62)) {
-        throw error62;
-      }
-      const powod = error62 instanceof Error ? error62.message : String(error62);
-      pominiete.push({ model, powod });
-      options.onFallback?.(model, powod);
-    }
-  }
-  throw new Error("lancuch modeli recenzenta jest pusty");
-}
-
 // src/report.ts
 var ZAKONCZENIE_ZDANIA = /[.!?…:;)\]}>»"'`*”“’]\s*$/u;
 function wygladaNaUrwane(summary) {
   const tekst = summary.trim();
   return tekst.length > 0 && !ZAKONCZENIE_ZDANIA.test(tekst);
+}
+var MIN_DLUGOSC_PODSUMOWANIA = 20;
+function czyPodsumowaniePuste(summary) {
+  const tekst = summary.trim();
+  return tekst.length < MIN_DLUGOSC_PODSUMOWANIA || !new RegExp("\\p{L}", "u").test(tekst);
 }
 var PRZERYWAJACE = {
   length: "model przerwa\u0142 generowanie na limicie d\u0142ugo\u015Bci",
@@ -49727,6 +49684,68 @@ function zOstrzezeniami(review, stan) {
   return { ...review, summary: `${ostrzezenia.join("\n\n")}
 
 ${review.summary}` };
+}
+
+// src/agent.ts
+var DEFAULT_MODEL = "z-ai/glm-5.3:free";
+var MODELE_RECENZENTA = [
+  DEFAULT_MODEL,
+  "nvidia/nemotron-3.5-super-vl:free",
+  "prime-intellect/intellect-4:free"
+];
+var PustaRecenzjaError = class extends Error {
+  constructor(model) {
+    super(`model ${model} odda\u0142 recenzj\u0119 bez tre\u015Bci \u2014 podsumowanie jest puste albo symboliczne`);
+    this.model = model;
+    this.name = "PustaRecenzjaError";
+  }
+  model;
+};
+function czyProbowacDalej(error62) {
+  if (error62 instanceof PustaRecenzjaError) {
+    return true;
+  }
+  const tresc = error62 instanceof Error ? `${error62.name}: ${error62.message}` : String(error62);
+  if (/\b(401|403)\b|invalid api key|no auth credentials/iu.test(tresc)) {
+    return false;
+  }
+  return /rate.?limit|\b(429|5\d\d)\b|timeout|overloaded|temporarily|unavailable|no object generated|could not parse/iu.test(tresc);
+}
+function lancuchModeli(zadany) {
+  return [zadany, ...MODELE_RECENZENTA.filter((m) => m !== zadany)];
+}
+function createReviewAgent({ apiKey, model = DEFAULT_MODEL }) {
+  const openrouter2 = createOpenRouter({ apiKey });
+  return new ModelAwareToolLoopAgent({
+    model: openrouter2(model),
+    instructions: SYSTEM_PROMPT,
+    // Schemat jest jedynym kontraktem wyjścia — bramka w CI czyta `verdict`,
+    // komentarz do PR-a czyta `summary`, ewaluacje czytają oceny.
+    output: output_exports.object({ schema: REVIEW_SCHEMA })
+  });
+}
+async function reviewPullRequest(input2, options) {
+  const lancuch = lancuchModeli(options.model ?? DEFAULT_MODEL);
+  const pominiete = [];
+  const prompt = buildReviewPrompt(input2);
+  for (const [i, model] of lancuch.entries()) {
+    try {
+      const agent = createReviewAgent({ apiKey: options.apiKey, model });
+      const { output: output2, finishReason } = await agent.generate({ prompt });
+      if (czyPodsumowaniePuste(output2.summary)) {
+        throw new PustaRecenzjaError(model);
+      }
+      return { review: output2, finishReason, model, pominiete };
+    } catch (error62) {
+      if (i === lancuch.length - 1 || !czyProbowacDalej(error62)) {
+        throw error62;
+      }
+      const powod = error62 instanceof Error ? error62.message : String(error62);
+      pominiete.push({ model, powod });
+      options.onFallback?.(model, powod);
+    }
+  }
+  throw new Error("lancuch modeli recenzenta jest pusty");
 }
 
 // src/review.ts

@@ -6,7 +6,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 
 import { DIFF_MAX_CHARS, ocenPokrycieDiffu } from "../src/prompts";
-import { ocenZakonczenie, wygladaNaUrwane, zOstrzezeniami } from "../src/report";
+import { czyPodsumowaniePuste, ocenZakonczenie, wygladaNaUrwane, zOstrzezeniami } from "../src/report";
 import type { Review } from "../src/review-schema";
 
 /** Normalny przebieg: recenzję wystawił model domyślny, łańcuch nie zszedł niżej. */
@@ -186,4 +186,35 @@ test("zejście na model zapasowy jest widoczne w komentarzu", () => {
   assert.match(wynik.summary, /nemotron/);
   assert.match(wynik.summary, /glm-5\.3/);
   assert.equal(wynik.verdict, RECENZJA.verdict);
+});
+
+test("trzy kropki to nie jest recenzja", () => {
+  // Dosłownie to, co model oddał na PR #2: werdykt „pass", a całe uzasadnienie
+  // to „...". Heurystyka urwanego zdania tego nie łapie — kropka na końcu wygląda
+  // jak zdanie domknięte — więc potrzebna jest osobna kontrola.
+  assert.equal(czyPodsumowaniePuste("..."), true);
+  assert.equal(wygladaNaUrwane("..."), false);
+});
+
+test("pusty i sam biały znak liczą się jako brak treści", () => {
+  assert.equal(czyPodsumowaniePuste(""), true);
+  assert.equal(czyPodsumowaniePuste("   " + String.fromCharCode(10) + "  "), true);
+});
+
+test("sama interpunkcja albo same cyfry to brak treści", () => {
+  assert.equal(czyPodsumowaniePuste("—————————————————————————————————————————"), true);
+  assert.equal(czyPodsumowaniePuste("1234567890 1234567890 1234567890 1234567890"), true);
+});
+
+test("odpowiedź jednowyrazowa to też brak treści", () => {
+  assert.equal(czyPodsumowaniePuste("ok"), true);
+  assert.equal(czyPodsumowaniePuste("pass"), true);
+});
+
+test("prawdziwe podsumowanie przechodzi, nawet krótkie", () => {
+  assert.equal(czyPodsumowaniePuste(RECENZJA.summary), false);
+  assert.equal(
+    czyPodsumowaniePuste("Zmiana jest poprawna, ale brakuje testu na ścieżkę błędu."),
+    false,
+  );
 });

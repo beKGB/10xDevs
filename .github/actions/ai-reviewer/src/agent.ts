@@ -6,6 +6,7 @@ import { createOpenRouter } from "@openrouter/ai-sdk-provider";
 
 import { REVIEW_SCHEMA, type Review } from "./review-schema";
 import { SYSTEM_PROMPT, buildReviewPrompt, type ReviewInput } from "./prompts";
+import { czyPodsumowaniePuste } from "./report";
 
 /** Domyślny model recenzenta. Ewaluacje promptfoo porównują go z innymi — to jest
  *  wartość domyślna, nie założenie wbudowane w agenta.
@@ -41,6 +42,19 @@ export const MODELE_RECENZENTA: readonly string[] = [
   "prime-intellect/intellect-4:free",
 ];
 
+/** Model oddał poprawny JSON, ale bez treści recenzji.
+ *
+ *  Zaobserwowane 2026-12-23 na PR #2: `verdict: "pass"`, a całym podsumowaniem był
+ *  ciąg `...`. Schemat przeszedł, bramka przeczytała `verdict`, check zrobił się
+ *  zielony — i przepuściłby dowolną zmianę, bo za tym „pass” nie stało nic.
+ *  Traktujemy to jak awarię modelu, nie jak recenzję: schodzimy niżej łańcuchem. */
+export class PustaRecenzjaError extends Error {
+  constructor(public readonly model: string) {
+    super(`model ${model} oddał recenzję bez treści — podsumowanie jest puste albo symboliczne`);
+    this.name = "PustaRecenzjaError";
+  }
+}
+
 /** Czy po tym bledzie warto siegnac po kolejny model z lancucha.
  *
  *  Czysta funkcja, bo to decyzja, a nie efekt uboczny — i bo inaczej nie dalaby sie
@@ -48,6 +62,12 @@ export const MODELE_RECENZENTA: readonly string[] = [
  *  MODELU. Blad uwierzytelnienia konczy przebieg od razu: kolejny model zawiedzie
  *  dokladnie tak samo, tylko trzy razy wolniej. */
 export function czyProbowacDalej(error: unknown): boolean {
+  // Sprawdzane przed dopasowaniem tekstu: to NASZ błąd, nie komunikat od dostawcy,
+  // więc nie ma sensu zgadywać go z napisu.
+  if (error instanceof PustaRecenzjaError) {
+    return true;
+  }
+
   const tresc = error instanceof Error ? `${error.name}: ${error.message}` : String(error);
 
   if (/\b(401|403)\b|invalid api key|no auth credentials/iu.test(tresc)) {
@@ -117,6 +137,13 @@ export async function reviewPullRequest(input: ReviewInput, options: ReviewerOpt
     try {
       const agent = createReviewAgent({ apiKey: options.apiKey, model });
       const { output, finishReason } = await agent.generate({ prompt });
+
+      // Recenzja bez uzasadnienia nie jest recenzją. Rzucamy, żeby `catch` niżej
+      // potraktował to tak samo jak awarię dostawcy — i sięgnął po kolejny model.
+      if (czyPodsumowaniePuste(output.summary)) {
+        throw new PustaRecenzjaError(model);
+      }
+
       return { review: output, finishReason, model, pominiete };
     } catch (error: unknown) {
       // Koniec lancucha albo blad niekwalifikujacy sie do ponowienia: wyrzucamy

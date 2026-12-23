@@ -3,7 +3,13 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { DEFAULT_MODEL, MODELE_RECENZENTA, czyProbowacDalej, lancuchModeli } from "../src/agent";
+import {
+  DEFAULT_MODEL,
+  MODELE_RECENZENTA,
+  PustaRecenzjaError,
+  czyProbowacDalej,
+  lancuchModeli,
+} from "../src/agent";
 
 /** Dosłowne treści błędów zaobserwowane na PR #2 — nie parafrazy. */
 const DLAWIENIE =
@@ -68,4 +74,17 @@ test("błąd nierozpoznany nie uruchamia łańcucha", () => {
   // ten sam nieznany problem i trzykrotnie dłuższe czekanie na tę samą diagnozę.
   assert.equal(czyProbowacDalej(new Error("TypeError: x is not a function")), false);
   assert.equal(czyProbowacDalej("cos zupelnie innego"), false);
+});
+
+test("pusta recenzja uruchamia łańcuch, tak samo jak awaria dostawcy", () => {
+  // Model oddał poprawny JSON, więc nie ma żadnego komunikatu błędu do dopasowania —
+  // decyzja musi iść po klasie wyjątku, nie po treści napisu.
+  assert.equal(czyProbowacDalej(new PustaRecenzjaError("z-ai/glm-5.3:free")), true);
+});
+
+test("błąd pustej recenzji mówi, który model zawiódł", () => {
+  const blad = new PustaRecenzjaError("nvidia/nemotron-3.5-super-vl:free");
+
+  assert.match(blad.message, /nemotron/);
+  assert.equal(blad.model, "nvidia/nemotron-3.5-super-vl:free");
 });
