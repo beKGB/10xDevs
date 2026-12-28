@@ -12,12 +12,12 @@
 sześciocyfrowym kodem z e-maila i dostaje prywatny link do sprawdzania statusu; ksiądz loguje
 się do panelu, filtruje listę i zamyka sprawę notatką.
 
-| | |
-|---|---|
-| Stack | Astro 7 SSR + React 19 + Tailwind 4, Supabase (Postgres + Auth + RLS), Cloudflare Workers |
+|       |                                                                                                     |
+| ----- | --------------------------------------------------------------------------------------------------- |
+| Stack | Astro 7 SSR + React 19 + Tailwind 4, Supabase (Postgres + Auth + RLS), Cloudflare Workers           |
 | Skala | 20 migracji SQL, ~80 plików w `src/`, 6 miejsc dostępu do danych, 139 testów jednostkowych + 20 e2e |
-| Stan | na produkcji, realizuje całe główne kryterium sukcesu z PRD |
-| Tempo | **94% pracy powstało w pięciu dniach grudnia**, po dwunastotygodniowej przerwie od scaffoldu |
+| Stan  | na produkcji, realizuje całe główne kryterium sukcesu z PRD                                         |
+| Tempo | **94% pracy powstało w pięciu dniach grudnia**, po dwunastotygodniowej przerwie od scaffoldu        |
 
 Wszystkie cztery artefakty (L2–L5) dotyczą tego samego repozytorium.
 
@@ -50,11 +50,11 @@ wiersz w `submitted` przez funkcję `confirm_submission`.
 
 **Dług techniczny — trzy najważniejsze ryzyka:**
 
-| | ryzyko | dowód |
-|---|---|---|
-| D-1 | **Polityki RLS zapisane negatywnie** (`status <> 'pending_confirmation'`) — fail-open wobec każdego przyszłego stanu | **potwierdzone ast-grepem/rg**: predykat negatywny występuje 3×, z czego 2 w politykach (`20261222110000:35,42`); pozostałe 4 odwołania do stanu są pozytywne |
-| D-2 | **Brak typów generowanych z bazy** — każde `from()`/`rpc()` zwraca `any` | **potwierdzone**: `Database` występuje w `src/` **raz i to w komentarzu** (`dashboard.astro:36`), z nieaktualnym odnośnikiem do `supabase.ts:9` (faktycznie `:19`) |
-| D-6 | **Reguły wyłącznie bazodanowe bez żadnego pokrycia** — blast radius | `assertNoSchemaDrift` **nie biegnie w CI** (zero trafień po `db push`/`migration` w `.github/workflows/`); po wypchnięciu migracji nie ma automatycznego sygnału poprawności |
+|     | ryzyko                                                                                                               | dowód                                                                                                                                                                        |
+| --- | -------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| D-1 | **Polityki RLS zapisane negatywnie** (`status <> 'pending_confirmation'`) — fail-open wobec każdego przyszłego stanu | **potwierdzone ast-grepem/rg**: predykat negatywny występuje 3×, z czego 2 w politykach (`20261222110000:35,42`); pozostałe 4 odwołania do stanu są pozytywne                |
+| D-2 | **Brak typów generowanych z bazy** — każde `from()`/`rpc()` zwraca `any`                                             | **potwierdzone**: `Database` występuje w `src/` **raz i to w komentarzu** (`dashboard.astro:36`), z nieaktualnym odnośnikiem do `supabase.ts:9` (faktycznie `:19`)           |
+| D-6 | **Reguły wyłącznie bazodanowe bez żadnego pokrycia** — blast radius                                                  | `assertNoSchemaDrift` **nie biegnie w CI** (zero trafień po `db push`/`migration` w `.github/workflows/`); po wypchnięciu migracji nie ma automatycznego sygnału poprawności |
 
 **Wzorzec ważniejszy od pojedynczych ustaleń (D-4):** komentarze o pokryciu testowym są w tym
 repozytorium niewiarygodne **w obie strony**. Trzy zawyżały pokrycie; czwarty — `dashboard.astro:34-36`,
@@ -76,29 +76,51 @@ brak PITR na darmowym planie); odwrócenia predykatu RLS (pozycja #2, osobny pla
 `ZAKAZANE_KLUCZE` (odrzucone — tylko 4 z 23 wpisów to nazwy kolumn, więc lista **nie jest**
 projekcją schematu); żadnej zmiany migracji; żadnej zmiany zachowania widocznego dla użytkownika.
 
-| faza | co dowozi | weryfikacja |
-|---|---|---|
-| 1 | Wyjątki dla lintera, plik typów, bramka „wygenerowane == zacommitowane" w CI | auto: `astro check`, lint, build, zielony krok bramki · ręcznie: celowa edycja pliku czerwieni `smoke` |
-| 2 | Test wartowniczy — każda kolumna dostaje unikalną wartość, test sprawdza, czy trafiła we właściwe pole | auto: `test:e2e`; test czerwieni się po zamianie dwóch kolumn tego samego typu |
-| 3 | Pilotaż: sparametryzowany klient + `dashboard.astro` | auto: pełne bramki · ręcznie: panel wyświetla to samo co przed zmianą |
-| 4 | Pozostałe cztery wywołania `from()`/`rpc()` | auto: pełne bramki + przeszukanie · ręcznie: zgłoszenie i strona statusu bez zmian |
-| 5 | Usunięcie `SUBMISSION_COLUMNS` | auto: przeszukanie, `test:e2e` · ręcznie: żadna kolumna nie zniknęła ani nie doszła |
+| faza | co dowozi                                                                                              | weryfikacja                                                                                           |
+| ---- | ------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------- |
+| 1    | Wyjątki dla lintera, plik typów, bramka „wygenerowane == zacommitowane" w CI                           | auto: `astro check`, lint, build, zielony krok bramki · ręcznie: celowa edycja pliku czerwieni bramkę |
+| 2    | Test wartowniczy — każda kolumna dostaje unikalną wartość, test sprawdza, czy trafiła we właściwe pole | auto: `test:e2e`; test czerwieni się po usunięciu kolumny z listy                                     |
+| 3    | Pilotaż: sparametryzowany klient + `dashboard.astro`                                                   | auto: pełne bramki · ręcznie: panel wyświetla to samo co przed zmianą                                 |
+| 4    | Pozostałe cztery wywołania `from()`/`rpc()`                                                            | auto: pełne bramki + przeszukanie · ręcznie: zgłoszenie i strona statusu bez zmian                    |
+| 5    | Usunięcie `SUBMISSION_COLUMNS`                                                                         | auto: przeszukanie, `test:e2e` · ręcznie: żadna kolumna nie zniknęła ani nie doszła                   |
 
 Kolejność jest **guard-first**: fazy 1 i 2 nie zmieniają zachowania ani o linię, a test z fazy 2
 powstaje **przed** zmianą, którą ma chronić (faza 5).
 
-**Przegląd planu obalił jego własną premisę.** Plan twierdził, że `supabase gen types --db-url`
-nie wymaga Dockera. Pomiar: `LegacyDockerRunError: docker: command not found`. Ta wersja CLI
-generuje w kontenerze niezależnie od źródła, więc skrypt byłby martwy od pierwszego dnia.
-Poprawione: generuje wyłącznie CI, a przy czerwonej bramce przebieg wystawia poprawny plik
-jako artefakt do zacommitowania.
+**Przegląd planu obalił premisę planu — a wdrożenie obaliło przegląd.** Plan twierdził, że
+`supabase gen types --db-url` nie wymaga Dockera; pomiar dał `LegacyDockerRunError`. Przegląd
+uogólnił to na „generowanie typów wymaga kontenera" i kazał generować wyłącznie w CI, z plikiem
+do pobrania jako artefakt. **To uogólnienie było błędne i zakwestionował je właściciel projektu,
+nie agent** (sekcja 6). Zmierzona prawda: wariant `--project-id` odpytuje API Supabase i kontenera
+nie potrzebuje — typy wygenerowały się lokalnie przy `docker info` zwracającym błąd. Jedna
+przestarzała flaga została wzięta za własność całego narzędzia.
+
+### Wdrożenie
+
+Plan został **wykonany w całości** (PR #9, pięć faz, sześć commitów): 30 z 31 kroków weryfikacji
+odhaczonych. Zachowanie aplikacji bez zmian — dowodem jest to, że jedyną zmianą w `tests/e2e/`
+na całej gałęzi jest **nowy** plik wartownika; żadna istniejąca asercja nie drgnęła.
+
+Wykonanie obaliło **trzy** rzeczy, które plan i badanie uznawały za ustalone:
+
+| twierdzenie                                                  | co pokazał pomiar                                                                                                                                                                                                                 |
+| ------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Generowanie typów wymaga Dockera                             | Fałsz. `--project-id` nie wymaga; token potrzebuje tylko `Database: Read`                                                                                                                                                         |
+| Wartownik zaczerwieni się po zamianie dwóch kolumn miejscami | Fałsz, i słusznie. PostgREST kluczuje wynik nazwami, więc kolejność w `select` nie niesie znaczenia. Krok zastąpiony usunięciem kolumny — to czerwieni                                                                            |
+| Sparametryzowanie klienta to czysty zysk                     | Niepełne. `status` jest kolumną `text` z więzem CHECK, nie typem wyliczeniowym, więc generator oddaje `string` — **szerzej** niż ręczna unia. Naiwna zmiana pogorszyłaby kontrolę typów w tym polu; potrzebne było jawne zwężenie |
+
+Bramka nie została przyjęta na słowo, tylko zmierzona pełnym cyklem **zielone → czerwone →
+zielone**. Zepsucie dobrano tak, żeby `astro check` nadal przechodził — inaczej nie dałoby się
+odróżnić, czy zadziałała bramka, czy kompilator. Zielony przebieg dowiódł przy okazji symetrii
+Windows ↔ Linux: ten sam plik powstaje lokalnie i na runnerze, co było największym ryzykiem
+całości, bo rozjazd choćby o bajt uczyniłby bramkę nieprzechodnią.
 
 ## 5. Domena wg DDD (L5)
 
-**Ubiquitous language — pięć pojęć nośnych:** *zgłoszenie* (`submissions`), *treść zgłoszenia*
-(`message` — najściślej chroniona dana w produkcie), *parafianin* (**brak w kodzie** — dostęp
-rolą `anon`, konta nie ma i nie będzie), *kod weryfikacyjny* (`confirmation_code`),
-*link do statusu* (`access_token`).
+**Ubiquitous language — pięć pojęć nośnych:** _zgłoszenie_ (`submissions`), _treść zgłoszenia_
+(`message` — najściślej chroniona dana w produkcie), _parafianin_ (**brak w kodzie** — dostęp
+rolą `anon`, konta nie ma i nie będzie), _kod weryfikacyjny_ (`confirmation_code`),
+_link do statusu_ (`access_token`).
 
 **Najważniejsze rozjazdy model ↔ kod:**
 
@@ -165,9 +187,19 @@ kierunek:
   podpiąć pod stan Reacta — i to okazało się właściwym tropem.
 - Nie zgodziłem się na „wrzuć migracje na produkcję", dopóki nie usłyszałem, co konkretnie jest
   w każdej z nich i po co. Przy okazji wyszło, że jedna migracja nigdy nie trafiła na produkcję.
+- Gdy agent orzekł, że do wygenerowania typów z bazy potrzebny jest Docker, nie kupiłem tego —
+  zapytałem wprost, czemu niby do typów ma być potrzebny kontener. Okazało się, że zmierzył
+  jedną przestarzałą flagę i uogólnił ją na całe narzędzie. Właściwa droga obywa się bez
+  Dockera i to ona jest w repozytorium.
+
 ---
 
 **Czego ten raport nie obejmuje.** Wszystkie twierdzenia strukturalne pochodzą z czterech
 wymienionych artefaktów i ich sekcji weryfikacyjnych (`ast-grep` + `rg`, 12 twierdzeń w L4,
-tabela weryfikacji w L3). Nie weryfikowałem ich ponownie przy pisaniu raportu. Plan z L4 jest
-**zaplanowany i zrecenzowany, nie wdrożony** — żadna z pięciu faz nie została jeszcze wykonana.
+tabela weryfikacji w L3). Nie weryfikowałem ich ponownie przy pisaniu raportu.
+
+Plan z L4 jest **zaplanowany, zrecenzowany i wdrożony** — wszystkie pięć faz wykonane (PR #9),
+30 z 31 kroków weryfikacji odhaczonych. Jedyny krok otwarty to ten, który **pomiar obalił**:
+zostaje przekreślony i opisany zamiast skasowany, bo obalone założenie jest wynikiem, nie
+śmieciem do sprzątnięcia. Pozycje #2 (predykat RLS) i #3 (więzy `check`) z rankingu pozostają
+niewdrożone i mają osobne plany.
