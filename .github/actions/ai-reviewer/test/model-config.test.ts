@@ -11,6 +11,30 @@ function plik(nazwa: string): string {
   return readFileSync(`${katalog}${nazwa}`, "utf8");
 }
 
+/** Wiersze `klucz: wartosc` z konfiguracji ewaluacji, po przycieciu wciecia.
+ *  Parsowanie po liniach, a nie regexem w szablonie — identyfikatory modeli niosa
+ *  kropki, ukosniki i myslniki, a budowanie z nich wyrazenia regularnego juz raz
+ *  rozpadlo sie na warstwach escapowania. */
+function wartosciKlucza(klucz: string): string[] {
+  return plik("promptfooconfig.yaml")
+    .split("\n")
+    .map((wiersz) => wiersz.trim())
+    .filter((wiersz) => wiersz.startsWith(`${klucz}:`))
+    .map((wiersz) => wiersz.slice(klucz.length + 1).trim());
+}
+
+/** Modele przechodzace przez wlasny provider — te sa MIERZONE. */
+function modeleMierzone(): string[] {
+  return wartosciKlucza("model");
+}
+
+/** Modele wolane przez wbudowany provider promptfoo — dzis wylacznie sedzia rubryki. */
+function modeleSedziow(): string[] {
+  return wartosciKlucza("provider")
+    .filter((wartosc) => wartosc.startsWith("openrouter:"))
+    .map((wartosc) => wartosc.slice("openrouter:".length));
+}
+
 test("domyślny model w action.yml zgadza się z DEFAULT_MODEL", () => {
   // Dwa miejsca, jedna wartość: composite action ustawia `REVIEW_MODEL`, a agent
   // używa DEFAULT_MODEL, gdy zmiennej nie ma. Rozjazd dawałby inny model w CI
@@ -27,21 +51,33 @@ test("domyślny model w action.yml zgadza się z DEFAULT_MODEL", () => {
 test("konfiguracja ewaluacji używa wyłącznie modeli :free", () => {
   // Wybór użytkownika z 2026-12-22. Dopisanie płatnego modelu do porównania jest
   // decyzją, nie przypadkiem — ten test wymusza, żeby była świadoma.
-  const config = plik("promptfooconfig.yaml");
-  const modele = [...config.matchAll(/^\s*(?:-\s*id:|provider:)\s*openrouter:(\S+)/gm)].map(
-    (m) => m[1],
-  );
+  //
+  // Dwa kształty naraz, bo od 2026-12-28 mierzone modele jadą przez własny provider
+  // (`config.model: <id>`), a sędzia `llm-rubric` nadal przez wbudowany provider
+  // promptfoo (`provider: openrouter:<id>`). Oba muszą być darmowe.
+  const modele = [...modeleMierzone(), ...modeleSedziow()];
 
   assert.ok(modele.length >= 4, `spodziewane 3 modele + sędzia, znaleziono ${modele.length}`);
   for (const model of modele) {
-    assert.ok(model?.endsWith(":free"), `${String(model)} nie jest wariantem :free`);
+    assert.ok(model.endsWith(":free"), `${model} nie jest wariantem :free`);
   }
 });
 
 test("produkcyjny model recenzenta jest wśród ocenianych w ewaluacji", () => {
   // Ewaluacja, która nie mierzy modelu używanego na produkcji, mierzy cudzy problem.
   assert.ok(
-    plik("promptfooconfig.yaml").includes(`openrouter:${DEFAULT_MODEL}`),
+    modeleMierzone().includes(DEFAULT_MODEL),
     `promptfooconfig.yaml nie ocenia produkcyjnego modelu ${DEFAULT_MODEL}`,
   );
+});
+
+test("sędzia llm-rubric nie jest żadnym z ocenianych modeli", () => {
+  // Inaczej jeden wiersz tabeli oceniałby sam siebie. Wyszło to przy przejściu
+  // ewaluacji na ścieżkę produkcyjną: `intellect-4` był sędzią, a stał się jednym
+  // z mierzonych, bo należy do produkcyjnego łańcucha.
+  const mierzone = modeleMierzone();
+
+  for (const sedzia of modeleSedziow()) {
+    assert.ok(!mierzone.includes(sedzia), `sędzia ${sedzia} jest jednocześnie modelem ocenianym`);
+  }
 });
