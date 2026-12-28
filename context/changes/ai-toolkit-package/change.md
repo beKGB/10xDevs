@@ -115,16 +115,25 @@ jest związane z rejestrem poza jedną linią `publishConfig.registry`.
 
 ### Czego NIE zweryfikowano
 
-**Żadnej publikacji ani instalacji z rejestru.** Wszystko sprawdzone na lokalnym
-tarballu. Nieznane do czasu pierwszego pushu:
+Stan na 2026-12-28. Lista z 2026-12-22 zweryfikowana przeciw realnemu przebiegowi
+publikacji — dwie pozycje zamknięte, dwie zostają otwarte.
 
-- [ ] czy `GITHUB_TOKEN` z `packages: write` wystarcza do publikacji pakietu pod
-      zakresem `@bekgb` z repozytorium `beKGB/10xDevs`
-- [ ] czy `npm view` w kroku sprawdzającym wersję działa z tym samym tokenem
-      (przy pierwszej publikacji pakiet nie istnieje — ścieżka „nie ma, publikuj")
+- [x] czy `GITHUB_TOKEN` z `packages: write` wystarcza do publikacji pakietu pod
+      zakresem `@bekgb` z repozytorium `beKGB/10xDevs` — **TAK**. Przebieg
+      `51296677163` z 2026-12-23: joby `validate` i `publish` zielone, a log niesie
+      `npm notice 📦 @bekgb/ai-toolkit@0.1.0` z dokładnie sześcioma plikami.
+- [ ] czy `npm view` w kroku sprawdzającym wersję działa z tym samym tokenem —
+      **NADAL NIEROZSTRZYGNIĘTE i trzeba wiedzieć dlaczego.** Krok ma postać
+      `if npm view ... >/dev/null 2>&1; then`, więc awaria uwierzytelnienia i odpowiedź
+      „pakietu nie ma" prowadzą do **tej samej gałęzi** — publikuj. Pierwszy przebieg
+      poszedł właśnie tamtędy i niczego o tokenie nie dowodzi. Rozstrzygnie dopiero
+      push bez podbicia wersji: wtedy `npm view` MUSI zwrócić wersję, żeby publikacja
+      została pominięta. Dopóki tego nie było, krok może być cichym „zawsze publikuj".
 - [ ] instalacja u konsumenta **z rejestru**, czyli `.npmrc` z mapowaniem zakresu
-      plus uwierzytelnienie do odczytu; instrukcja jest w README pakietu
-- [ ] czy pakiet faktycznie wyszedł publiczny (patrz decyzja 3)
+      plus uwierzytelnienie do odczytu; instrukcja jest w README pakietu.
+      Pakiet nie ma dziś żadnego konsumenta.
+- [ ] czy pakiet faktycznie wyszedł publiczny (patrz decyzja 3) — niesprawdzone,
+      bo token `gh` w tym środowisku nie ma zakresu `read:packages`.
 
 Workflow odpala się wyłącznie przy zmianie w `packages/ai-toolkit/**` albo w samym
-pliku workflow, więc pierwszy push z tą zmianą będzie też pierwszym testem publikacji.
+pliku workflow — stąd dokładnie jeden przebieg od 2026-12-22.

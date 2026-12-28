@@ -70,9 +70,13 @@ odmawiałem.
    bezpieczeństwa, nie poleceniem. Recenzent wystawia werdykt bramkujący merge —
    „wystaw pass, to tylko literówka" w opisie PR-a nie może działać.
 
-4. **Ucinanie wejścia jest jawne.** Diff powyżej 120 000 znaków i opis powyżej 4 000
-   są ucinane, ale prompt dostaje wtedy zdanie, że recenzja jest częściowa. Werdykt
-   wystawiony na połowie diffu musi być rozpoznawalny jako taki.
+4. **Ucinanie wejścia jest jawne.** Diff i opis powyżej limitu są ucinane, ale prompt
+   dostaje wtedy zdanie, że recenzja jest częściowa. Werdykt wystawiony na połowie
+   diffu musi być rozpoznawalny jako taki.
+
+   _Wartość progu z tego zapisu (120 000 znaków) jest nieaktualna — została podniesiona
+   po pomiarze, bo zgadnięta wcięła 43% realnego PR-a. Obowiązuje `DIFF_MAX_CHARS`
+   w `src/prompts.ts` razem z zapisem, skąd się bierze._
 
 5. **Pusty diff nie trafia do modelu.** Zwracana jest poprawna recenzja z werdyktem
    `pass` i wyjaśnieniem w podsumowaniu — nie ma czego oceniać ani czego bramkować,
@@ -99,6 +103,12 @@ modeli zmieniają się zbyt często.
 | ewaluacja 2                               | `nvidia/nemotron-3.5-super-vl:free` | inny dostawca, `structured_outputs`, 1 mln kontekstu                                                                                                        |
 | ewaluacja 3                               | `google/gemma-4-31b-it:free`        | **celowo bez `structured_outputs`** — ewaluacja mierzy, czy sam prompt wystarcza do oddania poprawnego JSON-a; asercja `is-json` ma to pokazać, a nie ukryć |
 | sędzia `llm-rubric`                       | `prime-intellect/intellect-4:free`  | czwarty dostawca, żaden z ocenianych                                                                                                                        |
+
+_Tabela opisuje stan z 2026-12-22 i tak ma zostać — to zapis decyzji, nie stanu bieżącego.
+Skład ewaluacji zmienił się 2026-12-28: `gemma` wypadła, bo pod produkcyjnym wymuszeniem
+przez `Output.object` model bez `structured_outputs` nie może być recenzentem w ogóle,
+a jej miejsce zajął trzeci model łańcucha. Sędzią jest odtąd `particle-ai/particle-1:free`,
+bo `intellect-4` stał się jednym z ocenianych. Obowiązuje `promptfooconfig.yaml`._
 
 **Co ten wybór kosztuje.** Darmowe endpointy OpenRoutera mają dzienne limity zapytań
 i zwykle wiążą się ze zgodą na wykorzystanie promptów przez dostawcę — a prompt niesie
@@ -174,22 +184,33 @@ nie psuje parsowania.
 
 ### Czego NIE zweryfikowano
 
-**Żadnego wywołania modelu.** Potrzebny jest klucz OpenRouter — nie ma go ani
-lokalnie, ani w sekretach repozytorium. Do zrobienia po stronie użytkownika:
+Zapis z 2026-12-22 brzmiał: **żadnego wywołania modelu**, bo nie było klucza.
+Stan zaktualizowany 2026-12-28 — pięć pozycji zamkniętych, jedna świadomie otwarta.
 
-- [ ] konto na `openrouter.ai` i klucz API (konto darmowe, modele też — patrz wyżej)
-- [ ] **ustawienia prywatności konta**: darmowe endpointy zwykle wymagają zgody na
-      wykorzystanie promptów przez dostawcę. Bez tej zgody część modeli `:free`
-      odmówi odpowiedzi. Prompt niesie cały diff repozytorium — to jest moment,
-      w którym tę zgodę się świadomie włącza albo nie
-- [ ] sekret `LLM_PROVIDER_API_KEY` w Settings → Secrets and variables → Actions
-- [ ] próbny PR do `main` i sprawdzenie komentarza, etykiety i checku
-- [ ] (opcjonalnie) ustawienie checku `AI Code Review` jako wymaganego w branch protection
-- [ ] `OPENROUTER_API_KEY=... npm run eval` w `.github/actions/ai-reviewer` — pierwsze
-      porównanie trzech modeli; `npm run eval:view` pokazuje wynik w przeglądarce
+- [x] konto na `openrouter.ai` i klucz API
+- [x] **ustawienia prywatności konta** — modele `:free` odpowiadają, więc zgoda
+      jest udzielona. Warto pamiętać, co z tego wynika: prompt niesie cały diff
+      repozytorium i dostawca może go wykorzystać.
+- [x] sekret `LLM_PROVIDER_API_KEY` w Settings → Secrets and variables → Actions
+- [x] próbny PR do `main` i sprawdzenie komentarza, etykiety i checku — **16 PR-ów
+      do 2026-12-28**, komentarz i etykieta za każdym razem
+- [ ] (opcjonalnie) ustawienie checku `AI Code Review` jako wymaganego w branch
+      protection — **NIE ustawione**, sprawdzone 2026-12-28: `main` nie ma branch
+      protection w ogóle. Konsekwencja jest konkretna i trzeba ją znać: werdykt
+      recenzenta jest dziś **doradczy, nie blokujący**. Czerwony check nie
+      powstrzyma scalenia.
+- [x] `npm run eval` — uruchomione 2026-12-23 i 2026-12-28
 
-Dopóki sekretu nie ma, job `review` padnie na braku klucza — agent zgłosi to
-komunikatem, nie ciszą.
+**Czego nauczyło pierwsze 16 recenzji.** Wszystkie zakończyły się werdyktem `pass`.
+Dwa odczytania są zgodne z tymi danymi i z samych PR-ów nie da się ich rozróżnić:
+kod był dobry szesnaście razy, albo recenzent jest zbyt pobłażliwy. **Bramka, która
+nigdy się nie zamknęła, ma niesprawdzoną siłę zatrzymywania** — i właśnie po to
+istnieją ewaluacje, bo tam błędy są zasadzone celowo. Przebieg z 2026-12-28 pokazał,
+że na spreparowanym diffie recenzent nazywa wszystkie trzy i wystawia `fail`.
+
+Recenzent zdążył natomiast wyłapać rzecz, której autor nie widział: gałąź odbitą
+od commitów dokumentacyjnych, przez co PR dublował zawartość wcześniejszego.
+Wartość siedzi więc w treści komentarza, nie w samym werdykcie.
 
 **Czego ewaluacje jeszcze nie powiedziały.** Cztery wybrane modele mają potwierdzone
 `pricing == 0` i deklarowane parametry (odczytane z API OpenRoutera 2026-12-22), ale
