@@ -430,12 +430,12 @@ Brak. Plan nie zmienia schematu bazy — wyłącznie go odczytuje. Wycofanie dow
 - [x] 1.1 `npx astro check` — 0 błędów — 6b56411
 - [x] 1.2 `npm run lint` — czysto; plik typów nie jest lintowany — 6b56411
 - [x] 1.3 `npm run build` — przechodzi — 6b56411
-- [ ] 1.4 Krok bramki w CI przechodzi: regeneracja nie wykazuje różnicy — **BLOKADA**: wymaga sekretów `SUPABASE_ACCESS_TOKEN` i `SUPABASE_TEST_PROJECT_REF` w repozytorium. Lokalnie zweryfikowano warunek konieczny: generowanie jest deterministyczne (dwa przebiegi, identyczna suma SHA-256)
+- [x] 1.4 Krok bramki w CI przechodzi: regeneracja nie wykazuje różnicy — zielony przebieg https://github.com/beKGB/10xDevs/actions/runs/52295687105. Dowodzi przy okazji **symetrii Windows ↔ Linux**: ten sam plik powstaje lokalnie i na runnerze, co było największym ryzykiem tego projektu
 
 #### Manual
 
-- [ ] 1.5 ~~Celowa edycja pliku typów czerwieni `smoke`, a przebieg wystawia artefakt~~ — **NIEAKTUALNE**: opis pochodzi z porzuconego wariantu planu (generowanie w CI z lokalnego stosu i pobieranie artefaktu). Właściwy odpowiednik: celowa edycja czerwieni krok `Verify generated DB types` w jobie `ci`. Do wykonania po dodaniu sekretów
-- [ ] 1.6 ~~Pobrany artefakt po zacommitowaniu zieleni bramkę bez dodatkowych zmian~~ — **NIEAKTUALNE** z tego samego powodu; artefaktu nie ma. Odpowiednik: `npm run db:types` plus commit zieleni bramkę
+- [x] 1.5 Celowa edycja pliku typów czerwieni bramkę — *(przeformułowane: pierwotny opis zakładał porzucony wariant z artefaktem z joba `smoke`; artefaktu nie ma)*. Wstawiona linia komentarza, przy której `astro check` NADAL przechodził — więc winowajcą mogła być wyłącznie bramka. Czerwony przebieg https://github.com/beKGB/10xDevs/actions/runs/52292269422, padł krok `Verify generated DB types`, a log wypisał dokładnie wstrzykniętą linię
+- [x] 1.6 `npm run db:types` zieleni bramkę bez dodatkowych zmian — *(przeformułowane jak wyżej)*. Po cofnięciu zepsucia regeneracja dała plik identyczny z zacommitowanym (`git diff --exit-code` czysty), a CI wróciło na zielone: https://github.com/beKGB/10xDevs/actions/runs/52295687105
 
 ### Phase 2: Test wartowniczy kształtu wiersza
 
