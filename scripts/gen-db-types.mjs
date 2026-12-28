@@ -21,6 +21,7 @@
 // kolejności plików. Ta sama zasada co przy E2E_ALLOWED_PROJECT_REF.
 
 import { execFileSync } from "node:child_process";
+import { createRequire } from "node:module";
 import { existsSync, readFileSync, mkdirSync, writeFileSync } from "node:fs";
 import path from "node:path";
 
@@ -81,15 +82,21 @@ function bezTokenu(text) {
     .join("[TOKEN]");
 }
 
+// CLI uruchamiamy przez `node <sciezka-do-bin>`, a nie przez `npx ... shell: true`.
+// Trzy powody: wariant z powloka wywoluje DEP0190 (argumenty sa sklejane, nie
+// escape'owane), zalezy od PATH i pozwolilby `npx` siegnac do sieci po pakiet.
+// Tak wskazujemy dokladnie te kopie, ktora przypina lockfile.
+const wymagaj = createRequire(import.meta.url);
+const binSupabase = path.join(path.dirname(wymagaj.resolve("supabase/package.json")), "dist", "supabase.js");
+
 let wynik;
 try {
   wynik = execFileSync(
-    "npx",
-    ["--no-install", "supabase", "gen", "types", "typescript", "--project-id", ref, "--schema", "public"],
+    process.execPath,
+    [binSupabase, "gen", "types", "typescript", "--project-id", ref, "--schema", "public"],
     {
       cwd: repoRoot,
       encoding: "utf8",
-      shell: true,
       maxBuffer: 32 * 1024 * 1024,
       env: { ...process.env, SUPABASE_ACCESS_TOKEN: token },
       stdio: ["ignore", "pipe", "pipe"],
