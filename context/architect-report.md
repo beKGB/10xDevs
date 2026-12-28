@@ -177,7 +177,7 @@ i gdy darmowe modele zaczęły zawodzić, odpowiedzią był łańcuch zapasowych
 a nie płatny klucz. Dodatkowy argument: w pracy mamy własne modele wewnętrzne, których można
 używać do takich zadań, więc wiązanie projektu płatnym API nie miało sensu.
 
-**Nie przyjmowałem diagnoz agenta na wiarę.** Trzy momenty, w których to ja skorygowałem
+**Nie przyjmowałem diagnoz agenta na wiarę.** Cztery momenty, w których to ja skorygowałem
 kierunek:
 
 - Agent ostrzegał alarmująco, że test retencji skasuje inne dane. Odpisałem, że przecież
