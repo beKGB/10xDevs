@@ -10,10 +10,10 @@ Deleguj ograniczoną, zaplanowaną zmianę i wróć, aby ją przejrzeć. Kontrol
 
 ### Router zadań — od czego zacząć
 
-| Umiejętność | Użyj jej, gdy |
-| --- | --- |
+| Umiejętność                       | Użyj jej, gdy                                                                                                                                                                                              |
+| --------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `/10x-goal-implement <change-id>` | Zatwierdzony `context/changes/<id>/plan.md` powinien zostać wykonany bez nadzoru. Połącz go z `/goal <condition>`; zapisuje commit po każdej zielonej fazie i kończy się oczekującymi ręcznymi kontrolami. |
-| `/10x-implement` | Chcesz samodzielnie kierować każdą fazą. |
+| `/10x-implement`                  | Chcesz samodzielnie kierować każdą fazą.                                                                                                                                                                   |
 
 ### Twarde zasady
 
@@ -48,6 +48,7 @@ This section describes the scaffolded application in this repository (Astro + Re
 - `npm run test` — Vitest unit tests (single run)
 - `npm run test:watch` — Vitest in watch mode
 - `npm run smoke` — dependency-free auth-flow smoke test (`scripts/smoke.mjs`) against a running server, `BASE_URL` env (default `http://localhost:4321`). Run after dependency upgrades; CI runs it against the production preview with a local Supabase.
+  **Two modes, chosen automatically from the host, not by a flag.** A local host runs all eight steps. A remote host runs only the steps that write nothing — the only remote target this project has is production, and the script does not clean up after itself, so a forgotten flag would leave a real row in production `auth.users` forever (owner's decision, 2026-12-28). The `deploy` job uses the remote mode to answer what the preview cannot: whether the _deployed_ app works, including Worker secrets and bindings.
 
 Pre-commit hooks: husky + lint-staged runs `eslint --fix` on `*.{ts,tsx,astro}` and `prettier --write` on `*.{json,css,md}`.
 
@@ -92,7 +93,7 @@ These two sit in `dependencies` even though no source file imports them. They ar
 
 `package.json` forces these three transitive packages above the versions `svgo@4.1.0` declares (`css-select: ^6`, `css-what: ^7`). Reason: as of 2026-12-23, `domutils <= 4.0.2` and `css-what <= 8.0.0` carry **high**-severity advisories, and `npm audit --audit-level=high` in CI blocks the deploy job on them. The chain is `@astrojs/cloudflare → astro → svgo → css-select → domutils`. No upstream fix exists — `astro@7.5.3` and `svgo@4.1.0` are the latest releases, and npm's own suggestion (`npm audit fix --force`) proposes **downgrading** to `astro@5.15.9`.
 
-**Know the limit of the verification.** The build, unit tests, lint and `astro check` all pass with the overrides — but this repository contains **zero `.svg` files and no SVG imports**, so `svgo` never actually runs. The overrides are safe because that code path is dead here, *not* because `svgo@4.1.0` was shown to work with `css-select@7`.
+**Know the limit of the verification.** The build, unit tests, lint and `astro check` all pass with the overrides — but this repository contains **zero `.svg` files and no SVG imports**, so `svgo` never actually runs. The overrides are safe because that code path is dead here, _not_ because `svgo@4.1.0` was shown to work with `css-select@7`.
 
 **If you add an SVG asset**, that changes: `svgo` will then run against a major version of `css-select` it does not declare support for. Check the build output and the rendered SVG, and drop the overrides if `svgo` has shipped a release that depends on `css-select@^7` by then.
 
@@ -120,7 +121,7 @@ It lives under `.github/actions/` because GitHub requires a local action to; mov
 - **Secret:** `LLM_PROVIDER_API_KEY` (OpenRouter). `.github/workflows/review.yml` reviews every PR to `main` and fails the check on a `fail` verdict.
 - **Every model is a `:free` variant** — deliberate (2026-12-22), so the reviewer costs nothing and is subject to OpenRouter's daily request limits instead. `DEFAULT_MODEL` in `src/agent.ts` and the `model` input default in `action.yml` must stay equal; `test/model-config.test.ts` enforces that. Never write an OpenRouter model id from memory — fetch `https://openrouter.ai/api/v1/models` and check `pricing` and `supported_parameters`.
 - **The reviewer falls back down a chain of free models instead of paying for stability.** `MODELE_RECENZENTA` in `src/agent.ts` lists them in order; a provider-side failure (rate limit, 5xx, timeout, or a response that is not parseable JSON) drops to the next one, and so does a review with no substance — a `pass` whose entire summary was `...` once turned the check green with nothing behind it (`czyPodsumowaniePuste` in `src/report.ts`). An auth failure does not: the next model fails identically, three times slower. Free endpoints are throttled upstream without warning — that is the accepted cost of the 2026-12-22 "the reviewer must be free" decision, and the chain is what makes it survivable. Every entry must end in `:free` (`test/agent-fallback.test.ts` enforces it) and must declare `structured_outputs`, which `Output.object` requires. A review written by a fallback model is labelled as such in the PR comment; do not compare its scores with earlier ones.
-- **`DIFF_MAX_CHARS` is derived from a measurement, not a guess.** The binding constraint is the *smallest* model in `promptfooconfig.yaml` (they all get the same prompt), not the production one. Re-derive it from `https://openrouter.ai/api/v1/models` whenever the model set changes, and never lower it to a round number that feels safe — the previous guessed value silently cut 43% of a real PR. A review that saw only part of the diff must say so from the measurement (`src/report.ts`), never by asking the model to mention it.
+- **`DIFF_MAX_CHARS` is derived from a measurement, not a guess.** The binding constraint is the _smallest_ model in `promptfooconfig.yaml` (they all get the same prompt), not the production one. Re-derive it from `https://openrouter.ai/api/v1/models` whenever the model set changes, and never lower it to a round number that feels safe — the previous guessed value silently cut 43% of a real PR. A review that saw only part of the diff must say so from the measurement (`src/report.ts`), never by asking the model to mention it.
 - **The promptfoo evals run only on demand, from `.github/workflows/eval-reviewer.yml` (`workflow_dispatch`).** One full run costs ~15 OpenRouter requests, and the free tier is a **shared daily pool** — 50 requests per UTC day below 10 purchased credits, 1000 above, plus a flat 20 per minute. The PR reviewer draws on that same pool, so wiring the evals to `pull_request` would starve the thing they measure. Run them deliberately, not on every push, and prefer early in the UTC day. A red run means a model failed to name a flaw the fixture planted on purpose — that is the measurement working, not the workflow breaking.
 - Working inside that package: `cd .github/actions/ai-reviewer` first — it has its own `npm test` (node:test + tsx, no network) and `npm run review` for a local run against a diff file.
 
