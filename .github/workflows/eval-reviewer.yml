@@ -44,6 +44,17 @@ permissions:
 jobs:
   eval:
     runs-on: ubuntu-latest
+    # Domyslny limit GitHuba to SZESC GODZIN. Pelny przebieg to okolo osmiu minut
+    # pracy, ale 2026-12-23 zajal 39 min 43 s: cztery z szesciu komorek dostawaly
+    # HTTP 429, a promptfoo ponawial z narastajacym odstepem i sam zszedl do
+    # wspolbieznosci 1. Przy mocniejszym dlawieniu ten sam mechanizm potrafi
+    # mielic godzinami, placac pelna cena za przebieg, ktory i tak nic nie zmierzy.
+    #
+    # 45 minut: z zapasem ponad najgorszy ZAKONCZONY przebieg (39:43), wiec nie
+    # utnie pracy, ktora jeszcze ma szanse sie udac, a odcina bieg w nieskonczonosc.
+    # Krok wysylajacy artefakt ma `if: always()`, ktore obejmuje takze anulowanie,
+    # wiec nawet uciety przebieg zostawia to, co zdazyl zmierzyc.
+    timeout-minutes: 45
     defaults:
       run:
         working-directory: .github/actions/ai-reviewer
