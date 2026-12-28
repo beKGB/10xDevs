@@ -182,3 +182,25 @@ jobs:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           command: deploy
+
+      # Jedyny krok w calym potoku, ktory dotyka ZYWEJ produkcji.
+      #
+      # Job `smoke` wyzej testuje podglad zbudowany lokalnie z tego samego commita.
+      # To dowodzi, ze BUILD dziala — nie, ze dziala WDROZENIE. Poza jego zasiegiem
+      # zostaje wszystko po stronie Cloudflare: sekrety na Workerze, bindingi,
+      # osiagalnosc produkcyjnego Supabase. `wrangler deploy` konczy sie sukcesem
+      # takze wtedy, gdy wdrozona aplikacja oddaje baner "baza nie jest skonfigurowana".
+      #
+      # Skrypt sam wykrywa, ze cel jest zdalny, i uruchamia WYLACZNIE kroki, ktore
+      # niczego nie zapisuja. Decyzja wlasciciela projektu z 2026-12-28: nie tworzymy
+      # danych testowych na bazie produkcyjnej. Pelna sciezke rejestracji pokrywa
+      # job `smoke` i testy e2e.
+      #
+      # Czerwony tutaj znaczy "wdrozylo sie i nie dziala" — wdrozenie juz nastapilo,
+      # wiec ten krok niczego nie blokuje, tylko nazywa stan.
+      - name: Smoke przeciw wdrozonej produkcji
+        env:
+          BASE_URL: https://parish-website.kris-devs.workers.dev
+        run: |
+          for i in $(seq 1 30); do curl -sf -o /dev/null "$BASE_URL/" && break; sleep 2; done
+          npm run smoke
