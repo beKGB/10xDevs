@@ -4,6 +4,7 @@ import { fileURLToPath } from "node:url";
 import { test } from "node:test";
 
 import { DEFAULT_MODEL } from "../src/agent";
+import { modeleMierzone, modeleSedziow } from "./config-ewaluacji";
 
 const katalog = fileURLToPath(new URL("..", import.meta.url));
 
@@ -27,21 +28,33 @@ test("domyślny model w action.yml zgadza się z DEFAULT_MODEL", () => {
 test("konfiguracja ewaluacji używa wyłącznie modeli :free", () => {
   // Wybór użytkownika z 2026-12-22. Dopisanie płatnego modelu do porównania jest
   // decyzją, nie przypadkiem — ten test wymusza, żeby była świadoma.
-  const config = plik("promptfooconfig.yaml");
-  const modele = [...config.matchAll(/^\s*(?:-\s*id:|provider:)\s*openrouter:(\S+)/gm)].map(
-    (m) => m[1],
-  );
+  //
+  // Dwa kształty naraz, bo od 2026-12-28 mierzone modele jadą przez własny provider
+  // (`config.model: <id>`), a sędzia `llm-rubric` nadal przez wbudowany provider
+  // promptfoo (`provider: openrouter:<id>`). Oba muszą być darmowe.
+  const modele = [...modeleMierzone(), ...modeleSedziow()];
 
   assert.ok(modele.length >= 4, `spodziewane 3 modele + sędzia, znaleziono ${modele.length}`);
   for (const model of modele) {
-    assert.ok(model?.endsWith(":free"), `${String(model)} nie jest wariantem :free`);
+    assert.ok(model.endsWith(":free"), `${model} nie jest wariantem :free`);
   }
 });
 
 test("produkcyjny model recenzenta jest wśród ocenianych w ewaluacji", () => {
   // Ewaluacja, która nie mierzy modelu używanego na produkcji, mierzy cudzy problem.
   assert.ok(
-    plik("promptfooconfig.yaml").includes(`openrouter:${DEFAULT_MODEL}`),
+    modeleMierzone().includes(DEFAULT_MODEL),
     `promptfooconfig.yaml nie ocenia produkcyjnego modelu ${DEFAULT_MODEL}`,
   );
+});
+
+test("sędzia llm-rubric nie jest żadnym z ocenianych modeli", () => {
+  // Inaczej jeden wiersz tabeli oceniałby sam siebie. Wyszło to przy przejściu
+  // ewaluacji na ścieżkę produkcyjną: `intellect-4` był sędzią, a stał się jednym
+  // z mierzonych, bo należy do produkcyjnego łańcucha.
+  const mierzone = modeleMierzone();
+
+  for (const sedzia of modeleSedziow()) {
+    assert.ok(!mierzone.includes(sedzia), `sędzia ${sedzia} jest jednocześnie modelem ocenianym`);
+  }
 });

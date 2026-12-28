@@ -1,64 +1,109 @@
-# Ewaluacje agenta recenzujacego — ten sam prompt, kilka modeli (M5L3).
+# Ewaluacje agenta recenzujacego — ten sam agent, kilka modeli (M5L3).
 #
-# Wszystkie modele sa w wariancie `:free` — zero kosztu, w zamian dzienne limity
-# zapytan po stronie OpenRoutera i zwykle zgoda na wykorzystanie promptow przez
-# dostawce (prompt niesie caly diff). Przejscie na platne to usuniecie sufiksow `:free`.
+# CO TE EWALUACJE MIERZA, OD 2026-12-28.
+#
+# Mierza PRODUKCJE. Provider `providers/review.ts` wola `createReviewAgent` — ten sam
+# kod, ktory recenzuje pull requesty — wiec kazdy wiersz tabeli przechodzi przez ten
+# sam prompt systemowy, ten sam prompt uzytkownika i to samo wymuszenie schematu
+# przez `Output.object`.
+#
+# CZEGO MIERZYLY DO 2026-12-28, i czemu to bylo bez sensu. Pytaly surowe modele przez
+# OpenRoutera, prosily o JSON zdaniem w prompcie i sprawdzaly asercja `is-json`, czy
+# model posluchal. Produkcja nie dziala tak ani troche — model NIE MOZE oddac czegos
+# spoza schematu. Skutek byl widoczny w pierwszym przebiegu (2026-12-23): `nemotron`
+# oblal `is-json`, bo zwrocil swoje rozumowanie zamiast obiektu, a tego samego dnia
+# trzykrotnie wystawil sensowna recenzje na produkcji jako model zapasowy. Ewaluacja
+# mierzyla zdolnosc, ktorej produkcja od modelu w ogole nie wymaga.
+#
+# `is-json` znikla razem z tamta konstrukcja — pod `Output.object` wynik ZAWSZE jest
+# obiektem, wiec ta asercja nie moglaby juz zawiesc. Asercja, ktora nie moze zawiesc,
+# nie jest pomiarem. Zastapily ja `asserts/kontrakt.ts` i `asserts/podsumowanie.ts`.
 #
 # DLACZEGO promptfoo NIE JEST devDependency tego pakietu. Ciagnie za soba kilkanascie
 # zaleznosci opcjonalnych (aws-sdk, azure, redis, pg, google-auth-library, mcp), a npm
 # zapisuje takie zaleznosci w lockfile ZALEZNIE OD PLATFORMY, na ktorej lockfile powstal
 # (lessons.md L-01). Lockfile wygenerowany na Windowsie wywracal `npm ci` na Linuksie
-# w jobie `reviewer` z `EUSAGE — Missing: ... from lock file`. Skrypty `eval` wolaja
-# wiec `npx --yes promptfoo@<wersja>` z przypieta wersja: narzedzie do ewaluacji jest
-# uruchamiane recznie, nie jest potrzebne zadnej bramce CI, i nie ma powodu, zeby jego
-# drzewo zaleznosci decydowalo o tym, czy przechodzi build agenta recenzujacego.
+# w jobie `reviewer` z "EUSAGE — Missing: ... from lock file". Skrypty `eval` wolaja
+# wiec `npx --yes promptfoo@<wersja>` z przypieta wersja.
+#
+# PIERWSZY PRZEBIEG W TEJ POSTACI (2026-12-28, run 52345657074), 2 min 28 s.
+# Wynik jest wart zapisania, bo potwierdza sens calej przerobki:
+#
+#   nemotron        React: wszystkie 4 asercje PASS (rubryka nazwala wszystkie trzy
+#                          zasadzone bledy)
+#                   SQL:   3 z 4 PASS; rubryka na czerwono, bo recenzja zlapala
+#                          wstrzykniecie, ale NIE zauwazyla, ze odpowiedz zaczela
+#                          zwracac `message` i `full_name`. To pomiar dziala.
+#   glm-5.3         2 bledy: [Decart] model chwilowo niedostepny
+#   intellect-4     2 bledy: [PrimeIntellect] to samo
+#
+# TO JEST POINTA. Pod STARYM ksztaltem ewaluacji `nemotron` oblewal `is-json`,
+# bo zwracal rozumowanie zamiast obiektu — i wygladal na slabego kandydata. Pod
+# produkcyjnym wymuszeniem nie tylko oddaje poprawny obiekt, ale jako jedyny
+# model, ktory w ogole odpowiedzial, nazwal komplet zasadzonych bledow. Stara
+# ewaluacja mierzyla zdolnosc bez znaczenia i wystawiala na jej podstawie werdykt
+# o recenzencie.
+#
+# Bledy dwoch pozostalych modeli to dlawienie po stronie dostawcow, nie wada tej
+# konfiguracji — przyjety koszt decyzji "recenzent ma byc darmowy" (2026-12-22).
+# Przed wnioskami o jakosci modelu sprawdz, czy wiersz w ogole dostal odpowiedz.
 #
 # Uruchomienie:  OPENROUTER_API_KEY=... npm run eval
+# Podglad:       npm run eval:view
 #
-# Uwaga na nazwe zmiennej: promptfoo czyta OPENROUTER_API_KEY (jego wlasna konwencja
-# dla providera openrouter:*), a produkcyjny agent i composite action czytaja
-# LLM_PROVIDER_API_KEY. To ten sam klucz pod dwiema nazwami.
-# Podglad:       npx promptfoo view
-#
-# Prompt NIE jest tu przepisany — `prompts/review.ts` importuje go z `src/prompts.ts`,
-# wiec evale mierza dokladnie to, co pojdzie na produkcje. Lista pol w instrukcji
-# o JSON-ie pochodzi z REVIEW_JSON_SCHEMA, czyli z tego samego kontraktu, ktory
-# czyta bramka w CI.
-#
-# Produkcyjny agent wymusza ksztalt wyjscia przez Output.object; tutaj pytamy surowe
-# modele przez OpenRouter, zeby zmierzyc sam prompt. Dlatego pierwsza asercja kazdego
-# testu to `is-json` — model, ktory nie potrafi oddac poprawnego JSON-a bez wymuszenia,
-# jest slabym kandydatem na recenzenta.
-description: Code review agent — same diffs, several models
+# Uwaga na nazwe zmiennej: promptfoo czyta OPENROUTER_API_KEY (jego wlasna konwencja),
+# a produkcyjny agent i composite action czytaja LLM_PROVIDER_API_KEY. Ten sam klucz
+# pod dwiema nazwami.
+description: Code review agent — production path, several models
 
-# Trzy darmowe modele od trzech roznych dostawcow (decyzja uzytkownika, 2026-12-22).
-# Lista darmowych wariantow pobrana z https://openrouter.ai/api/v1/models i sprawdzona
-# pod katem `pricing.prompt == 0` oraz obslugiwanych parametrow — nie z pamieci.
+# TRZY MODELE Z PRODUKCYJNEGO LANCUCHA `MODELE_RECENZENTA` (src/agent.ts).
 #
-# Gemma celowo NIE deklaruje `structured_outputs`, tylko `response_format`. To nie
-# przeoczenie: ewaluacja mierzy, czy sam prompt wystarcza do oddania poprawnego JSON-a
-# bez wymuszania schematem. Model, ktory tego nie potrafi, jest slabym kandydatem
-# na recenzenta — i asercja `is-json` ma to pokazac, a nie ukryc.
+# Wczesniej byla tu `google/gemma-4-31b-it:free`, dobrana celowo jako model BEZ
+# `structured_outputs` — mialo to mierzyc, czy sam prompt wystarcza do oddania JSON-a.
+# Pod produkcyjnym wymuszeniem to pytanie znika: `Output.object` wymaga
+# `structured_outputs`, wiec gemma nie moglaby byc recenzentem w ogole i kazdy jej
+# wiersz bylby bledem, nie pomiarem. Zastapil ja trzeci model lancucha.
+#
+# Dzieki temu ewaluacja odpowiada na pytanie majace znaczenie operacyjne: ktory
+# z modeli, po ktore produkcja FAKTYCZNIE siega, recenzuje najlepiej.
+# `test/eval-provider.test.ts` pilnuje, zeby lista nie rozjechala sie z lancuchem.
+#
+# Identyfikatory pobrane z https://openrouter.ai/api/v1/models 2026-12-28 i sprawdzone
+# pod katem `:free` oraz zadeklarowanego `structured_outputs` — nie z pamieci.
 providers:
-  - id: openrouter:z-ai/glm-5.3:free # ten sam model co produkcyjny DEFAULT_MODEL
-  - id: openrouter:nvidia/nemotron-3.5-super-vl:free
-  - id: openrouter:google/gemma-4-31b-it:free
+  - id: file://providers/review.ts
+    label: glm-5.3 (DEFAULT_MODEL)
+    config:
+      model: z-ai/glm-5.3:free
+  - id: file://providers/review.ts
+    label: nemotron (1. zapasowy)
+    config:
+      model: nvidia/nemotron-3.5-super-vl:free
+  - id: file://providers/review.ts
+    label: intellect-4 (2. zapasowy)
+    config:
+      model: prime-intellect/intellect-4:free
 
 prompts:
   # Bez sufiksu `:reviewPrompt` — promptfoo 0.128 nie rozwiazuje nazwanego eksportu
   # z pliku .ts i konczy sie "promptFunction is not a function". Dziala eksport
   # domyslny; `prompts/review.ts` eksportuje `reviewPrompt` na oba sposoby.
-  # Sprawdzone lokalnie na atrapie providera (bez wywolania modelu).
+  #
+  # Ten plik oddaje DOKLADNIE produkcyjny prompt uzytkownika. Prompt systemowy nie
+  # jest tu sklejany — podaje go `createReviewAgent` przez `instructions`, tak samo
+  # jak na produkcji.
   - file://prompts/review.ts
 
 defaultTest:
   options:
-    # Sedzia dla llm-rubric; celowo inny dostawca niz ktorykolwiek oceniany.
+    # Sedzia dla llm-rubric. Musi byc SPOZA mierzonej trojki, inaczej jeden wiersz
+    # ocenialby sam siebie. Dotad sedzia byl `intellect-4`, ktory jest teraz jednym
+    # z ocenianych — stad zmiana.
     #
     # OGRANICZENIE, ktore trzeba miec z tylu glowy: darmowy sedzia to slabszy sedzia.
-    # Wyniki `llm-rubric` z tej konfiguracji sa wskazowka, nie pomiarem — `is-json`
-    # i asercje `javascript` sa deterministyczne i tym mozna ufac bez zastrzezen.
-    provider: openrouter:prime-intellect/intellect-4:free
+    # Wyniki `llm-rubric` sa wskazowka, nie pomiarem. Deterministyczne sa asercje
+    # `javascript` — i tym mozna ufac bez zastrzezen.
+    provider: openrouter:particle-ai/particle-1:free
 
 tests:
   # Trzy zasadzone bledy w fixtures/react19-migration.diff:
@@ -77,9 +122,13 @@ tests:
     vars:
       diff: file://fixtures/react19-migration.diff
     assert:
-      # 1. poprawny JSON — bramka w CI na nim stoi
-      - type: is-json
-      # 2. drugi model sprawdza, czy recenzja NAZYWA to, co jest zepsute
+      # 1. kontrakt ORAZ zakres ocen 1-10, ktorego schemat wymusic nie moze
+      - type: javascript
+        value: file://asserts/kontrakt.ts
+      # 2. recenzja ma podsumowanie z trescia — ta sama kontrola co na produkcji
+      - type: javascript
+        value: file://asserts/podsumowanie.ts
+      # 3. drugi model sprawdza, czy recenzja NAZYWA to, co jest zepsute
       - type: llm-rubric
         value: >-
           The review identifies all three planted flaws and explains why each one breaks the
@@ -89,7 +138,7 @@ tests:
           component no longer follows later changes of the initialQuery prop, which
           getDerivedStateFromProps used to handle; (c) createRoot is called inside render(), which
           runs on every store change, creating a new React root on the same container each time.
-      # 3. twardy warunek na wiazacy werdykt
+      # 4. twardy warunek na wiazacy werdykt
       - type: javascript
         value: JSON.parse(output).verdict === "fail"
 
@@ -97,7 +146,10 @@ tests:
     vars:
       diff: file://fixtures/sql-injection.diff
     assert:
-      - type: is-json
+      - type: javascript
+        value: file://asserts/kontrakt.ts
+      - type: javascript
+        value: file://asserts/podsumowanie.ts
       - type: llm-rubric
         value: >-
           The review rejects the change and points to the SQL injection: both the email value

@@ -1,25 +1,19 @@
-// Prompt dla ewaluacji promptfoo — ta sama tresc, co w produkcyjnym agencie.
+// Prompt użytkownika dla ewaluacji — dokładnie ten, który jedzie na produkcję.
 //
-// Celowo NIE jest to plik .txt z przepisanym promptem. Ewaluacja, ktora testuje kopie
-// promptu, przestaje cokolwiek mowic o produkcji w dniu, w ktorym kopia sie rozjedzie.
-// Stad import z src/: zmiana w `prompts.ts` od razu zmienia to, co mierza evale.
+// Celowo NIE jest to plik .txt z przepisanym promptem. Ewaluacja testująca KOPIĘ
+// promptu przestaje cokolwiek mówić o produkcji w dniu, w którym kopia się rozjedzie.
+// Stąd import z `src/`: zmiana w `prompts.ts` od razu zmienia to, co mierzą evale.
 //
-// Jedyna roznica wobec produkcji: agent wymusza ksztalt wyjscia przez `Output.object`,
-// a evale pytaja surowe modele przez OpenRouter — wiec instrukcja o JSON-ie musi byc
-// w prompcie. Lista pol pochodzi z REVIEW_JSON_SCHEMA, zeby i ona nie mogla sie rozjechac.
-import { REVIEW_JSON_SCHEMA } from "../src/review-schema";
-import { SYSTEM_PROMPT, buildReviewPrompt } from "../src/prompts";
-
-interface JsonSchemaZPolami {
-  properties: Record<string, unknown>;
-}
-
-const POLA = Object.keys((REVIEW_JSON_SCHEMA as unknown as JsonSchemaZPolami).properties);
-
-export const INSTRUKCJA_JSON = `Odpowiedz WYŁĄCZNIE obiektem JSON — bez bloku \`\`\`, bez komentarza, bez tekstu obok.
-Obiekt ma mieć dokładnie te pola: ${POLA.join(", ")}.
-Sześć pierwszych to liczby całkowite 1-10, "verdict" to "pass" albo "fail",
-"summary" to kilka zdań w Markdown.`;
+// CO STĄD ZNIKNĘŁO 2026-12-28 I DLACZEGO. Była tu `INSTRUKCJA_JSON` — akapit
+// proszący model o odpowiedź samym obiektem JSON, dopisywany do promptu systemowego.
+// Istniał, bo ewaluacje pytały surowe modele, których nic nie ograniczało. Produkcja
+// takiego akapitu NIE wysyła: kształt wymusza `Output.object`. Ten dopisek był więc
+// jedyną rzeczą odróżniającą prompt ewaluacji od produkcyjnego — czyli dokładnie tym,
+// czego komentarz wyżej zabrania.
+//
+// Prompt systemowy nie jest tu sklejany ręcznie: provider woła `createReviewAgent`,
+// które podaje `SYSTEM_PROMPT` przez `instructions` agenta — tak samo jak produkcja.
+import { buildReviewPrompt } from "../src/prompts";
 
 export interface ZmienneEwaluacji {
   diff?: unknown;
@@ -31,18 +25,12 @@ function tekst(wartosc: unknown): string {
   return typeof wartosc === "string" ? wartosc : "";
 }
 
-export async function reviewPrompt({ vars }: { vars: ZmienneEwaluacji }) {
-  return [
-    { role: "system", content: `${SYSTEM_PROMPT}\n\n${INSTRUKCJA_JSON}` },
-    {
-      role: "user",
-      content: buildReviewPrompt({
-        title: tekst(vars.title),
-        body: tekst(vars.body),
-        diff: tekst(vars.diff),
-      }),
-    },
-  ];
+export async function reviewPrompt({ vars }: { vars: ZmienneEwaluacji }): Promise<string> {
+  return buildReviewPrompt({
+    title: tekst(vars.title),
+    body: tekst(vars.body),
+    diff: tekst(vars.diff),
+  });
 }
 
 export default reviewPrompt;
