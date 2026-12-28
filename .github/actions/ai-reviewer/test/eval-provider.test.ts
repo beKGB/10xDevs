@@ -3,6 +3,7 @@ import { test } from "node:test";
 
 import ProdukcyjnyRecenzent from "../providers/review";
 import { MODELE_RECENZENTA } from "../src/agent";
+import { modeleMierzone } from "./config-ewaluacji";
 
 test("provider bez `config.model` wywraca sie od razu", () => {
   // Bez tego kazdy wiersz tabeli cicho uzylby DEFAULT_MODEL i porownanie modeli
@@ -34,13 +35,28 @@ test("brak klucza API jest bledem wiersza, a nie wyjatkiem", async () => {
   }
 });
 
-test("ewaluacje mierza modele, ktore produkcja faktycznie moze uzyc", async () => {
+test("ewaluacje mierza modele, ktore produkcja faktycznie moze uzyc", () => {
   // Bramka przeciw cichemu rozjazdowi: gdyby ktos dopisal model do lancucha
   // produkcyjnego i zapomnial o ewaluacjach, ten test to pokaze.
-  const { readFileSync } = await import("node:fs");
-  const config = readFileSync(new URL("../promptfooconfig.yaml", import.meta.url), "utf8");
+  //
+  // Czyta WARTOSCI kluczy, nie cala tresc pliku. Pierwsza wersja robila
+  // `config.includes(model)` i byla slepa: po usunieciu `nemotron` z mierzonych
+  // modeli, ale zostawieniu go w komentarzu, test dalej przechodzil (zmierzone
+  // celowym zepsuciem 2026-12-28).
+  const mierzone = modeleMierzone();
 
   for (const model of MODELE_RECENZENTA) {
-    assert.ok(config.includes(model), `model ${model} z lancucha produkcyjnego nie jest mierzony w ewaluacjach`);
+    assert.ok(mierzone.includes(model), `model ${model} z lancucha produkcyjnego nie jest mierzony w ewaluacjach`);
+  }
+});
+
+test("ewaluacje nie mierza modeli SPOZA lancucha produkcyjnego", () => {
+  // Druga strona tej samej bramki. Bez niej mozna by podmienic model na dowolny
+  // inny, dolozyc brakujacy obok i tabela mierzylaby cos, po co produkcja nie siega.
+  for (const model of modeleMierzone()) {
+    assert.ok(
+      (MODELE_RECENZENTA as readonly string[]).includes(model),
+      `ewaluacje mierza ${model}, ktorego nie ma w lancuchu produkcyjnym`,
+    );
   }
 });

@@ -4,35 +4,12 @@ import { fileURLToPath } from "node:url";
 import { test } from "node:test";
 
 import { DEFAULT_MODEL } from "../src/agent";
+import { modeleMierzone, modeleSedziow } from "./config-ewaluacji";
 
 const katalog = fileURLToPath(new URL("..", import.meta.url));
 
 function plik(nazwa: string): string {
   return readFileSync(`${katalog}${nazwa}`, "utf8");
-}
-
-/** Wiersze `klucz: wartosc` z konfiguracji ewaluacji, po przycieciu wciecia.
- *  Parsowanie po liniach, a nie regexem w szablonie — identyfikatory modeli niosa
- *  kropki, ukosniki i myslniki, a budowanie z nich wyrazenia regularnego juz raz
- *  rozpadlo sie na warstwach escapowania. */
-function wartosciKlucza(klucz: string): string[] {
-  return plik("promptfooconfig.yaml")
-    .split("\n")
-    .map((wiersz) => wiersz.trim())
-    .filter((wiersz) => wiersz.startsWith(`${klucz}:`))
-    .map((wiersz) => wiersz.slice(klucz.length + 1).trim());
-}
-
-/** Modele przechodzace przez wlasny provider — te sa MIERZONE. */
-function modeleMierzone(): string[] {
-  return wartosciKlucza("model");
-}
-
-/** Modele wolane przez wbudowany provider promptfoo — dzis wylacznie sedzia rubryki. */
-function modeleSedziow(): string[] {
-  return wartosciKlucza("provider")
-    .filter((wartosc) => wartosc.startsWith("openrouter:"))
-    .map((wartosc) => wartosc.slice("openrouter:".length));
 }
 
 test("domyślny model w action.yml zgadza się z DEFAULT_MODEL", () => {
