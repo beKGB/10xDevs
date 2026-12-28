@@ -15,6 +15,10 @@ Moduł 5, lekcja 4 — ścieżka **GitHub Packages** (Model 1 z lekcji). Wymagan
 `.claude/prompts/m5l4-shared-spec-skill.md`,
 `.claude/prompts/m5l4-shared-conventions.md`.
 
+`plan.md` **dopisany 2026-12-28** — odtworzony z tych czterech specyfikacji, nie z kodu,
+żeby `/10x-impl-review` miało z czym porównywać. Jego nagłówek mówi wprost, że powstał
+po implementacji.
+
 Ścieżka AWS CodeArtifact + Terraform (`m5l4-codeartifact-spec-*`) **pominięta**:
 wymaga konta AWS i płatnych zasobów, a lekcja wskazuje GitHub Packages jako wariant
 domyślny. Decyzja do odwrócenia, gdyby pojawił się powód — nic w tym pakiecie nie
@@ -22,14 +26,14 @@ jest związane z rejestrem poza jedną linią `publishConfig.registry`.
 
 ### Co powstało
 
-| Element | Ścieżka |
-|---|---|
-| pakiet | `packages/ai-toolkit/` (`@bekgb/ai-toolkit@0.1.0`) |
-| skill przeglądu kodu | `packages/ai-toolkit/skills/code-review/SKILL.md` |
-| reguły wstrzykiwane do `CLAUDE.md` konsumenta | `packages/ai-toolkit/rules/CLAUDE.md` |
-| instalator / deinstalator | `packages/ai-toolkit/{install,uninstall}.js` |
-| testy (8, bez zależności i bez sieci) | `packages/ai-toolkit/test/install.test.js` |
-| workflow walidujący i publikujący | `.github/workflows/publish-ai-toolkit.yml` |
+| Element                                       | Ścieżka                                            |
+| --------------------------------------------- | -------------------------------------------------- |
+| pakiet                                        | `packages/ai-toolkit/` (`@bekgb/ai-toolkit@0.1.0`) |
+| skill przeglądu kodu                          | `packages/ai-toolkit/skills/code-review/SKILL.md`  |
+| reguły wstrzykiwane do `CLAUDE.md` konsumenta | `packages/ai-toolkit/rules/CLAUDE.md`              |
+| instalator / deinstalator                     | `packages/ai-toolkit/{install,uninstall}.js`       |
+| testy (8, bez zależności i bez sieci)         | `packages/ai-toolkit/test/install.test.js`         |
+| workflow walidujący i publikujący             | `.github/workflows/publish-ai-toolkit.yml`         |
 
 ### Decyzje, których wymagania nie rozstrzygały
 
@@ -111,16 +115,25 @@ jest związane z rejestrem poza jedną linią `publishConfig.registry`.
 
 ### Czego NIE zweryfikowano
 
-**Żadnej publikacji ani instalacji z rejestru.** Wszystko sprawdzone na lokalnym
-tarballu. Nieznane do czasu pierwszego pushu:
+Stan na 2026-12-28. Lista z 2026-12-22 zweryfikowana przeciw realnemu przebiegowi
+publikacji — dwie pozycje zamknięte, dwie zostają otwarte.
 
-- [ ] czy `GITHUB_TOKEN` z `packages: write` wystarcza do publikacji pakietu pod
-      zakresem `@bekgb` z repozytorium `beKGB/10xDevs`
-- [ ] czy `npm view` w kroku sprawdzającym wersję działa z tym samym tokenem
-      (przy pierwszej publikacji pakiet nie istnieje — ścieżka „nie ma, publikuj")
+- [x] czy `GITHUB_TOKEN` z `packages: write` wystarcza do publikacji pakietu pod
+      zakresem `@bekgb` z repozytorium `beKGB/10xDevs` — **TAK**. Przebieg
+      `51296677163` z 2026-12-23: joby `validate` i `publish` zielone, a log niesie
+      `npm notice 📦 @bekgb/ai-toolkit@0.1.0` z dokładnie sześcioma plikami.
+- [ ] czy `npm view` w kroku sprawdzającym wersję działa z tym samym tokenem —
+      **NADAL NIEROZSTRZYGNIĘTE i trzeba wiedzieć dlaczego.** Krok ma postać
+      `if npm view ... >/dev/null 2>&1; then`, więc awaria uwierzytelnienia i odpowiedź
+      „pakietu nie ma" prowadzą do **tej samej gałęzi** — publikuj. Pierwszy przebieg
+      poszedł właśnie tamtędy i niczego o tokenie nie dowodzi. Rozstrzygnie dopiero
+      push bez podbicia wersji: wtedy `npm view` MUSI zwrócić wersję, żeby publikacja
+      została pominięta. Dopóki tego nie było, krok może być cichym „zawsze publikuj".
 - [ ] instalacja u konsumenta **z rejestru**, czyli `.npmrc` z mapowaniem zakresu
-      plus uwierzytelnienie do odczytu; instrukcja jest w README pakietu
-- [ ] czy pakiet faktycznie wyszedł publiczny (patrz decyzja 3)
+      plus uwierzytelnienie do odczytu; instrukcja jest w README pakietu.
+      Pakiet nie ma dziś żadnego konsumenta.
+- [ ] czy pakiet faktycznie wyszedł publiczny (patrz decyzja 3) — niesprawdzone,
+      bo token `gh` w tym środowisku nie ma zakresu `read:packages`.
 
 Workflow odpala się wyłącznie przy zmianie w `packages/ai-toolkit/**` albo w samym
-pliku workflow, więc pierwszy push z tą zmianą będzie też pierwszym testem publikacji.
+pliku workflow — stąd dokładnie jeden przebieg od 2026-12-22.
