@@ -17,6 +17,33 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm audit --audit-level=high
+
+      # Typy w src/db/ sa generowane ze schematu bazy, nie pisane recznie.
+      # Ten krok odtwarza je TYM SAMYM poleceniem, ktorego uzywa deweloper
+      # (`npm run db:types`), i porownuje wynik z wersja zacommitowana.
+      # Symetria jest wymogiem: dwa rozne generatory albo dwa rozne zrodla
+      # daly by rozne bajty i bramka stalaby sie nieprzechodnia.
+      #
+      # Zrodlem jest projekt parish-test, bo wariant `--project-id` odpytuje
+      # API Supabase i nie potrzebuje Dockera — ktorego nie ma na maszynie
+      # deweloperskiej. Granica jest wiec jawna: ten krok pilnuje zgodnosci
+      # typow z parish-test, a zgodnosci parish-test z migracjami pilnuje
+      # `assertNoSchemaDrift` przed kazdym przebiegiem e2e.
+      #
+      # Plik niesie `PostgrestVersion` ze srodowiska, wiec podniesienie wersji
+      # PostgREST po stronie Supabase rowniez zaczerwieni ten krok. To nie jest
+      # usterka: wtedy tez trzeba przegenerowac i zacommitowac.
+      - name: Verify generated DB types
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+          SUPABASE_TEST_PROJECT_REF: ${{ secrets.SUPABASE_TEST_PROJECT_REF }}
+        run: |
+          npm run db:types
+          git diff --exit-code -- src/db/ || {
+            echo "::error::src/db/database.types.ts nie zgadza sie ze schematem bazy — uruchom 'npm run db:types' i zacommituj wynik"
+            exit 1
+          }
+
       - run: npx astro sync
       - run: npm run lint
       - run: npx astro check

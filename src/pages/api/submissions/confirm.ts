@@ -48,10 +48,10 @@ export const POST: APIRoute = async (context) => {
     return serviceUnavailable();
   }
 
-  const result = (await supabase.rpc("confirm_submission", {
+  const result = await supabase.rpc("confirm_submission", {
     token: parsed.data.token,
     code: parsed.data.code,
-  })) as { data: string | null; error: unknown };
+  });
 
   // Dwa rozne zdarzenia, dotad sklejone w jeden warunek.
   if (result.error) {

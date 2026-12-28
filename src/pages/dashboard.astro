@@ -13,6 +13,8 @@ import {
   hasActiveSubmissionFilters,
   parseSubmissionFilters,
 } from "@/lib/submission-filters";
+import type { QueryData } from "@supabase/supabase-js";
+
 import type { Submission } from "@/types";
 
 const { user } = Astro.locals;
@@ -28,19 +30,20 @@ const filtersActive = hasActiveSubmissionFilters(filters);
 const filterQuery = buildSubmissionFilterQuery(filters);
 
 // Jawna lista kolumn zamiast `*`, z dwóch powodów. Tabela ma kolumny, których
-// `Submission` nie deklaruje (`confirmation_code`, `code_expires_at`). A
+// panel nie potrzebuje (`confirmation_code`, `code_expires_at`). A
 // `access_token` jest kluczem do publicznej strony statusu zgłoszenia — panel
 // go nie renderuje, więc nie ma powodu go tu w ogóle pobierać.
 //
-// UWAGA: ta lista i typ poniżej muszą być trzymane w zgodzie RĘCZNIE. Klient
-// Supabase powstaje bez typu `Database` (`src/lib/supabase.ts:9`), więc jego
-// odpowiedź jest `any` i TypeScript niczego tu nie sprawdzi za nas.
-const SUBMISSION_COLUMNS = "id, created_at, email, full_name, category_id, message, is_urgent, status, handling_note";
+// Nazwy kolumn stoją TYLKO TUTAJ. Kształt wiersza wynika z tego zapytania
+// (`QueryData` niżej), a nie z drugiej, ręcznie pisanej listy obok — dopóki
+// były dwie, nic nie pilnowało, żeby się zgadzały.
+function submissionsQuery(client: NonNullable<ReturnType<typeof createClient>>) {
+  return client
+    .from("submissions")
+    .select("id, created_at, email, full_name, category_id, message, is_urgent, status, handling_note");
+}
 
-type SubmissionListItem = Pick<
-  Submission,
-  "id" | "created_at" | "email" | "full_name" | "category_id" | "message" | "is_urgent" | "status" | "handling_note"
->;
+type SubmissionListItem = QueryData<ReturnType<typeof submissionsQuery>>[number];
 
 // Lista jest pusta również wtedy, gdy konto nie jest na liście parish_admins —
 // RLS po prostu nie zwróci żadnego wiersza. Rozróżniamy te dwa przypadki, żeby
@@ -50,7 +53,7 @@ let isAdmin = false;
 let loadError: string | null = null;
 
 if (supabase) {
-  let filtered = supabase.from("submissions").select(SUBMISSION_COLUMNS);
+  let filtered = submissionsQuery(supabase);
   if (filters.status !== null) filtered = filtered.eq("status", filters.status);
   if (filters.urgent !== null) filtered = filtered.eq("is_urgent", filters.urgent);
   if (filters.category !== null) filtered = filtered.eq("category_id", filters.category);
@@ -88,8 +91,8 @@ if (supabase) {
     logFailure("dashboard", "list_query_failed", errorFields(rows.error));
     loadError = "Nie udało się połączyć z bazą danych.";
   } else {
-    // Typ bierze się z deklaracji `submissions` wyżej, nie z wnioskowania —
-    // odpowiedź klienta jest `any`, więc to przypisanie niczego nie weryfikuje.
+    // To przypisanie jest teraz sprawdzane: gdy z listy kolumn wypadnie pole,
+    // które `SubmissionListItem` deklaruje, kompilacja staje (ts2322).
     submissions = rows.data;
   }
 } else {

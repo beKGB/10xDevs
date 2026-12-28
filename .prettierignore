@@ -1,0 +1,11 @@
+# Kod generowany z bazy przez `npm run db:types`.
+#
+# Bramka w CI (job `ci` w .github/workflows/ci.yml) regeneruje ten plik i porównuje
+# go bajt w bajt z wersją zacommitowaną. `npm run format` to `prettier --write .`,
+# czyli zamiata również pliki `.ts` — gdyby przeformatował wygenerowane typy,
+# bramka zrobiłaby się nieprzechodnia. Ta sama ścieżka jest wyłączona w eslint.config.js.
+src/db/
+
+# Wygenerowany bundle osobnego pakietu — z tego samego powodu co wyżej
+# (job `reviewer` sprawdza, czy zgadza się ze źródłem).
+.github/actions/ai-reviewer/dist/

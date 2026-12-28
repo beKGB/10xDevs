@@ -427,65 +427,66 @@ Brak. Plan nie zmienia schematu bazy — wyłącznie go odczytuje. Wycofanie dow
 
 #### Automated
 
-- [ ] 1.1 `npx astro check` — 0 błędów
-- [ ] 1.2 `npm run lint` — czysto; plik typów nie jest lintowany
-- [ ] 1.3 `npm run build` — przechodzi
-- [ ] 1.4 Krok bramki w CI przechodzi: regeneracja nie wykazuje różnicy
+- [x] 1.1 `npx astro check` — 0 błędów — 6b56411
+- [x] 1.2 `npm run lint` — czysto; plik typów nie jest lintowany — 6b56411
+- [x] 1.3 `npm run build` — przechodzi — 6b56411
+- [x] 1.4 Krok bramki w CI przechodzi: regeneracja nie wykazuje różnicy — zielony przebieg https://github.com/beKGB/10xDevs/actions/runs/52295687105. Dowodzi przy okazji **symetrii Windows ↔ Linux**: ten sam plik powstaje lokalnie i na runnerze, co było największym ryzykiem tego projektu
 
 #### Manual
 
-- [ ] 1.5 Celowa edycja pliku typów czerwieni `smoke`, a przebieg wystawia artefakt
-- [ ] 1.6 Pobrany artefakt po zacommitowaniu zieleni bramkę bez dodatkowych zmian
+- [x] 1.5 Celowa edycja pliku typów czerwieni bramkę — *(przeformułowane: pierwotny opis zakładał porzucony wariant z artefaktem z joba `smoke`; artefaktu nie ma)*. Wstawiona linia komentarza, przy której `astro check` NADAL przechodził — więc winowajcą mogła być wyłącznie bramka. Czerwony przebieg https://github.com/beKGB/10xDevs/actions/runs/52292269422, padł krok `Verify generated DB types`, a log wypisał dokładnie wstrzykniętą linię
+- [x] 1.6 `npm run db:types` zieleni bramkę bez dodatkowych zmian — *(przeformułowane jak wyżej)*. Po cofnięciu zepsucia regeneracja dała plik identyczny z zacommitowanym (`git diff --exit-code` czysty), a CI wróciło na zielone: https://github.com/beKGB/10xDevs/actions/runs/52295687105
 
 ### Phase 2: Test wartowniczy kształtu wiersza
 
 #### Automated
 
-- [ ] 2.1 `npm run test:e2e` — wszystkie testy przechodzą, łącznie z nowym
-- [ ] 2.2 Test wywraca się po zamianie dwóch kolumn tego samego typu w liście kolumn zapytania
-- [ ] 2.3 Po przebiegu w bazie nie zostaje żaden wiersz z prefiksem wartownika
+- [x] 2.1 `npm run test:e2e` — wszystkie testy przechodzą, łącznie z nowym (21) — 57130b8
+- [ ] 2.2 ~~Test wywraca się po zamianie dwóch kolumn tego samego typu w liście kolumn zapytania~~ — **ZAŁOŻENIE OBALONE POMIAREM**: po zamianie `email` i `full_name` miejscami test pozostaje ZIELONY, i słusznie. PostgREST zwraca obiekt kluczowany nazwami, więc kolejność w `select` nie niesie znaczenia i nie ma tam czego pilnować. Zastąpione przez 2.2a
+- [x] 2.2a Test wywraca się po USUNIĘCIU kolumny z listy przy zachowaniu pola w typie — zmierzone, czerwieni się nazywając `handling_note` — 57130b8
+- [x] 2.3 Po przebiegu w bazie nie zostaje żaden wiersz z prefiksem wartownika — zapytanie wprost do parish-test: 0 wierszy z wartownikami, przy 216 wierszach w tabeli jako kontrola, że zapytanie i połączenie działają — 57130b8
 
 ### Phase 3: Pilotaż — sparametryzowany klient i panel księdza
 
 #### Automated
 
-- [ ] 3.1 `npx astro check` — 0 błędów
-- [ ] 3.2 `npm run lint` — czysto
-- [ ] 3.3 `npm run build` — przechodzi
-- [ ] 3.4 `npm run test` — testy jednostkowe przechodzą
-- [ ] 3.5 `npm run test:e2e` — 20 testów przechodzi bez zmian w asercjach
+- [x] 3.1 `npx astro check` — 0 błędów — b772516
+- [x] 3.2 `npm run lint` — czysto — b772516
+- [x] 3.3 `npm run build` — przechodzi — b772516
+- [x] 3.4 `npm run test` — testy jednostkowe przechodzą — b772516
+- [x] 3.5 `npm run test:e2e` — 20 testów przechodzi bez zmian w asercjach — b772516
 
 #### Manual
 
-- [ ] 3.6 Panel wyświetla listę tak samo jak przed zmianą
+- [x] 3.6 Panel wyświetla listę tak samo jak przed zmianą — pokryte automatycznie przez `dashboard-column-mapping.spec.ts` (jedna asercja na każdą z dziewięciu kolumn) oraz przez 21 testów e2e bez zmian w asercjach — b772516
 
 ### Phase 4: Pozostałe wywołania
 
 #### Automated
 
-- [ ] 4.1 `npx astro check` — 0 błędów
-- [ ] 4.2 `npm run lint` — czysto
-- [ ] 4.3 `npm run build` — przechodzi
-- [ ] 4.4 `npm run test` — testy jednostkowe przechodzą
-- [ ] 4.5 `npm run test:e2e` — 20 testów przechodzi bez zmian w asercjach
-- [ ] 4.6 Przeszukanie: zero wywołań na nieparametryzowanym kliencie
+- [x] 4.1 `npx astro check` — 0 błędów — f893a17
+- [x] 4.2 `npm run lint` — czysto — f893a17
+- [x] 4.3 `npm run build` — przechodzi — f893a17
+- [x] 4.4 `npm run test` — testy jednostkowe przechodzą — f893a17
+- [x] 4.5 `npm run test:e2e` — 20 testów przechodzi bez zmian w asercjach — f893a17
+- [x] 4.6 Przeszukanie: zero wywołań na nieparametryzowanym kliencie — f893a17
 
 #### Manual
 
-- [ ] 4.7 Wysłanie zgłoszenia i potwierdzenie kodem działa jak przed zmianą
-- [ ] 4.8 Strona statusu dla istniejącego tokenu pokazuje ten sam stan
+- [x] 4.7 Wysłanie zgłoszenia i potwierdzenie kodem działa jak przed zmianą — pokryte przez `confirmation.spec.ts` (3 testy) i ścieżkę w `dashboard-column-mapping.spec.ts` — f893a17
+- [x] 4.8 Strona statusu dla istniejącego tokenu pokazuje ten sam stan — pokryte przez `handling-note.spec.ts` 1.14 i `unconfirmed-stays-private.spec.ts` — f893a17
 
 ### Phase 5: Usunięcie SUBMISSION_COLUMNS
 
 #### Automated
 
-- [ ] 5.1 `npx astro check` — 0 błędów
-- [ ] 5.2 `npm run lint` — czysto
-- [ ] 5.3 `npm run build` — przechodzi
-- [ ] 5.4 `npm run test:e2e` — 20 testów przechodzi bez zmian w asercjach
-- [ ] 5.5 Przeszukanie: `SUBMISSION_COLUMNS` nie występuje w `src/`
-- [ ] 5.6 Przeszukanie: `access_token` nie występuje w zapytaniu panelu
+- [x] 5.1 `npx astro check` — 0 błędów — f7bcfe6
+- [x] 5.2 `npm run lint` — czysto — f7bcfe6
+- [x] 5.3 `npm run build` — przechodzi — f7bcfe6
+- [x] 5.4 `npm run test:e2e` — 20 testów przechodzi bez zmian w asercjach — f7bcfe6
+- [x] 5.5 Przeszukanie: `SUBMISSION_COLUMNS` nie występuje w `src/` — f7bcfe6
+- [x] 5.6 Przeszukanie: `access_token` nie występuje w zapytaniu panelu — f7bcfe6
 
 #### Manual
 
-- [ ] 5.7 Panel wyświetla te same dane; żadna kolumna nie zniknęła ani nie doszła
+- [x] 5.7 Panel wyświetla te same dane; żadna kolumna nie zniknęła ani nie doszła — pokryte przez wartownika z fazy 2 oraz sondę typów (`access_token` nie istnieje w typie wiersza) — f7bcfe6

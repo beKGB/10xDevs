@@ -1,5 +1,41 @@
 /** Wspólne typy encji i DTO. */
 
+import type { Database as Wygenerowany } from "@/db/database.types";
+
+/**
+ * Schemat bazy, zwężony o to, czego generator nie jest w stanie zobaczyć.
+ *
+ * `submissions.status` jest w Postgresie kolumną `text` z więzem CHECK
+ * (`submissions_status_check`, migracja 20261217090000), a nie typem
+ * wyliczeniowym. Generator widzi więc `string` i tylko tyle może wypisać —
+ * więzy CHECK nie są częścią typu kolumny. Unia `SubmissionStatus` niżej
+ * jest węższa i to ona ma obowiązywać w kodzie.
+ *
+ * Bez tego zwężenia sparametryzowanie klienta POGORSZYŁOBY kontrolę typów
+ * akurat w tym polu: `string` wchodzi wszędzie tam, gdzie dziś wolno tylko
+ * trzy wartości. Przecięcie typów zawęża (`string & SubmissionStatus`
+ * redukuje się do unii), więc reszta schematu zostaje nietknięta.
+ *
+ * Gdyby kiedyś `status` stał się prawdziwym typem wyliczeniowym w Postgresie,
+ * to zwężenie przestanie być potrzebne — generator odda wtedy unię sam.
+ */
+export type Database = Wygenerowany & {
+  public: {
+    Tables: {
+      submissions: {
+        Row: { status: SubmissionStatus };
+        Insert: { status?: SubmissionStatus };
+        Update: { status?: SubmissionStatus };
+      };
+    };
+    // `submission_status` zwraca tę samą kolumnę `status`, więc wymaga tego
+    // samego zwężenia — generator opisuje ją jako `string` i tutaj też.
+    Functions: {
+      submission_status: { Returns: SubmissionStatusView[] };
+    };
+  };
+};
+
 /**
  * Cykl życia zgłoszenia:
  *   pending_confirmation — zapisane, czeka na kod weryfikacyjny (S-01)
