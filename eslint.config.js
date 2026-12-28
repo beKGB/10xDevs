@@ -143,12 +143,21 @@ const reviewerPackageIgnores = defineConfig({
 // dla globali Node'a wywracają się na nim komplet. Własna bramka: job `validate`
 // w publish-ai-toolkit.yml uruchamia jego `npm test`.
 const toolkitPackageIgnores = defineConfig({ ignores: ["packages/ai-toolkit/**"] });
+// `src/db/` to kod GENEROWANY z bazy (`npm run db:types`), nie pisany ręcznie.
+// Linter musi go zostawić w spokoju z jednego konkretnego powodu: bramka w CI
+// porównuje go bajt w bajt z wyjściem generatora. Gdyby `eslint --fix` z lint-staged
+// przeformatował plik przy commicie, CI zobaczyłby różnicę wobec surowego wyjścia
+// i bramka stałaby się nieprzechodnia — czerwona bez sposobu na zazielenienie.
+// Z tego samego powodu ścieżka stoi też w `.prettierignore` (`npm run format`
+// to `prettier --write .`, więc dosięga również plików `.ts`).
+const generatedTypesIgnores = defineConfig({ ignores: ["src/db/**"] });
 
 export default defineConfig(
   includeIgnoreFile(gitignorePath),
   vendoredIgnores,
   reviewerPackageIgnores,
   toolkitPackageIgnores,
+  generatedTypesIgnores,
   baseConfig,
   reactConfig,
   eslintPluginAstro.configs["flat/recommended"],
