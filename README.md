@@ -1,194 +1,132 @@
-# 10x Astro Starter
+# Strona Parafii
 
-![](./public/template.png)
+Parafianin opisuje prywatną sprawę przez formularz, potwierdza ją sześciocyfrowym kodem
+z e-maila i dostaje prywatny link do sprawdzania statusu. Ksiądz loguje się do panelu,
+filtruje listę i zamyka sprawę notatką. Produkt ma jednego odbiorcę i jedną parafię —
+nie jest platformą wieloparafialną i nie ma nią być.
 
-A modern, opinionated starter template for building fast, accessible web applications.
+**Działa na produkcji:** https://parish-website.kris-devs.workers.dev
 
-## Tech Stack
+| | |
+|---|---|
+| Stack | Astro 7 SSR · React 19 · Tailwind 4 · Supabase (Postgres + Auth + RLS) · Cloudflare Workers |
+| Skala | 22 migracje SQL, 139 testów jednostkowych, 19 testów e2e |
+| Ślad pracy | 10 zamkniętych zmian w `context/archive/`, mapa repozytorium, destylacja domeny, raport architektoniczny |
 
-- [Astro](https://astro.build/) v7 - Modern web framework with server-first rendering
-- [React](https://react.dev/) v19 - UI library for interactive components
-- [TypeScript](https://www.typescriptlang.org/) v6 - Type-safe JavaScript
-- [Tailwind CSS](https://tailwindcss.com/) v4 - Utility-first CSS framework
-- [Supabase](https://supabase.com/) - Authentication and backend-as-a-service
-- [Cloudflare Workers](https://workers.cloudflare.com/) - Edge deployment runtime
+Projekt powstał w ramach kursu **10xDevs 4.0**. Repozytorium jest pisane tak, żeby czytał je
+zarówno człowiek, jak i agent — stąd katalog `context/` opisany niżej.
 
-## Prerequisites
+---
 
-- Node.js v22.14.0 (as specified in `.nvmrc`)
-- npm (comes with Node.js)
+## Gdzie co jest
 
-## Getting Started
+Mapa dla kogoś, kto wchodzi tu pierwszy raz i chce sprawdzić konkretną rzecz.
 
-1. Clone the repository:
+| szukasz | patrz |
+|---|---|
+| **kontroli dostępu** | `src/middleware.ts` (biegnie przy każdym żądaniu, chroni `/dashboard`) + polityki RLS w `supabase/migrations/` — uprawnienia są wymuszane przez bazę, nie przez aplikację |
+| **zarządzania danymi** | tabela `submissions`: zapis `src/pages/api/submissions.ts`, odczyt `src/pages/dashboard.astro`, aktualizacja `src/pages/api/submissions/handle.ts`, kasowanie przez retencję `supabase/migrations/20261223090000_purge_unconfirmed_submissions.sql` |
+| **logiki biznesowej** | limit 3 zgłoszeń na dobę z jednego adresu (wyzwalacz `enforce_daily_submission_limit`), kody potwierdzające z 30-minutową ważnością (`confirm_submission`), filtr wulgaryzmów (`src/lib/profanity.ts`), retencja niepotwierdzonych po 12 godzinach |
+| **dokumentów kontekstowych** | `context/foundation/` — `prd.md`, `infrastructure.md`, `roadmap.md`, `tech-stack.md`, `test-plan.md`, `lessons.md` |
+| **testów z perspektywy użytkownika** | `tests/e2e/` — 19 testów Playwright przechodzących pełne przepływy: wysłanie zgłoszenia, potwierdzenie kodem, panel księdza, retencja |
+| **tego, jak to powstawało z agentem** | `context/` — patrz sekcja niżej |
+
+---
+
+## Katalog `context/` — ślad pracy z agentem
+
+To nie jest zwykła dokumentacja. Każda zmiana w tym projekcie przechodziła przez cykl
+**badanie → plan → implementacja → przegląd → archiwum**, a ślad każdego kroku zostaje w repo.
+
+| katalog | co zawiera |
+|---|---|
+| `context/foundation/` | PRD, roadmapa, wybór stosu, plan testów, infrastruktura oraz `lessons.md` — rejestr powtarzalnych reguł wyciągniętych z własnych błędów |
+| `context/archive/` | **10 zamkniętych zmian**, każda z planem, raportem z przeglądu implementacji i decyzjami |
+| `context/changes/` | zmiany w toku |
+| `context/map/repo-map.md` | mapa repozytorium — możliwości biznesowe, strefy ryzyka, co jest gorące i dlaczego |
+| `context/domain/` | destylacja domeny wg DDD: wszechobecny język, niezmienniki, rozjazdy model ↔ kod, plus `glossary.md` dla agenta |
+| `context/audits/` | audyt obserwowalności — gdzie kod ukrywał awarie produkcyjne |
+| `context/architect-report.md` | raport zbierający mapę, badanie, plan refaktoryzacji i notatki domenowe w jeden dokument |
+
+Dwa przykłady tego, co z tego wynikło:
+
+- **`lessons.md`** niesie reguły, które kosztowały realny czas — na przykład to, że `npm`
+  zapisuje opcjonalne zależności platformowe wedle systemu, na którym wygenerowano lockfile,
+  przez co CI na Linuksie wywracał się po każdym `npm ci` z pliku zrobionego na Windowsie.
+- **Raporty z przeglądów** w `context/archive/*/reviews/` zawierają ustalenia, które
+  przeżyły wdrożenie i zostały znalezione dopiero później — razem z dowodem, jak je zmierzono.
+
+---
+
+## Uruchomienie lokalnie
+
+Wymagane: Node.js w wersji z `.nvmrc`, Docker (dla lokalnego Supabase).
 
 ```bash
-git clone https://github.com/przeprogramowani/10x-astro-starter.git
-cd 10x-astro-starter
-```
-
-2. Install dependencies:
-
-```bash
-npm install
-```
-
-3. Set up Supabase and configure environment variables — see [Supabase Configuration](#supabase-configuration) below.
-
-4. Create a `.dev.vars` file for local Cloudflare dev secrets:
-
-```bash
-cp .env.example .dev.vars
-```
-
-5. Run the development server:
-
-```bash
+npm ci
+cp .env.example .env            # uzupełnij SUPABASE_URL i SUPABASE_KEY
+npx supabase start              # lokalny stos; migracje z supabase/migrations/ zastosują się same
 npm run dev
 ```
 
-## Available Scripts
+Poświadczenia wypisane przez `supabase start` wpisz do `.env` **oraz** `.dev.vars` —
+pierwszy czyta Node, drugi runtime Cloudflare.
 
-- `npm run dev` - Start development server (Cloudflare workerd runtime)
-- `npm run build` - Build for production
-- `npm run preview` - Preview production build
-- `npm run lint` - Run ESLint with type-checked rules
-- `npm run lint:fix` - Auto-fix ESLint issues
-- `npm run format` - Run Prettier
-- `npm run smoke` - Smoke test the auth flow against a running server (`BASE_URL`, defaults to `http://localhost:4321`)
+Kanał e-mail jest opcjonalny: bez `BREVO_API_KEY` aplikacja działa, nie wysyła maili
+i mówi o tym banerem konfiguracyjnym.
 
-## Project Structure
+### Polecenia
 
-```md
+| polecenie | co robi |
+|---|---|
+| `npm run dev` | serwer deweloperski (runtime Cloudflare workerd) |
+| `npm run build` / `npm run preview` | build produkcyjny i jego podgląd |
+| `npm run test` | testy jednostkowe (Vitest) |
+| `npm run test:e2e` | testy e2e (Playwright) — wymaga `.env.test` |
+| `npm run lint` / `npm run format` | ESLint z regułami typowanymi / Prettier |
+| `npm run smoke` | przejście ścieżki logowania po HTTP; `BASE_URL` wskazuje serwer |
+
+---
+
+## CI/CD
+
+Cztery workflow w `.github/workflows/`:
+
+| workflow | kiedy | co robi |
+|---|---|---|
+| `ci.yml` | push i PR na `main` | cztery joby: **ci** (audit, lint, `astro check`, build), **reviewer** (bramka pakietu recenzenta), **smoke** (lokalne Supabase + podgląd produkcyjny + e2e), **deploy** (`wrangler deploy`, wyłącznie z `main`) |
+| `review.yml` | PR na `main` | **recenzent AI** — czyta diff, wystawia wiążący werdykt, komentuje PR i nadaje etykietę |
+| `eval-reviewer.yml` | ręcznie | ewaluacje promptfoo mierzące jakość recenzji |
+| `publish-ai-toolkit.yml` | push na `main` | publikacja pakietu `@bekgb/ai-toolkit` do GitHub Packages |
+
+**Scalenie do `main` wdraża na produkcję.** Zasady pracy z pull requestami — razem
+z dyscypliną weryfikacji (celowe zepsucie testu, „cisza w logu nie jest dowodem") — opisuje
+[`CONTRIBUTING.md`](./CONTRIBUTING.md).
+
+### Dwa osobne pakiety w tym repozytorium
+
+- **`.github/actions/ai-reviewer/`** — agent recenzujący pull requesty. Własny `package.json`,
+  lockfile i testy; jeździ wyłącznie na darmowych modelach, a gdy dostawca je dławi, schodzi
+  łańcuchem zapasowym zamiast przechodzić na płatny.
+- **`packages/ai-toolkit/`** — artefakty AI zespołu (skille i reguły) dystrybuowane jako
+  pakiet npm przez GitHub Packages.
+
+Oba mają własne bramki w CI i są opisane w [`CLAUDE.md`](./CLAUDE.md).
+
+---
+
+## Struktura
+
+```
 .
-├── src/
-│ ├── layouts/ # Astro layouts
-│ ├── pages/ # Astro pages
-│ │ └── api/ # API endpoints
-│ ├── components/ # UI components (Astro & React)
-│ └── assets/ # Static assets
-├── public/ # Public assets
-├── wrangler.jsonc # Cloudflare Workers config
+├── src/                      # aplikacja: strony, trasy API, middleware, komponenty
+├── supabase/migrations/      # 22 migracje — schemat, polityki RLS, wyzwalacze, funkcje
+├── tests/e2e/                # testy Playwright
+├── context/                  # ślad pracy z agentem (patrz wyżej)
+├── .github/
+│   ├── workflows/            # CI/CD, recenzent AI, ewaluacje, publikacja pakietu
+│   └── actions/ai-reviewer/  # pakiet agenta recenzującego
+├── packages/ai-toolkit/      # pakiet npm z artefaktami AI
+├── CLAUDE.md                 # instrukcje dla agentów pracujących w tym repo
+└── CONTRIBUTING.md           # zasady pracy z pull requestami
 ```
-
-## Supabase Configuration
-
-This project uses [Supabase](https://supabase.com/) for authentication. Environment variables are declared via Astro's `astro:env` schema and are treated as **server-only secrets** — they are never exposed to the client.
-
-### First-time setup (local, no cloud project needed)
-
-Requires [Docker](https://www.docker.com/) and ~7 GB RAM.
-
-1. Create your `.env` file:
-
-```bash
-cp .env.example .env
-```
-
-2. Initialize the local Supabase project (creates a `supabase/` config folder):
-
-```bash
-npx supabase init
-```
-
-3. Start the local stack (downloads Docker images on first run):
-
-```bash
-npx supabase start
-```
-
-4. Copy the credentials printed by the CLI into your `.env` and `.dev.vars`:
-
-```
-SUPABASE_URL=http://127.0.0.1:54321
-SUPABASE_KEY=<anon key from CLI output>
-```
-
-5. To stop the stack when done:
-
-```bash
-npx supabase stop
-```
-
-The local Studio UI is available at `http://localhost:54323`.
-
-No database tables or migrations are required — this project uses Supabase Auth's built-in `auth.users` table only.
-
-### Using a cloud Supabase project instead
-
-If you prefer to use a hosted Supabase project, add these variables to your `.env` and `.dev.vars` files:
-
-| Variable       | Description                                                |
-| -------------- | ---------------------------------------------------------- |
-| `SUPABASE_URL` | Project URL from Supabase dashboard → Settings → API       |
-| `SUPABASE_KEY` | `anon` public key from Supabase dashboard → Settings → API |
-
-```
-SUPABASE_URL=https://<project-ref>.supabase.co
-SUPABASE_KEY=<anon-key>
-```
-
-The email channel is optional: set `BREVO_API_KEY`, `BREVO_SENDER_EMAIL` and `BREVO_SENDER_NAME` (see `.env.example`) to enable it — without them the app runs but sends no email.
-
-### Email confirmation in local development
-
-By default Supabase requires email confirmation before a user can sign in. To skip this during local development:
-
-1. Open the Supabase dashboard for your project
-2. Go to **Authentication → Email → Confirm email**
-3. Toggle it **off**
-
-Users can then sign in immediately after sign-up without clicking a confirmation link.
-
-### Auth routes
-
-| Route                 | Description                                                             |
-| --------------------- | ----------------------------------------------------------------------- |
-| `/auth/signin`        | Email/password sign-in form                                             |
-| `/auth/signup`        | Email/password sign-up form                                             |
-| `/auth/confirm-email` | Post-signup "check your inbox" page                                     |
-| `/dashboard`          | Example protected page (redirects to `/auth/signin` if unauthenticated) |
-
-Route protection is handled in `src/middleware.ts`. Add paths to the `PROTECTED_ROUTES` array there to require authentication.
-
-## Deployment
-
-This project deploys to [Cloudflare Workers](https://workers.cloudflare.com/).
-
-1. Build the project:
-
-```bash
-npm run build
-```
-
-2. Deploy with Wrangler:
-
-```bash
-npx wrangler deploy
-```
-
-Set `SUPABASE_URL` and `SUPABASE_KEY` as secrets in your Cloudflare dashboard or via `npx wrangler secret put`.
-
-## Smoke test
-
-`scripts/smoke.mjs` is a dependency-free Node script that walks the whole auth flow (sign-up, sign-in, protected page, sign-out) over HTTP. Run it against the dev server or the production preview after dependency upgrades:
-
-```bash
-npm run dev            # or: npm run build && npm run preview
-BASE_URL=http://localhost:4321 npm run smoke
-```
-
-It needs a reachable Supabase instance (local or cloud) with email confirmation disabled.
-
-> **Note:** this script exists primarily to guard the development of the starter itself — it is a fast sanity check that dependency upgrades did not break the build, the Cloudflare adapter or the Supabase auth flow. It is **not** a substitute for a real test suite. Once you build your own product on top of this starter, add proper tests (unit, integration, end-to-end) suited to your application.
-
-## CI
-
-GitHub Actions runs two jobs on every push and PR to `master`:
-
-- **ci** — lint, `astro check` and build. Configure `SUPABASE_URL` and `SUPABASE_KEY` as repository secrets for the build step.
-- **smoke** — starts a local Supabase via the Supabase CLI, builds, serves the production preview on the Cloudflare runtime and runs `npm run smoke` against it. No secrets required.
-
-## License
-
-MIT
