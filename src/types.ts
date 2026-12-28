@@ -28,6 +28,11 @@ export type Database = Wygenerowany & {
         Update: { status?: SubmissionStatus };
       };
     };
+    // `submission_status` zwraca tę samą kolumnę `status`, więc wymaga tego
+    // samego zwężenia — generator opisuje ją jako `string` i tutaj też.
+    Functions: {
+      submission_status: { Returns: SubmissionStatusView[] };
+    };
   };
 };
 

@@ -34,12 +34,9 @@ if (!supabase) {
   // Funkcja SECURITY DEFINER zwraca wyłącznie status, datę, kategorię i flagę
   // „pilne" — nigdy treści ani adresu. To bariera prywatności z PRD, nie
   // oszczędność: przechwycony link nie ujawnia sprawy.
-  // Typ zwracany przez rpc() jest `any` — zawężamy go jawnie, bo kształt
-  // definiuje migracja, a nie wygenerowane typy bazy.
-  const result = (await supabase.rpc("submission_status", { token })) as {
-    data: SubmissionStatusView[] | null;
-    error: unknown;
-  };
+  // Kształt wyniku bierze się z wygenerowanych typów bazy — `rpc()` nie jest
+  // już `any`, więc ręczne zawężanie byłoby drugą deklaracją tego samego.
+  const result = await supabase.rpc("submission_status", { token });
   const rows = result.data ?? [];
   if (result.error) {
     // Oddzielone od pustego wyniku: usunieta funkcja, odebrany `grant` albo
