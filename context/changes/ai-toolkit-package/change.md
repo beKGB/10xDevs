@@ -15,6 +15,10 @@ Moduł 5, lekcja 4 — ścieżka **GitHub Packages** (Model 1 z lekcji). Wymagan
 `.claude/prompts/m5l4-shared-spec-skill.md`,
 `.claude/prompts/m5l4-shared-conventions.md`.
 
+`plan.md` **dopisany 2026-12-28** — odtworzony z tych czterech specyfikacji, nie z kodu,
+żeby `/10x-impl-review` miało z czym porównywać. Jego nagłówek mówi wprost, że powstał
+po implementacji.
+
 Ścieżka AWS CodeArtifact + Terraform (`m5l4-codeartifact-spec-*`) **pominięta**:
 wymaga konta AWS i płatnych zasobów, a lekcja wskazuje GitHub Packages jako wariant
 domyślny. Decyzja do odwrócenia, gdyby pojawił się powód — nic w tym pakiecie nie
@@ -22,14 +26,14 @@ jest związane z rejestrem poza jedną linią `publishConfig.registry`.
 
 ### Co powstało
 
-| Element | Ścieżka |
-|---|---|
-| pakiet | `packages/ai-toolkit/` (`@bekgb/ai-toolkit@0.1.0`) |
-| skill przeglądu kodu | `packages/ai-toolkit/skills/code-review/SKILL.md` |
-| reguły wstrzykiwane do `CLAUDE.md` konsumenta | `packages/ai-toolkit/rules/CLAUDE.md` |
-| instalator / deinstalator | `packages/ai-toolkit/{install,uninstall}.js` |
-| testy (8, bez zależności i bez sieci) | `packages/ai-toolkit/test/install.test.js` |
-| workflow walidujący i publikujący | `.github/workflows/publish-ai-toolkit.yml` |
+| Element                                       | Ścieżka                                            |
+| --------------------------------------------- | -------------------------------------------------- |
+| pakiet                                        | `packages/ai-toolkit/` (`@bekgb/ai-toolkit@0.1.0`) |
+| skill przeglądu kodu                          | `packages/ai-toolkit/skills/code-review/SKILL.md`  |
+| reguły wstrzykiwane do `CLAUDE.md` konsumenta | `packages/ai-toolkit/rules/CLAUDE.md`              |
+| instalator / deinstalator                     | `packages/ai-toolkit/{install,uninstall}.js`       |
+| testy (8, bez zależności i bez sieci)         | `packages/ai-toolkit/test/install.test.js`         |
+| workflow walidujący i publikujący             | `.github/workflows/publish-ai-toolkit.yml`         |
 
 ### Decyzje, których wymagania nie rozstrzygały
 
