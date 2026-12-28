@@ -130,7 +130,3 @@ Oba mają własne bramki w CI i są opisane w [`CLAUDE.md`](./CLAUDE.md).
 ├── CLAUDE.md                 # instrukcje dla agentów pracujących w tym repo
 └── CONTRIBUTING.md           # zasady pracy z pull requestami
 ```
-
-## Licencja
-
-MIT (po starterze [10x Astro Starter](https://github.com/przeprogramowani/10x-astro-starter)).
