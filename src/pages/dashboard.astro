@@ -13,6 +13,8 @@ import {
   hasActiveSubmissionFilters,
   parseSubmissionFilters,
 } from "@/lib/submission-filters";
+import type { QueryData } from "@supabase/supabase-js";
+
 import type { Submission } from "@/types";
 
 const { user } = Astro.locals;
@@ -32,14 +34,16 @@ const filterQuery = buildSubmissionFilterQuery(filters);
 // `access_token` jest kluczem do publicznej strony statusu zgłoszenia — panel
 // go nie renderuje, więc nie ma powodu go tu w ogóle pobierać.
 //
-// Klient jest sparametryzowany schematem (`createClient` w src/lib/supabase.ts),
-// więc kształt odpowiedzi wynika z tej listy i TypeScript go sprawdza.
-const SUBMISSION_COLUMNS = "id, created_at, email, full_name, category_id, message, is_urgent, status, handling_note";
+// Nazwy kolumn stoją TYLKO TUTAJ. Kształt wiersza wynika z tego zapytania
+// (`QueryData` niżej), a nie z drugiej, ręcznie pisanej listy obok — dopóki
+// były dwie, nic nie pilnowało, żeby się zgadzały.
+function submissionsQuery(client: NonNullable<ReturnType<typeof createClient>>) {
+  return client
+    .from("submissions")
+    .select("id, created_at, email, full_name, category_id, message, is_urgent, status, handling_note");
+}
 
-type SubmissionListItem = Pick<
-  Submission,
-  "id" | "created_at" | "email" | "full_name" | "category_id" | "message" | "is_urgent" | "status" | "handling_note"
->;
+type SubmissionListItem = QueryData<ReturnType<typeof submissionsQuery>>[number];
 
 // Lista jest pusta również wtedy, gdy konto nie jest na liście parish_admins —
 // RLS po prostu nie zwróci żadnego wiersza. Rozróżniamy te dwa przypadki, żeby
@@ -49,7 +53,7 @@ let isAdmin = false;
 let loadError: string | null = null;
 
 if (supabase) {
-  let filtered = supabase.from("submissions").select(SUBMISSION_COLUMNS);
+  let filtered = submissionsQuery(supabase);
   if (filters.status !== null) filtered = filtered.eq("status", filters.status);
   if (filters.urgent !== null) filtered = filtered.eq("is_urgent", filters.urgent);
   if (filters.category !== null) filtered = filtered.eq("category_id", filters.category);
