@@ -8,6 +8,28 @@
 
 ## 1. Opisany projekt
 
+**Skąd to się wzięło.** Moja parafia ma starą, brzydką stronę — bez treści, które dawałyby
+komukolwiek powód, żeby tam zaglądać. Ten projekt jest przymiarką: czymś, co mogę księdzu
+pokazać i na tej podstawie namówić go na zmianę.
+
+Problem znam z własnej kolejki. Po mszy ludzie ustawiają się do księdza, bo później jest
+nieuchwytny — stojąc trzeci w kolejce czekałem ponad godzinę. Do tego większość spraw,
+z którymi się do niego idzie, to sprawy, o których nie chce się mówić przy innych. Stąd dwie
+rzeczy, które w tej aplikacji są najważniejsze: że można zapytać poza godzinami i bez stania
+w kolejce, oraz że zgłoszenie jest prywatne i nikt poza księdzem go nie przeczyta. To nie jest
+funkcja dodana dla bezpieczeństwa — to jest powód, dla którego ktokolwiek miałby z tego
+skorzystać.
+
+Statusy i kategorie dołożyłem, bo moim zdaniem przydadzą się księdzu. Ale to on zdecyduje,
+jak ma wyglądać produkt końcowy — na razie to propozycja, nie wdrożenie.
+
+**Najtrudniejszy był czas, nie kod.** Zacząłem we wrześniu, wróciłem do tego dopiero
+w grudniu, i to mówi o moich warunkach więcej niż jakakolwiek deklaracja: po pracy mam zbyt
+wiele obowiązków, żeby takie rzeczy szły płynnie, a rodzina nie pozwala angażować się w nie
+zbyt mocno kosztem wspólnego czasu.
+
+---
+
 **Strona Parafii** — parafianin opisuje prywatną sprawę przez formularz, potwierdza ją
 sześciocyfrowym kodem z e-maila i dostaje prywatny link do sprawdzania statusu; ksiądz loguje
 się do panelu, filtruje listę i zamyka sprawę notatką.
@@ -15,7 +37,7 @@ się do panelu, filtruje listę i zamyka sprawę notatką.
 |       |                                                                                                     |
 | ----- | --------------------------------------------------------------------------------------------------- |
 | Stack | Astro 7 SSR + React 19 + Tailwind 4, Supabase (Postgres + Auth + RLS), Cloudflare Workers           |
-| Skala | 20 migracji SQL, ~80 plików w `src/`, 6 miejsc dostępu do danych, 139 testów jednostkowych + 20 e2e |
+| Skala | 22 migracje SQL, ~80 plików w `src/`, 6 miejsc dostępu do danych, 139 testów jednostkowych + 20 e2e |
 | Stan  | na produkcji, realizuje całe główne kryterium sukcesu z PRD                                         |
 | Tempo | **94% pracy powstało w pięciu dniach grudnia**, po dwunastotygodniowej przerwie od scaffoldu        |
 
