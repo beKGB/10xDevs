@@ -27,7 +27,21 @@ const BASE_URL = process.env.BASE_URL ?? "http://localhost:4321";
 const LOCAL_HOSTS = new Set(["localhost", "127.0.0.1", "[::1]"]);
 const zdalny = !LOCAL_HOSTS.has(new URL(BASE_URL).hostname);
 
-const email = `smoke-${Date.now()}@example.com`;
+// Domena `.test` jest ZAREZERWOWANA przez RFC 2606 — nie może należeć do nikogo,
+// więc list potwierdzający nigdy nie trafi do prawdziwej skrzynki.
+//
+// Wcześniej było `@example.com` i Supabase odrzucał to wprost: HTTP 400
+// `email_address_invalid` (zmierzone 2026-12-28 na parish-test). W CI nie wychodziło,
+// bo tamtejszy lokalny stos niczego nie waliduje — wada była widoczna wyłącznie przy
+// uruchomieniu pełnego smoke'a przeciw zdalnemu projektowi testowemu.
+//
+// UWAGA, czego ta poprawka NIE załatwia: rejestracja nadal wysyła e-mail, a darmowy
+// Supabase limituje je godzinowo. Przy wyczerpanym limicie krok `signup` dostanie
+// HTTP 429 i smoke zaczerwieni się z powodu środowiska, nie regresji. Skrypt nie umie
+// tych dwóch przypadków rozróżnić, bo widzi wyłącznie przekierowanie aplikacji —
+// kod błędu dostawcy celowo nie trafia do adresu URL. Przed szukaniem regresji
+// sprawdź `wrangler tail` albo log podglądu.
+const email = `smoke-${Date.now()}@smoke.test`;
 const password = "Smoke-Test-Passw0rd!";
 const jar = new Map();
 
