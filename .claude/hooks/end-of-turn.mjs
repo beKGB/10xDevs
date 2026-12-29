@@ -33,12 +33,28 @@ function git(katalog, args) {
   return r.status === 0 ? r.stdout.trim() : null;
 }
 
-function uruchom(polecenie, root) {
-  const czesci = polecenie.split(" ");
-  const r = spawnSync(czesci[0], czesci.slice(1), {
+/** Przy `shell: true` Node NIE cytuje argumentow sam — sklad je w jedna linie polecenia,
+ *  wiec argument ze spacja rozpada sie na dwa. To druga warstwa tego samego bledu, ktory
+ *  recenzent AI zglosil na PR #19: przekazanie tablicy zamiast napisu naprawia polowe
+ *  problemu, cytowanie dla powloki druga. Powloka jest na Windowsie konieczna, bo `npx`
+ *  to `npx.cmd`, a Node od czasu poprawki bezpieczenstwa nie uruchamia `.cmd` bez niej. */
+const POTRZEBNA_POWLOKA = process.platform === "win32";
+
+function dlaPowloki(argument) {
+  return POTRZEBNA_POWLOKA && /\s/.test(argument) ? `"${argument}"` : argument;
+}
+
+/** Przyjmuje TABLICE argumentow, nie napis do rozbicia po spacji.
+ *  Poprzednia wersja sklejala polecenie z lista plikow w jeden napis i dzielila go
+ *  po spacji — kazda sciezka ze spacja (na Windowsie np. katalog uzytkownika
+ *  "Jan Kowalski") rozpadala sie na dwa argumenty i linter dostawal dwie
+ *  nieistniejace sciezki, czyli bramka cicho przestawala sprawdzac ten plik.
+ *  Zgloszone przez recenzenta AI na PR #19. */
+function uruchom(argumenty, root) {
+  const r = spawnSync(argumenty[0], argumenty.slice(1).map(dlaPowloki), {
     cwd: root,
     encoding: "utf8",
-    shell: process.platform === "win32",
+    shell: POTRZEBNA_POWLOKA,
     input: "",
     env: { ...process.env, NO_COLOR: "1", FORCE_COLOR: "0" },
   });
@@ -83,9 +99,9 @@ if (roots.size === 0) {
 }
 
 // Seamy wyłącznie dla `tests/hooks/agent-hooks.test.ts`. W normalnej pracy nieustawione.
-const CMD_LINT = process.env.HOOK_LINT_CMD ?? "npx --no-install eslint --quiet";
-const CMD_TEST = process.env.HOOK_TEST_CMD ?? "npx --no-install vitest run";
-const CMD_TYPY = process.env.HOOK_TYPECHECK_CMD ?? "npx --no-install astro check";
+const CMD_LINT = process.env.HOOK_LINT_CMD?.split(" ") ?? ["npx", "--no-install", "eslint", "--quiet"];
+const CMD_TEST = process.env.HOOK_TEST_CMD?.split(" ") ?? ["npx", "--no-install", "vitest", "run"];
+const CMD_TYPY = process.env.HOOK_TYPECHECK_CMD?.split(" ") ?? ["npx", "--no-install", "astro", "check"];
 
 const raport = [];
 
@@ -105,7 +121,7 @@ for (const root of roots) {
   );
 
   if (doLintu.length > 0) {
-    const r = uruchom(`${CMD_LINT} ${doLintu.join(" ")}`, root);
+    const r = uruchom([...CMD_LINT, ...doLintu], root);
     if (!r.ok) raport.push(`ESLint zgłasza błędy w zmienionych plikach (${root}):\n${r.wyjscie}`);
   }
 

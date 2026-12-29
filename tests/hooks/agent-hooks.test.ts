@@ -193,6 +193,19 @@ describe("hook dla każdej edycji", () => {
     expect(w.stderr).toContain("wzgledny.ts");
   });
 
+  test("plik ze SPACJĄ w nazwie jest lintowany, nie rozpada się na dwa argumenty", () => {
+    // Ta sama regresja co w hooku końca tury (PR #19), ale po stronie edycji. Przy
+    // `shell: true` na Windowsie Node nie cytuje argumentów sam, więc bez `dlaPowloki`
+    // linter dostawałby dwie nieistniejące ścieżki i wychodził zielony.
+    const plik = path.join(repo, "edytowany ze spacja.ts");
+    writeFileSync(plik, `const x = "${ZNACZNIK_BLEDU}";\n`, "utf8");
+
+    const w = odpal(HOOK_EDYCJI, { cwd: repo, tool_input: { file_path: plik } }, envEdycji());
+
+    expect(w.status).toBe(2);
+    expect(w.stderr).toContain("edytowany ze spacja.ts");
+  });
+
   test("BRAK CICHEGO SUKCESU: niedziałający linter daje sygnał porażki, nie zielone", () => {
     // Najgroźniejszy tryb awarii hooka. `[ -x linter ] || exit 0` zamienia zepsuty
     // hook w zielony i nikt się nie dowiaduje, że bramka przestała istnieć.
@@ -226,6 +239,22 @@ describe("hook końca tury", () => {
 
     expect(w.status).toBe(2);
     expect(w.stderr).toContain("przez-powloke.ts");
+
+    rmSync(plik, { force: true });
+  });
+
+  test("plik ze SPACJĄ w nazwie jest sprawdzany, nie rozpada się na dwa argumenty", () => {
+    // Regresja zgłoszona przez recenzenta AI na PR #19. Poprzednia wersja sklejała
+    // polecenie z listą plików w jeden napis i dzieliła go po spacji, więc taka ścieżka
+    // trafiała do lintera jako dwa nieistniejące pliki — bramka CICHO przestawała
+    // sprawdzać ten plik, zamiast zgłosić błąd.
+    const plik = path.join(repo, "nazwa ze spacja.ts");
+    writeFileSync(plik, `const x = "${ZNACZNIK_BLEDU}";\n`, "utf8");
+
+    const w = odpal(HOOK_TURY, { cwd: repo, session_id: "ze-spacja" }, envTury());
+
+    expect(w.status).toBe(2);
+    expect(w.stderr).toContain("nazwa ze spacja.ts");
 
     rmSync(plik, { force: true });
   });

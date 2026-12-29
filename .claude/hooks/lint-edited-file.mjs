@@ -77,6 +77,17 @@ if (sid) {
   }
 }
 
+/** Przy `shell: true` Node NIE cytuje argumentow sam — sklad je w jedna linie polecenia,
+ *  wiec argument ze spacja rozpada sie na dwa. To druga warstwa tego samego bledu, ktory
+ *  recenzent AI zglosil na PR #19: przekazanie tablicy zamiast napisu naprawia polowe
+ *  problemu, cytowanie dla powloki druga. Powloka jest na Windowsie konieczna, bo `npx`
+ *  to `npx.cmd`, a Node od czasu poprawki bezpieczenstwa nie uruchamia `.cmd` bez niej. */
+const POTRZEBNA_POWLOKA = process.platform === "win32";
+
+function dlaPowloki(argument) {
+  return POTRZEBNA_POWLOKA && /\s/.test(argument) ? `"${argument}"` : argument;
+}
+
 // HOOK_LINT_CMD istnieje WYŁĄCZNIE dla `tests/hooks/agent-hooks.test.ts`, żeby test
 // mógł podstawić atrapę lintera zamiast czekać 5 sekund na prawdziwy ESLint i zamiast
 // wymagać go w jednorazowym repozytorium testowym. W normalnej pracy jest nieustawiony.
@@ -88,10 +99,10 @@ const polecenie = process.env.HOOK_LINT_CMD
 // Bez tego brakujące narzędzie zamieniałoby zepsuty hook w zielony.
 // Bez `--fix`: poprawianie pliku, który agent właśnie czytał, kosztuje go ponowny odczyt
 // („file modified since read"). Hook raportuje, agent poprawia.
-const wynik = spawnSync(polecenie[0], [...polecenie.slice(1), plik], {
+const wynik = spawnSync(polecenie[0], [...polecenie.slice(1), plik].map(dlaPowloki), {
   cwd: root,
   encoding: "utf8",
-  shell: process.platform === "win32",
+  shell: POTRZEBNA_POWLOKA,
   env: { ...process.env, NO_COLOR: "1", FORCE_COLOR: "0" },
 });
 
