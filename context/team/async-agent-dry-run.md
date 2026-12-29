@@ -46,17 +46,17 @@ bez dostępu do produkcji, bez sekretów:
 
 ## Granice ustalone PRZED startem
 
-| pozycja                                | ustalenie                                                                                                                                                                 |
-| -------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Cel**                                | `Astro.locals.user` niesie typ domenowy projektu, nie typ biblioteki                                                                                                      |
-| **Warunek zakończenia**                | `grep -rn "@supabase/" src/env.d.ts` → zero trafień, przy zielonych `npx astro check`, `npm run lint`, `npm test` i **niezmienionych asercjach** `npm run test:e2e`       |
-| **Pliki objęte**                       | `src/env.d.ts`, `src/middleware.ts`, pliki czytające `locals.user`                                                                                                        |
-| **Pliki wyłączone**                    | `supabase/migrations/**`, `.github/workflows/**`, `src/lib/supabase.ts`, `context/**`                                                                                     |
-| **Setup**                              | `npm ci`, Node z `.nvmrc`                                                                                                                                                 |
-| **Sieć**                               | wyłącznie rejestr npm. Bez Supabase, bez OpenRoutera, bez Cloudflare                                                                                                      |
-| **MCP / repo**                         | żadne serwery MCP. Gałąź z `main`, PR na koniec, zakaz pushu do `main`                                                                                                    |
-| **Sekrety, których agent NIE dostaje** | `SUPABASE_*` (hasło bazy testowej jest identyczne z produkcyjnym), `LLM_PROVIDER_API_KEY`, `CLOUDFLARE_API_TOKEN`, `BREVO_*`, zawartość `.env`, `.env.test` i `.dev.vars` |
-| **Limit**                              | jedna faza, jeden PR; przy drugiej fazie zatrzymanie i pytanie                                                                                                            |
+| pozycja                                | ustalenie                                                                                                                                                           |
+| -------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Cel**                                | `Astro.locals.user` niesie typ domenowy projektu, nie typ biblioteki                                                                                                |
+| **Warunek zakończenia**                | `grep -rn "@supabase/" src/env.d.ts` → zero trafień, przy zielonych `npx astro check`, `npm run lint`, `npm test` i **niezmienionych asercjach** `npm run test:e2e` |
+| **Pliki objęte**                       | `src/env.d.ts`, `src/middleware.ts`, pliki czytające `locals.user`                                                                                                  |
+| **Pliki wyłączone**                    | `supabase/migrations/**`, `.github/workflows/**`, `src/lib/supabase.ts`, `context/**`                                                                               |
+| **Setup**                              | `npm ci`, Node z `.nvmrc`                                                                                                                                           |
+| **Sieć**                               | wyłącznie rejestr npm. Bez Supabase, bez OpenRoutera, bez Cloudflare                                                                                                |
+| **MCP / repo**                         | żadne serwery MCP. Gałąź z `main`, PR na koniec, zakaz pushu do `main`                                                                                              |
+| **Sekrety, których agent NIE dostaje** | wszystkie `SUPABASE_*`, `LLM_PROVIDER_API_KEY`, `CLOUDFLARE_API_TOKEN`, `BREVO_*`, zawartość `.env`, `.env.test` i `.dev.vars`                                      |
+| **Limit**                              | jedna faza, jeden PR; przy drugiej fazie zatrzymanie i pytanie                                                                                                      |
 
 ## Checklista review ustalona przed startem
 
@@ -82,15 +82,20 @@ bez dostępu do produkcji, bez sekretów:
 
 > **Co musiałoby się zmienić, żeby ten tryb był bezpieczny dla zespołu?**
 
-**Sekrety musiałyby przestać być jednym workiem.** Dziś blokadą nie jest narzędzie ani plan
-konta — blokadą jest to, że **hasło bazy testowej jest identyczne z produkcyjnym**. Dopóki tak
-jest, każde „daj agentowi dostęp do bazy testowej" znaczy w praktyce „daj mu produkcję",
-a jedyną ochroną pozostaje allowlista po stronie testów (`tests/e2e/guards.ts`), czyli
-**dyscyplina w kodzie zamiast granicy w uprawnieniach**.
+**Poświadczenia musiałyby być rozdzielone po stronie uprawnień, nie po stronie dyscypliny.**
+Warunkiem wpuszczenia agenta bez nadzoru do zadania dotykającego danych jest zestaw poświadczeń,
+który **z samych uprawnień** nie sięga dalej niż środowisko testowe. Dopóki rozdzielenie nie jest
+zagwarantowane po stronie dostawcy, jedyną ochroną pozostaje allowlista w kodzie testów
+(`tests/e2e/guards.ts`) — czyli dyscyplina, którą trzeba pamiętać, zamiast granicy, której nie
+da się przekroczyć.
 
-Agent bez nadzoru nie może polegać na tym, że ktoś pamiętał o allowliście. Potrzebne są dwa
-osobne zestawy poświadczeń o rozłącznych uprawnieniach, zanim jakiekolwiek zadanie dotykające
-danych pojedzie bez człowieka przy klawiaturze.
+Agent bez nadzoru nie może polegać na tym, że ktoś o czymś pamiętał. To jest cały wniosek
+z tego ćwiczenia i jest on niezależny od narzędzia: gotowość do pracy asynchronicznej mierzy się
+stanem uprawnień, nie dostępnością sandboxa.
+
+_(Szczegóły obecnej konfiguracji poświadczeń świadomie zostają poza tym dokumentem —
+repozytorium jest publiczne, a opis własnej postawy bezpieczeństwa jest informacją
+dla napastnika. Ustalenie zgłoszone przez recenzenta AI na PR #20.)_
 
 To ustalenie jest **warte więcej niż samo ćwiczenie**: pokazuje, że gotowość do pracy
 asynchronicznej mierzy się stanem uprawnień, a nie dostępnością sandboxa.

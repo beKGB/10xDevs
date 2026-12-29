@@ -49,6 +49,15 @@ on table public.submissions` (`20261217101500:15`) i politykę `for insert to an
    (`.nullish()`) oraz 30-minutowa ważność kodu, która stoi jako stała w TypeScripcie
    (`src/pages/api/submissions.ts:14`), nie w bazie.
 
+**Uwaga o jawności tego opisu.** Recenzent AI na PR #20 zgłosił, że dokument opisuje sposób
+obejścia polityki w publicznym repozytorium. Zostaje, z trzech powodów, i warto je nazwać:
+oba fakty są **już jawne** w zacommitowanych migracjach (`grant insert … to anon` oraz komentarz
+w migracji sprzątającej), analiza słabości jest całą treścią tego ćwiczenia, a **skutek jest
+ograniczony** — obejście pozwala wstawić wiersz, nie odczytać cudzy. Bariera prywatności (R-04)
+pozostaje nienaruszona: `anon` nie ma polityki SELECT, a limit dobowy dławi masowy zapis.
+Gdyby którykolwiek z tych trzech warunków przestał być prawdziwy, ten akapit wymaga ponownej
+decyzji.
+
 **Niezmiennik #1 brzmi więc szerzej niż sam filtr wulgaryzmów:**
 
 > Zgłoszenie trafia do tabeli **wyłącznie przez bramę, która wykonała komplet kontroli
