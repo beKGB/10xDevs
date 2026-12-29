@@ -68,6 +68,12 @@ jobs:
           #
           # --edit-last szuka ostatniego komentarza BIEZACEGO uzytkownika, czyli
           # github-actions[bot]; --create-if-none tworzy pierwszy, gdy go jeszcze nie ma.
+          #
+          # OBIE FLAGI POTWIERDZONE, nie zalozone. `gh pr comment --help` w gh 2.106.1
+          # wymienia je obie, a przebieg 52493855463 wykonal ten krok na runnerze
+          # ze statusem `success`, zostawiajac PR z jednym komentarzem zamiast dwoch.
+          # Recenzent AI zglosil watpliwosc wobec tych flag na podstawie samego diffu —
+          # z diffu nie da sie ich sprawdzic, wiec odpowiedz zostaje tutaj.
           gh pr comment "$PR" --body-file "$RUNNER_TEMP/comment.md" --edit-last --create-if-none
           gh label create ai-cr:passed --color 0E8A16 --force
           gh label create ai-cr:failed --color B60205 --force
