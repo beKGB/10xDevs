@@ -21,9 +21,16 @@ yarn-error.log*
 pnpm-debug.log*
 
 # environment variables
-.env
-.env.production
-.env.test
+#
+# Wzorzec, nie lista nazw. Lista wymieniajaca konkretne pliki przepuszcza kazda
+# pochodna — `.env.local`, `.env.test.old`, `.env.test.bak` — a takie pliki powstaja
+# same: przy edycji, przy kopii zapasowej, przy przelaczaniu srodowisk.
+.env*
+!.env.example
+
+# Kopie zapasowe nie naleza do repozytorium, a powstaja najczesciej przy plikach,
+# ktorych najbardziej nie chcemy tu widziec.
+*.bak
 
 # cloudflare
 .dev.vars
