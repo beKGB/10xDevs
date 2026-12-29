@@ -55,7 +55,20 @@ jobs:
           REVIEW_FILE: ${{ steps.review.outputs.review-file }}
         run: |
           node -e 'const r = JSON.parse(require("fs").readFileSync(process.argv[1], "utf8")); console.log(`## AI Code Review: ${r.verdict}\n\n${r.summary}`)' "$REVIEW_FILE" > "$RUNNER_TEMP/comment.md"
-          gh pr comment "$PR" --body-file "$RUNNER_TEMP/comment.md"
+          # --edit-last zamiast nowego komentarza przy kazdym przebiegu.
+          #
+          # Powod jest praktyczny: `gh pr comment` bez tej flagi dokladal NOWY komentarz
+          # po kazdym pushu, a GitHub wysyla powiadomienie e-mail o kazdym nowym
+          # komentarzu. Przy PR-ze z kilkoma poprawkami autor dostawal kilka maili
+          # z ta sama recenzja. EDYCJA komentarza powiadomienia NIE wysyla, wiec
+          # zostaje jeden mail na pull requesta zamiast jednego na push.
+          #
+          # Przy okazji PR przestaje zbierac stos nieaktualnych recenzji — zostaje
+          # jeden komentarz, zawsze opisujacy obecny stan galezi.
+          #
+          # --edit-last szuka ostatniego komentarza BIEZACEGO uzytkownika, czyli
+          # github-actions[bot]; --create-if-none tworzy pierwszy, gdy go jeszcze nie ma.
+          gh pr comment "$PR" --body-file "$RUNNER_TEMP/comment.md" --edit-last --create-if-none
           gh label create ai-cr:passed --color 0E8A16 --force
           gh label create ai-cr:failed --color B60205 --force
           if [ "$VERDICT" = pass ]; then add=ai-cr:passed; drop=ai-cr:failed; else add=ai-cr:failed; drop=ai-cr:passed; fi
