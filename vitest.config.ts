@@ -40,6 +40,9 @@ export default defineConfig({
   },
   test: {
     environment: "jsdom",
-    include: ["src/**/*.{test,spec}.{ts,tsx}"],
+    // `tests/hooks/` dołożone osobno, bo testy aplikacji są kolokowane w `src/`, a dowód
+    // działania hooków agenta nie jest kodem aplikacji. `tests/e2e/` zostaje poza tym
+    // wzorcem celowo — to Playwright, który ma własny `testDir`.
+    include: ["src/**/*.{test,spec}.{ts,tsx}", "tests/hooks/**/*.test.ts"],
   },
 });

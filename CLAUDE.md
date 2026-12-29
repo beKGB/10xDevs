@@ -52,6 +52,23 @@ This section describes the scaffolded application in this repository (Astro + Re
 
 Pre-commit hooks: husky + lint-staged runs `eslint --fix` on `*.{ts,tsx,astro}` and `prettier --write` on `*.{json,css,md}`.
 
+### Agent hooks (`.claude/settings.json` + `.claude/hooks/`)
+
+Two hooks run while an agent works here, configured 2026-12-29 from the `post-edit hook` row of `test-plan.md` (status `optional` there — it is now wired):
+
+- **`PostToolUse` on `Write|Edit`** → `lint-edited-file.mjs` lints **only the file just written**, in that file's own checkout. Files belonging to another repository are skipped.
+- **`Stop`** → `end-of-turn.mjs` sweeps the whole turn: ESLint on every changed file, the **full** unit suite (6s, so cheaper than wiring related-test selection) and `astro check`. Baseline on a healthy tree: exit 0 in ~23s.
+
+Three things to know before touching them:
+
+- **Node, not bash.** There is no `jq` on this machine; the harness reference says generate Node in that case.
+- **Exit 2 + stderr is the only combination the agent sees.** Exit 1 is a "hook error" the user sees in the transcript and the agent does not. A linter piped straight into a hook reaches nobody — that is why both scripts rewrite output to stderr and exit 2.
+- **The `Stop` hook exists because of shell writes.** `cat > file`, `sed -i` and scripts never fire a `Write|Edit` hook, and agents use them constantly in this repo. Its file list comes from `git diff`, so those edits are still checked once per turn.
+
+`HOOK_LINT_CMD`, `HOOK_TEST_CMD` and `HOOK_TYPECHECK_CMD` exist **only** for `tests/hooks/agent-hooks.test.ts` and must stay unset in normal use. That test is the proof the hooks work; it is in the normal `npm test` run, and it was verified by deliberately deleting the retry guard and watching exactly one case go red.
+
+The scripts sit under `.claude/`, which ESLint ignores, so their gate is that test and nothing else.
+
 ### Architecture
 
 **Astro 7 SSR app** with React 19 islands, Tailwind 4, Supabase auth, and shadcn/ui components. Deployed to Cloudflare Workers.
