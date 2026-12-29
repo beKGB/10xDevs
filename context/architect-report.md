@@ -225,3 +225,23 @@ Plan z L4 jest **zaplanowany, zrecenzowany i wdrożony** — wszystkie pięć fa
 zostaje przekreślony i opisany zamiast skasowany, bo obalone założenie jest wynikiem, nie
 śmieciem do sprzątnięcia. Pozycje #2 (predykat RLS) i #3 (więzy `check`) z rankingu pozostają
 niewdrożone i mają osobne plany.
+
+---
+
+**Poza zakresem tego raportu, dla pełnego obrazu repozytorium.** Ten dokument dotyczy modułu 4
+i tylko jego. W tym samym repozytorium leżą jednak artefakty modułu 5, a oceniający modułu 4
+czyta je obok siebie, więc wymieniam je, zamiast kazać ich szukać:
+
+- **Pipeline do review kodu** (M5L2 + M5L3) — agent recenzujący pull requesty jako osobny
+  pakiet w `.github/actions/ai-reviewer/`: wymuszony schemat wyjścia, wiążący werdykt jako
+  bramka, łańcuch darmowych modeli zapasowych i ewaluacje promptfoo, które od 2026-12-28
+  przechodzą **tą samą ścieżką produkcyjną**, co recenzje.
+- **Rejestr artefaktów zespołowych** (M5L4) — `@bekgb/ai-toolkit@0.1.0` w `packages/ai-toolkit/`,
+  opublikowany do GitHub Packages 2026-12-23 wraz z instalatorem, deinstalatorem i workflowem
+  walidującym.
+
+Zasady przewidują, że odznakę 10xChampion zdobywa się **jednym** z tych dwóch projektów.
+Tutaj powstały oba. Lekcja M5L5 (agenci asynchroniczni) jest wprost oznaczona jako rozszerzenie
+i nie stanowi osobnej ścieżki; jej ćwiczenie leży w `context/team/async-agent-dry-run.md`.
+
+Dowody do zgłoszenia Championa zbiera osobny dokument: `context/champion-submission.md`.
