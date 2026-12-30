@@ -4,7 +4,9 @@
 > projekt „Strona Parafii". Żaden artefakt nie pochodzi z innego projektu.
 >
 > Źródła: `context/map/repo-map.md` (L2) · `context/changes/submission-flow-analysis/research.md` (L3)
-> · `context/changes/refactor-opportunities/{research,plan}.md` (L4) · `context/domain/{domain-distillation,glossary}.md` (L5)
+> · `context/changes/refactor-opportunities/{research,plan}.md` (L4) · `context/domain/` (L5):
+> `domain-distillation.md`, `glossary.md`, `02-invariant-aggregate-refactor.md`,
+> `03-anti-corruption-layer.md`
 
 ## 1. Opisany projekt
 
@@ -157,22 +159,33 @@ _link do statusu_ (`access_token`).
 - **D-05 — tekst mówi co innego niż zachowanie.** „Kolejne będzie można wysłać jutro", a okno
   limitu jest **przesuwne, 24-godzinne**, nie kalendarzowe.
 
-**Niezmiennik #1: R-04** — „Treść prywatnego zgłoszenia nie jest widoczna dla nikogo poza
-księdzem, **na żadnym etapie procesu**" (`prd.md:92`). Należy do kandydata na agregat
-**Bariera prywatności** (polityka produktowa, nie encja). Status: **enforced** — twardo w danych:
-brak polityki SELECT dla `anon`, `grant insert` bez `select`, `admin_select_submissions`
-wymagający `is_parish_admin()`. **Luka:** zakres pobieranych kolumn to wybór zapytania
-(`dashboard.astro:38`), nie grant kolumnowy — każde przyszłe zapytanie rolą administratora
-może dobrać `access_token`.
+**Niezmiennik #1: R-07 — dopuszczenie treści** („treść sprawdzana pod kątem wulgaryzmów przed
+dopuszczeniem do wysyłki", `prd.md` §Business Logic). Zadanie każe wybrać regułę jednocześnie
+rdzeniową i **najsłabiej egzekwowaną**, a nie po prostu najważniejszą — dlatego **nie R-04**:
+bariera prywatności jest rdzeniem produktu, ale egzekwuje ją twardo warstwa danych (brak
+polityki SELECT dla `anon`, `grant insert` bez `select`, `admin_select_submissions` wymagający
+`is_parish_admin()`), więc oś „najsłabiej egzekwowana" jej nie wybiera.
 
-**Anti-Corruption Layer: nie istnieje, i to jest ustalenie, nie przeoczenie.** Notatki domenowe
-nie używają tego terminu, więc wyprowadzam go z pozostałych artefaktów. Zależność, która
-przecieka, to **Supabase/PostgREST**, a przecieka przez **cztery warstwy bez jednego tłumaczenia**:
-migracja SQL → PostgREST → `supabase-js` → trasa API/strona. Dowody: nazwy kolumn jadą jako
-**gołe stringi** w zapytaniu (`SUBMISSION_COLUMNS`), kod błędu Postgresa `P0001` jest
-rozpoznawany **wprost w trasie API** (`submissions.ts`), a `src/lib/services/` — warstwa
-przewidziana w `CLAUDE.md` — **nigdy nie powstała**. Dlatego pozycja #1 rankingu to nie kosmetyka:
-materializacja typów jest pierwszym krokiem, który w ogóle daje tej granicy kształt.
+R-07 żyje **wyłącznie w aplikacji**: jeden `return` przed `insert` (`submissions.ts:95-106`),
+a po stronie bazy `message` to zwykły `text not null` bez `check`. Obejście **nie jest
+teoretyczne** — jest zapisane w repozytorium: `20261221160000_cleanup_diagnostic_row.sql:2-4`
+sprząta wiersz powstały „przez bezposredni POST do PostgREST". Ta sama dziura unieważnia
+naraz cztery reguły, bo wszystkich pilnuje wyłącznie trasa API.
+
+**Agregat: Zgłoszenie**, z korzeniem w **funkcji SQL `security definer`**, nie w klasie
+TypeScripta. Powód jest ustrojowy: brama jest jedyną drogą dopiero wtedy, gdy roli `anon`
+odbierze się prawo wstawiania wprost do tabeli. Konwencja w repozytorium już istnieje —
+`confirm_submission` i `submission_status` są dokładnie takimi bramami.
+
+**Anti-Corruption Layer.** Przeciekającą zależnością jest **Supabase/PostgREST**, obecny
+w **czterech warstwach bez jednego tłumaczenia**: migracja SQL → PostgREST → `supabase-js` →
+trasa API/strona. Między warstwą trzecią a czwartą **nie ma niczego** — nie istnieje obiekt
+domenowy, przez który przechodzi zapis. Dowody: kod błędu Postgresa `P0001` rozpoznawany
+**wprost w trasie API** (`submissions.ts:148`), a `src/lib/services/` — warstwa zapowiedziana
+w `CLAUDE.md` — **nigdy nie powstała**. Uczciwe ustalenie z artefaktu: **żaden dokument w tym
+projekcie nie deklaruje wymienialności dostawcy**, więc przeciek nie jest złamaną obietnicą,
+tylko kosztem, który trzeba znać. Projekt portu zostawia z czterech warstw dwie: migracje
+i adapter.
 
 ## 6. Decyzje, które należą do mnie
 
