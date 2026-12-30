@@ -75,6 +75,15 @@ const FORM_ERROR_MESSAGES = {
   handle_status_failed: "Nie udało się zmienić statusu zgłoszenia",
   handle_note_save_failed: "Nie udało się zapisać notatki",
 
+  // Usunięcie zgłoszenia — src/pages/api/submissions/delete.ts → /dashboard
+  //
+  // `delete_failed` jest jednym kodem dla dwóch przyczyn: odmowy polityki
+  // i wiersza, którego już nie ma. Dla księdza to jedno zdarzenie („ta sprawa
+  // się nie skasowała"), a rozróżnienie jest sygnałem operacyjnym — idzie
+  // do logu, nie na ekran. Ten sam podział co przy `handle_status_failed`.
+  delete_id_invalid: "Nieprawidłowy identyfikator zgłoszenia",
+  delete_failed: "Nie udało się usunąć zgłoszenia",
+
   // Auth — src/pages/api/auth/*.ts → /auth/*
   //
   // Jeden kod na nieudaną operację Supabase. Surowy `error.message` nie ma tu

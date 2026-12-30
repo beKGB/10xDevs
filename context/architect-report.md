@@ -37,7 +37,7 @@ się do panelu, filtruje listę i zamyka sprawę notatką.
 |       |                                                                                                     |
 | ----- | --------------------------------------------------------------------------------------------------- |
 | Stack | Astro 7 SSR + React 19 + Tailwind 4, Supabase (Postgres + Auth + RLS), Cloudflare Workers           |
-| Skala | 22 migracje SQL, ~80 plików w `src/`, 6 miejsc dostępu do danych, 139 testów jednostkowych + 20 e2e |
+| Skala | 23 migracje SQL, ~80 plików w `src/`, 7 miejsc dostępu do danych, 154 testy jednostkowe + 23 e2e |
 | Stan  | na produkcji, realizuje całe główne kryterium sukcesu z PRD                                         |
 | Tempo | **94% pracy powstało w pięciu dniach grudnia**, po dwunastotygodniowej przerwie od scaffoldu        |
 

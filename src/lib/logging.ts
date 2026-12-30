@@ -20,7 +20,20 @@
  */
 
 /** Obszar aplikacji, z którego pochodzi wpis. Staje się prefiksem wyszukiwalnym w `wrangler tail`. */
-export type LogArea = "config" | "email" | "submission" | "confirm" | "status" | "dashboard" | "handle" | "auth";
+export type LogArea =
+  | "config"
+  | "email"
+  | "submission"
+  | "confirm"
+  | "status"
+  | "dashboard"
+  | "handle"
+  // Osobny obszar od `handle`, mimo że oba obsługują panel: usunięcie jest
+  // jedynym zdarzeniem w tej aplikacji, po którym wiersza już nie ma, więc wpis
+  // w logu bywa jedynym śladem, że sprawa w ogóle istniała. Wspólny prefiks
+  // kazałby filtrować po nazwie zdarzenia zamiast po obszarze.
+  | "delete"
+  | "auth";
 
 /**
  * Kontekst wpisu: wyłącznie wartości proste.

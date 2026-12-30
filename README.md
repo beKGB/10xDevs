@@ -10,7 +10,7 @@ nie jest platformą wieloparafialną i nie ma nią być.
 |            |                                                                                                          |
 | ---------- | -------------------------------------------------------------------------------------------------------- |
 | Stack      | Astro 7 SSR · React 19 · Tailwind 4 · Supabase (Postgres + Auth + RLS) · Cloudflare Workers              |
-| Skala      | 22 migracje SQL, 139 testów jednostkowych, 20 testów e2e                                                 |
+| Skala      | 23 migracje SQL, 154 testy jednostkowe, 23 testy e2e                                                 |
 | Ślad pracy | 10 zamkniętych zmian w `context/archive/`, mapa repozytorium, destylacja domeny, raport architektoniczny |
 
 Projekt powstał w ramach kursu **10xDevs 4.0**. Repozytorium jest pisane tak, żeby czytał je
@@ -28,7 +28,7 @@ Mapa dla kogoś, kto wchodzi tu pierwszy raz i chce sprawdzić konkretną rzecz.
 | **zarządzania danymi**                | tabela `submissions`: zapis `src/pages/api/submissions.ts`, odczyt `src/pages/dashboard.astro`, aktualizacja `src/pages/api/submissions/handle.ts`, kasowanie przez retencję `supabase/migrations/20261223090000_purge_unconfirmed_submissions.sql` |
 | **logiki biznesowej**                 | limit 3 zgłoszeń na dobę z jednego adresu (wyzwalacz `enforce_daily_submission_limit`), kody potwierdzające z 30-minutową ważnością (`confirm_submission`), filtr wulgaryzmów (`src/lib/profanity.ts`), retencja niepotwierdzonych po 12 godzinach  |
 | **dokumentów kontekstowych**          | `context/foundation/` — `prd.md`, `infrastructure.md`, `roadmap.md`, `tech-stack.md`, `test-plan.md`, `lessons.md`                                                                                                                                  |
-| **testów z perspektywy użytkownika**  | `tests/e2e/` — 20 testów Playwright przechodzących pełne przepływy: wysłanie zgłoszenia, potwierdzenie kodem, panel księdza, retencja                                                                                                               |
+| **testów z perspektywy użytkownika**  | `tests/e2e/` — 23 testy Playwright przechodzące pełne przepływy: wysłanie zgłoszenia, potwierdzenie kodem, panel księdza, usunięcie zgłoszenia, retencja                                                                                                               |
 | **tego, jak to powstawało z agentem** | `context/` — patrz sekcja niżej                                                                                                                                                                                                                     |
 
 ---
@@ -120,7 +120,7 @@ Oba mają własne bramki w CI i są opisane w [`CLAUDE.md`](./CLAUDE.md).
 ```
 .
 ├── src/                      # aplikacja: strony, trasy API, middleware, komponenty
-├── supabase/migrations/      # 22 migracje — schemat, polityki RLS, wyzwalacze, funkcje
+├── supabase/migrations/      # 23 migracje — schemat, polityki RLS, wyzwalacze, funkcje
 ├── tests/e2e/                # testy Playwright
 ├── context/                  # ślad pracy z agentem (patrz wyżej)
 ├── .github/

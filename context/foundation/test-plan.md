@@ -188,6 +188,12 @@ Drugie, mniejsze: Supabase odrzuca klucz serwisowy, gdy żądanie wygląda na wy
 
 **Niedokończone:** gałęzie negatywne ryzyka #2 utrwalają **brak** ograniczenia prób zgadywania kodu. Sześć cyfr, kod jawnym tekstem, RPC nadana `anon`, zero licznika i blokady; jedyną granicą jest 30-minutowy TTL. Kandydat do `--refresh` mapy ryzyk.
 
+**Etap FR-014 (2026-12-30)** — pierwsza akcja nieodwracalna w panelu:
+
+Tabela `submissions` ma od tej zmiany politykę DELETE (`admin_delete_submissions`, `20261230120000`) — wcześniej nie miała jej żadna rola aplikacji. Wszędzie, gdzie ten plan i komentarze w testach powoływały się na „brak polityki DELETE" jako na gwarancję, trzeba czytać wąziej: kasować może **konto z listy `parish_admins`, i tylko wiersze potwierdzone**. Zdanie z Etapu 1 („sprzątania nie udajemy") zostaje w mocy z innego powodu niż dotąd: sprzątanie przez interfejs wymagałoby, żeby test nadał sobie uprawnienia księdza.
+
+Dwie rzeczy, które ta zmiana dołożyła do dyscypliny testowej. Po pierwsze, pułapka z Etapu F-02 dotyczy `delete()` tak samo jak `update()` — PostgREST kasuje zero wierszy i melduje powodzenie, więc endpoint czyta `.select("id")`, a test sprawdza stan wiersza **po `DB_URL`, z pominięciem RLS**: zniknięcie z panelu dowodzi tylko tego, że panel go nie pokazuje. Po drugie, test odmowy wysyła żądanie **wprost na endpoint**, nie przez interfejs — bramka ukryta w widoku przeszłaby test klikany i nie zatrzymałaby nikogo.
+
 ## 7. What We Deliberately Don't Test
 
 Wykluczenia uzgodnione podczas wywiadu (Faza 2, P5). Przyszli

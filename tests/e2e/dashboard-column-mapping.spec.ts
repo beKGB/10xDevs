@@ -145,8 +145,19 @@ test.describe("panel pokazuje wszystkie kolumny zgłoszenia", () => {
     await expect(karta.getByText("Nowe", { exact: true }), "kolumna `status` nie dotarla na ekran").toBeVisible();
     // handling_note
     await expect(karta.getByLabel(/notatka/i), "kolumna `handling_note` nie dotarla na ekran").toHaveValue(notatka);
-    // id — jedzie w ukrytym polu formularza akcji i musi byc identyfikatorem z bazy
-    await expect(karta.locator('input[name="id"]'), "kolumna `id` nie dotarla na ekran").toHaveValue(identyfikator);
+    // id — jedzie w ukrytych polach formularzy akcji i musi byc identyfikatorem
+    // z bazy. Od FR-014 formularze sa dwa (notatka i usuniecie), wiec sprawdzamy
+    // WSZYSTKIE wystapienia, nie pierwsze z brzegu: gdyby ktorekolwiek niosło
+    // cudzy identyfikator, przycisk z tej karty dzialalby na innym zgloszeniu —
+    // przy usuwaniu nieodwracalnie.
+    const identyfikatoryNaEkranie = await karta
+      .locator('input[name="id"]')
+      .evaluateAll((pola) => pola.map((pole) => (pole as HTMLInputElement).value));
+    expect(identyfikatoryNaEkranie.length, "kolumna `id` nie dotarla na ekran").toBeGreaterThan(0);
+    expect(
+      [...new Set(identyfikatoryNaEkranie)],
+      "formularze na karcie wskazuja rozne wiersze albo zly wiersz",
+    ).toEqual([identyfikator]);
     // created_at — data musi sie sformatowac. Gdy kolumny braknie, `new Date(undefined)`
     // wywraca `Intl.DateTimeFormat.format` i panel zwraca 500, wiec ta asercja
     // w praktyce nie zdazy wypasc — ale zostaje, zeby nazwac sprawdzana kolumne.

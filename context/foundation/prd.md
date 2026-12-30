@@ -85,6 +85,8 @@ Parafianin — członek jednej, konkretnej parafii, który chce przekazać księ
 - FR-011: Ksiądz może sortować/filtrować listę zgłoszeń w panelu (np. wg daty lub oznaczenia „pilne”). Priority: nice-to-have
 - FR-012: Ksiądz może dodać krótką notatkę do zgłoszenia przy oznaczaniu go jako obsłużone. Priority: nice-to-have
 - FR-013: Ksiądz może odzyskać dostęp do panelu poprzez link do nadania nowego hasła, wysyłany na jego e-mail. Priority: must-have
+- FR-014: Ksiądz może trwale usunąć zgłoszenie z panelu. Priority: nice-to-have
+  > Socratic: Counter-argument considered: „usunięcie bez śladu znosi możliwość wyjaśnienia, co się ze sprawą stało, a pomyłka jest nie do cofnięcia." Resolution: przyjęte częściowo — akcja wymaga potwierdzenia w osobnym kroku i nie stoi obok przycisków nieniszczących, ale miękkiego kasowania nie wprowadzamy: trzymałoby treść prywatnej sprawy dalej w tabeli, czyli dokładnie to, przed czym broni §Non-Functional Requirements.
 
 ## Non-Functional Requirements
 
@@ -105,7 +107,7 @@ Parafianin spotyka się z tą regułą w dwóch miejscach: jeśli treść zostan
 ## Access Control
 
 - **Parafianin**: bez konta. Wysyła zgłoszenie przez formularz i otrzymuje unikalny link dostępowy / token, dzięki któremu może wrócić i sprawdzić status swojego zgłoszenia — bez zakładania konta ani hasła.
-- **Ksiądz (administrator)**: osobne logowanie do panelu, w którym widzi wszystkie zgłoszenia od parafian i może oznaczać je jako obsłużone.
+- **Ksiądz (administrator)**: osobne logowanie do panelu, w którym widzi wszystkie potwierdzone zgłoszenia od parafian, może oznaczać je jako obsłużone i usuwać (FR-014). Usuwanie obejmuje wyłącznie zgłoszenia, które parafianin potwierdził kodem — niepotwierdzonych ksiądz nie widzi i nie dosięga, a znikają one same po upływie okna retencji.
 
 Model ról: płaski, dwuosobowy podział — parafianin (bez konta, dostęp przez token) i ksiądz/administrator (zalogowany) — bez dodatkowych ról pośrednich na tym etapie.
 

@@ -50,9 +50,10 @@ test("zgloszenie z aktywna sesja dociera do strony z tokenem", async ({ page, co
 
   await expect(page.getByRole("heading", { name: /zg[lł]oszenie zapisane/i })).toBeVisible();
 
-  // Sprzatanie: niemozliwe i celowo nieudawane. Tabela `submissions` nie ma
-  // polityki DELETE dla zadnej roli (20261217090000_create_submissions.sql:99) —
-  // zgloszenia parafian nie sa kasowane, to decyzja produktowa. W CI caly stos
+  // Sprzatanie: celowo nieudawane. Od FR-014 polityka DELETE istnieje
+  // (20261230120000), ale przysluguje koncie ksiedza — ten test nie zaklada
+  // takiego konta i nie bedzie go zakladac tylko po to, zeby po sobie posprzatac.
+  // Zasiew zostaje odnajdywalny, tak jak dotad. W CI caly stos
   // jest niszczony po przebiegu, wiec wiersze nie przezywaja. Lokalnie zostaja,
   // oznaczone prefiksem [TEST E2E] w tresci (lessons.md L-03) i wypisane wyzej
   // jako adnotacja `test-data`, zeby dalo sie je odnalezc.
