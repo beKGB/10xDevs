@@ -27,6 +27,7 @@ export type LogArea =
   | "confirm"
   | "status"
   | "dashboard"
+  | "home"
   | "handle"
   // Osobny obszar od `handle`, mimo że oba obsługują panel: usunięcie jest
   // jedynym zdarzeniem w tej aplikacji, po którym wiersza już nie ma, więc wpis

@@ -1,6 +1,14 @@
 ---
 import Topbar from "@/components/Topbar.astro";
 
+interface Props {
+  /** Czy zalogowany jest administratorem parafii. Ustala to `src/pages/index.astro`. */
+  jestKsiedzem?: boolean;
+}
+
+// Domyślnie `false`, bo widok parafianina jest widokiem domyślnym tej strony.
+const { jestKsiedzem = false } = Astro.props;
+
 // Kategorie spraw pochodzą wprost z FR-002 w context/foundation/prd.md.
 const kategorie = [
   {
@@ -80,13 +88,27 @@ const kroki = [
       <h1 class="mb-6 bg-gradient-to-b from-parafia-200 via-parafia-300 to-parafia-500 bg-clip-text font-serif text-5xl leading-tight font-bold text-transparent drop-shadow-[0_0_24px_rgba(201,162,39,0.2)] sm:text-6xl lg:text-7xl">
         Strona Parafii
       </h1>
-      <p class="mb-4 max-w-2xl text-lg text-amber-50/85 sm:text-xl">
-        Masz sprawę do księdza? Nie musisz czekać w kolejce w godzinach przyjęć ani jechać do parafii.
-      </p>
-      <p class="mb-10 max-w-2xl text-base text-amber-50/55">
-        Napisz zgłoszenie przez formularz — ksiądz przeczyta je i zajmie się sprawą. Treść Twojego zgłoszenia jest
-        prywatna i nie zobaczy jej nikt poza nim.
-      </p>
+      {jestKsiedzem ? (
+        <>
+          <p class="mb-4 max-w-2xl text-lg text-amber-50/85 sm:text-xl">
+            Tak tę stronę widzi parafianin, który chce napisać do Ciebie w swojej sprawie.
+          </p>
+          <p class="mb-10 max-w-2xl text-base text-amber-50/55">
+            Zgłoszenia czekają w panelu. Formularz jest dla parafian — jeśli chcesz sprawdzić, jak działa, otwórz stronę
+            w oknie prywatnym albo się wyloguj.
+          </p>
+        </>
+      ) : (
+        <>
+          <p class="mb-4 max-w-2xl text-lg text-amber-50/85 sm:text-xl">
+            Masz sprawę do księdza? Nie musisz czekać w kolejce w godzinach przyjęć ani jechać do parafii.
+          </p>
+          <p class="mb-10 max-w-2xl text-base text-amber-50/55">
+            Napisz zgłoszenie przez formularz — ksiądz przeczyta je i zajmie się sprawą. Treść Twojego zgłoszenia jest
+            prywatna i nie zobaczy jej nikt poza nim.
+          </p>
+        </>
+      )}
 
       <!--
         FR-001 wymaga wyraźnego linku TEKSTOWEGO do formularza, nie samej ikony.
@@ -98,29 +120,53 @@ const kroki = [
         a nie wysyła e-mail do księdza. Koperta mówiła co innego niż podpis.
       -->
       <div class="flex flex-col items-center gap-3">
-        <a
-          href="/zgloszenie"
-          class="inline-flex items-center justify-center gap-2 rounded-lg bg-parafia-300 px-6 py-3 text-base font-semibold text-parafia-tekst shadow-[0_0_24px_rgba(201,162,39,0.25)] transition-colors hover:bg-parafia-200"
-        >
-          <svg
-            xmlns="http://www.w3.org/2000/svg"
-            width="20"
-            height="20"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            stroke-width="2"
-            stroke-linecap="round"
-            stroke-linejoin="round"
-            aria-hidden="true"
+        {jestKsiedzem ? (
+          <a
+            href="/dashboard"
+            class="inline-flex items-center justify-center gap-2 rounded-lg bg-parafia-300 px-6 py-3 text-base font-semibold text-parafia-tekst shadow-[0_0_24px_rgba(201,162,39,0.25)] transition-colors hover:bg-parafia-200"
           >
-            <path d="M14.364 13.634a2 2 0 0 0-.506.854l-.837 2.87a.5.5 0 0 0 .62.62l2.87-.837a2 2 0 0 0 .854-.506l4.013-4.009a1 1 0 0 0-3.004-3.004z"></path>
-            <path d="M14.487 7.858A1 1 0 0 1 14 7V2"></path>
-            <path d="M20 19.645V20a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l2.516 2.516"></path>
-            <path d="M8 18h1"></path>
-          </svg>
-          Napisz zgłoszenie do księdza
-        </a>
+            <svg
+              xmlns="http://www.w3.org/2000/svg"
+              width="20"
+              height="20"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <path d="M22 12h-6l-2 3h-4l-2-3H2"></path>
+              <path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"></path>
+            </svg>
+            Przejdź do panelu księdza
+          </a>
+        ) : (
+          <a
+            href="/zgloszenie"
+            class="inline-flex items-center justify-center gap-2 rounded-lg bg-parafia-300 px-6 py-3 text-base font-semibold text-parafia-tekst shadow-[0_0_24px_rgba(201,162,39,0.25)] transition-colors hover:bg-parafia-200"
+          >
+            <svg
+              xmlns="http://www.w3.org/2000/svg"
+              width="20"
+              height="20"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <path d="M14.364 13.634a2 2 0 0 0-.506.854l-.837 2.87a.5.5 0 0 0 .62.62l2.87-.837a2 2 0 0 0 .854-.506l4.013-4.009a1 1 0 0 0-3.004-3.004z"></path>
+              <path d="M14.487 7.858A1 1 0 0 1 14 7V2"></path>
+              <path d="M20 19.645V20a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l2.516 2.516"></path>
+              <path d="M8 18h1"></path>
+            </svg>
+            Napisz zgłoszenie do księdza
+          </a>
+        )}
         {/*
             Wyłączony 2026-12-22 — prowadził pod `/zgloszenie`, czyli dokładnie
             tam co przycisk wyżej. Komentarz w nawiasach klamrowych, a nie `<!-- -->`,

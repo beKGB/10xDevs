@@ -1,8 +1,42 @@
 ---
 import Welcome from "@/components/Welcome.astro";
 import Layout from "@/layouts/Layout.astro";
+import { createClient } from "@/lib/supabase";
+import { errorFields, logFailure } from "@/lib/logging";
+
+// Strona główna jest napisana do parafianina („Masz sprawę do księdza?"), więc
+// ksiądz z aktywną sesją dostawał zaproszenie do napisania zgłoszenia do samego
+// siebie. Nic się przez to nie psuło — wiersz by powstał i ksiądz by go u siebie
+// zobaczył — ale wezwanie do działania mówiło nieprawdę o tym, kto tu jest kim.
+//
+// SAMO `locals.user` NIE WYSTARCZA i nie wolno go tu użyć. Rejestracja jest
+// publiczna (`/auth/signup`), a parafianin z kontem składa zgłoszenia na
+// dokładnie tych samych prawach co anonimowy — to była świadoma naprawa
+// (20261221170000). Zabranie formularza każdemu zalogowanemu cofnęłoby ją
+// i przywróciło błąd, który tamta migracja usunęła. Rozstrzyga więc
+// `is_parish_admin()`, czyli to samo źródło uprawnień co w panelu.
+//
+// Zapytanie leci WYŁĄCZNIE przy aktywnej sesji. Anonimowy odwiedzający — czyli
+// praktycznie każdy, kto tu trafia — nie płaci za to ani jednym zapytaniem.
+let jestKsiedzem = false;
+
+if (Astro.locals.user) {
+  const supabase = createClient(Astro.request.headers, Astro.cookies);
+  if (supabase) {
+    const { data, error } = await supabase.rpc("is_parish_admin");
+    if (error) {
+      // Fail open, odwrotnie niż w panelu. Tam awaria sprawdzenia musi zatrzymać
+      // stronę, bo chodzi o dostęp do cudzych danych. Tutaj chodzi o brzmienie
+      // przycisku: przy awarii strona wraca do swojej domyślnej, publicznej
+      // postaci, bo lepiej pokazać księdzu zbędny formularz niż zabrać
+      // parafianinowi jedyną drogę do napisania zgłoszenia (FR-001).
+      logFailure("home", "admin_check_failed", errorFields(error));
+    }
+    jestKsiedzem = data === true;
+  }
+}
 ---
 
 <Layout>
-  <Welcome />
+  <Welcome jestKsiedzem={jestKsiedzem} />
 </Layout>
