@@ -46,8 +46,9 @@ test.describe("notatka księdza przy zgłoszeniu", () => {
   });
 
   test.afterAll(async () => {
-    // Wiersz w `parish_admins` jest usuwalny i musi zniknąć; zgłoszenia nie —
-    // tabela nie ma polityki DELETE dla żadnej roli (20261217090000:99).
+    // Wiersz w `parish_admins` jest usuwalny i musi zniknąć; zgłoszeń ten test
+    // nie kasuje — od FR-014 ksiądz by mógł (20261230120000), ale sprzątanie
+    // przez interfejs mieszałoby zasiew z tym, czego dowodzi inny test.
     await revokeParishAdmin(env, priestId);
     await priestContext.close();
   });

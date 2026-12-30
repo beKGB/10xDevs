@@ -126,8 +126,9 @@ test("niepotwierdzone zgloszenie jest dla ksiedza niewidoczne i niezamykalne", a
     );
   } finally {
     // Sprzatanie tego, co da sie posprzatac. Wiersz w `parish_admins` jest
-    // usuwalny; zgloszenie nie — tabela nie ma polityki DELETE dla zadnej roli
-    // (20261217090000:99) i jest to decyzja produktowa, nie przeoczenie.
+    // usuwalny; zgloszenie nie — jest `pending_confirmation`, a polityka
+    // `admin_delete_submissions` (20261230120000) wlasnie takie wyklucza.
+    // Ten wiersz kasuje retencja po dwunastu godzinach (20261223090000).
     await revokeParishAdmin(env, priestId);
     await priestContext.close();
   }

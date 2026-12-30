@@ -201,10 +201,12 @@ export async function purgeUnconfirmedSubmissions(env: TestEnv): Promise<number>
  * Kasuje zgłoszenia wskazane tokenami — sprzątanie po teście, który te wiersze
  * założył.
  *
- * **Dlaczego tą drogą wolno, skoro tabela nie ma polityki DELETE.** Brak
- * polityki (20261217090000_create_submissions.sql:99) zamyka ścieżkę
- * aplikacyjną: `anon`, `authenticated` i `service_role` idą przez PostgREST
- * i podlegają RLS. To połączenie idzie wprost na bazę jako `postgres` —
+ * **Dlaczego tą drogą, skoro od FR-014 polityka DELETE istnieje.** Polityka
+ * `admin_delete_submissions` (20261230120000) daje to prawo wyłącznie koncie
+ * z listy `parish_admins` i wyłącznie dla wierszy potwierdzonych — sprzątanie
+ * po teście musiałoby więc najpierw nadać sobie uprawnienia księdza, a wierszy
+ * `pending_confirmation` nie dosięgłoby w ogóle. To połączenie idzie wprost
+ * na bazę jako `postgres` —
  * właściciel tabeli z atrybutem BYPASSRLS, a `submissions` nie ma
  * `force row level security`, więc polityki go nie dotyczą. Dokładnie z tego
  * samego powodu `purge_unconfirmed_submissions()` nie potrzebuje polityki
@@ -242,6 +244,21 @@ export async function readSubmissionId(env: TestEnv, accessToken: string): Promi
       throw new Error(`E2E: brak zgloszenia dla tokenu ${accessToken}.`);
     }
     return id;
+  });
+}
+
+/**
+ * Czy wiersz zgłoszenia nadal stoi w bazie.
+ *
+ * Osobno od `readSubmissionStatus`, bo tamta funkcja rzuca przy braku wiersza —
+ * a tutaj brak wiersza jest spodziewanym wynikiem, nie awarią. Odczyt idzie
+ * wprost po `DB_URL`, z pominięciem RLS: test ma rozstrzygnąć, czy dane
+ * zniknęły, a nie czy przestały być widoczne dla którejś roli.
+ */
+export async function submissionExists(env: TestEnv, accessToken: string): Promise<boolean> {
+  return withDb(env, async (client) => {
+    const result = await client.query("select 1 from public.submissions where access_token = $1", [accessToken]);
+    return (result.rowCount ?? 0) > 0;
   });
 }
 
